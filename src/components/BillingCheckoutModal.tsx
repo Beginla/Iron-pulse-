@@ -97,7 +97,7 @@ export function BillingCheckoutModal({
           name: userName || '',
           email: userEmail || '',
         },
-        theme: { color: '#39FF14' },
+        theme: { color: '#A3E635' },
         handler: async (response: {
           razorpay_order_id: string;
           razorpay_payment_id: string;
@@ -138,7 +138,7 @@ export function BillingCheckoutModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
-      <div className="w-full max-w-md rounded-2xl glass-card border border-[#39FF14]/25 overflow-hidden shadow-[0_0_60px_rgba(57,255,20,0.12)]">
+      <div className="w-full max-w-md rounded-2xl glass-card border border-[#A3E635]/25 overflow-hidden shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
           <div>
             <Badge variant={status?.mode === 'live' ? 'neon' : 'warning'}>
@@ -163,10 +163,10 @@ export function BillingCheckoutModal({
         </div>
 
         <div className="p-6 space-y-5">
-          <div className="rounded-xl bg-[#070B09] border border-white/10 p-4 flex items-baseline justify-between">
+          <div className="rounded-xl bg-[#0A0D0C] border border-white/10 p-4 flex items-baseline justify-between">
             <div>
               <p className="text-xs text-zinc-400">Verified server-side pricing</p>
-              <p className="text-xs text-[#39FF14] mt-0.5 font-mono">
+              <p className="text-xs text-[#A3E635] mt-0.5 font-mono">
                 {plan.durationDays} days · Auto-expiry & renewal alerts
               </p>
             </div>
@@ -180,17 +180,17 @@ export function BillingCheckoutModal({
 
           <div className="space-y-2 text-xs text-zinc-300">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#39FF14] shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-[#A3E635] shrink-0" />
               <span>HMAC-SHA256 server signature & webhook verification</span>
             </div>
             <div className="flex items-center gap-2">
-              <Lock className="w-4 h-4 text-[#39FF14] shrink-0" />
+              <Lock className="w-4 h-4 text-[#A3E635] shrink-0" />
               <span>Activated only after verified Razorpay payment</span>
             </div>
           </div>
 
           {verifiedMessage && (
-            <div className="rounded-xl border border-[#39FF14]/40 bg-[#39FF14]/10 p-3.5 text-xs text-[#B4FF00] flex items-start gap-2.5">
+            <div className="rounded-xl border border-[#A3E635]/40 bg-[#A3E635]/10 p-3.5 text-xs text-[#BEF264] flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{verifiedMessage}</span>
             </div>
@@ -213,9 +213,9 @@ export function BillingCheckoutModal({
           {!status?.razorpayConfigured && !error && (
             <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 text-[11px] text-zinc-300 leading-relaxed">
               Razorpay test keys are not configured on this server yet. No fake payment success will be simulated. Configure{' '}
-              <code className="font-mono text-[#39FF14]">RAZORPAY_KEY_ID</code>,{' '}
-              <code className="font-mono text-[#39FF14]">RAZORPAY_KEY_SECRET</code>, and{' '}
-              <code className="font-mono text-[#39FF14]">RAZORPAY_WEBHOOK_SECRET</code> plus Supabase credentials to enable live checkout.
+              <code className="font-mono text-[#A3E635]">RAZORPAY_KEY_ID</code>,{' '}
+              <code className="font-mono text-[#A3E635]">RAZORPAY_KEY_SECRET</code>, and{' '}
+              <code className="font-mono text-[#A3E635]">RAZORPAY_WEBHOOK_SECRET</code> plus Supabase credentials to enable live checkout.
             </div>
           )}
 

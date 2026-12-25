@@ -47,131 +47,119 @@ export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.1;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0.4, 6.2);
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+    camera.position.set(0, 0.35, 6.2);
 
-    // Lighting — dark obsidian studio with neon-green rim light
-    const ambientLight = new THREE.AmbientLight(0xd9ffe0, 0.35);
-    scene.add(ambientLight);
+    // Studio product lighting (soft overhead key + subtle athletic-lime rim)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.4));
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    const keyLight = new THREE.DirectionalLight(0xf8fafc, 2.1);
     keyLight.position.set(4, 5, 5);
     scene.add(keyLight);
 
-    const neonRim = new THREE.PointLight(0x39ff14, 18, 18);
-    neonRim.position.set(-3.5, 2, 3);
-    scene.add(neonRim);
+    const backRim = new THREE.DirectionalLight(0xd9f99d, 1.2);
+    backRim.position.set(-4, 2, -3);
+    scene.add(backRim);
 
-    const voltFill = new THREE.PointLight(0xb4ff00, 12, 16);
-    voltFill.position.set(3.5, -2, 2.5);
-    scene.add(voltFill);
+    const limeRim = new THREE.PointLight(0xa3e635, 8, 16);
+    limeRim.position.set(-3.2, 2.2, 3);
+    scene.add(limeRim);
 
-    // Materials
-    const chromeMat = new THREE.MeshStandardMaterial({
-      color: 0xd0d7d2,
-      metalness: 0.92,
-      roughness: 0.22,
+    const softFill = new THREE.PointLight(0xe4e4e7, 5, 16);
+    softFill.position.set(3.5, -2.5, 3);
+    scene.add(softFill);
+
+    // Luxury brushed-titanium & matte-carbon materials
+    const titaniumMat = new THREE.MeshStandardMaterial({
+      color: 0xd4d4d8,
+      metalness: 0.94,
+      roughness: 0.24,
     });
-    const darkPlateMat = new THREE.MeshStandardMaterial({
-      color: 0x111815,
-      metalness: 0.72,
-      roughness: 0.34,
+    const matteCarbonMat = new THREE.MeshStandardMaterial({
+      color: 0x161a18,
+      metalness: 0.6,
+      roughness: 0.42,
     });
-    const neonMat = new THREE.MeshStandardMaterial({
-      color: 0x39ff14,
-      emissive: 0x39ff14,
-      emissiveIntensity: 1.4,
-      metalness: 0.3,
-      roughness: 0.2,
+    const accentTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xa3e635,
+      emissive: 0x65a30d,
+      emissiveIntensity: 0.45,
+      metalness: 0.45,
+      roughness: 0.28,
     });
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x39ff14,
+    const subtleRingMat = new THREE.MeshBasicMaterial({
+      color: 0xa3e635,
       transparent: true,
-      opacity: 0.45,
-      wireframe: false,
+      opacity: 0.22,
     });
 
-    // Sculpted hero dumbbell assembly
+    // Sculpted studio dumbbell assembly
     const heroGroup = new THREE.Group();
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 3.2, 24), chromeMat);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 3.25, 32), titaniumMat);
     bar.rotation.z = Math.PI / 2;
     heroGroup.add(bar);
 
-    const plateOffsets = [-1.45, -1.18, 1.18, 1.45];
-    const plateRadii = [0.76, 0.95, 0.95, 0.76];
+    const plateOffsets = [-1.45, -1.16, 1.16, 1.45];
+    const plateRadii = [0.74, 0.96, 0.96, 0.74];
     plateOffsets.forEach((x, idx) => {
       const r = plateRadii[idx];
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.2, 36), darkPlateMat);
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.19, 48), matteCarbonMat);
       plate.rotation.z = Math.PI / 2;
       plate.position.x = x;
       heroGroup.add(plate);
 
-      const trim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, 0.025, 12, 48), neonMat);
-      trim.rotation.y = Math.PI / 2;
-      trim.position.x = x + (x < 0 ? -0.095 : 0.095);
-      heroGroup.add(trim);
+      const bevel = new THREE.Mesh(
+        new THREE.TorusGeometry(r * 0.96, 0.018, 12, 64),
+        idx === 1 || idx === 2 ? accentTrimMat : titaniumMat,
+      );
+      bevel.rotation.y = Math.PI / 2;
+      bevel.position.x = x + (x < 0 ? -0.095 : 0.095);
+      heroGroup.add(bevel);
     });
 
-    // Knurled center collars
-    [-0.96, 0.96].forEach((x) => {
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 24), neonMat);
+    [-0.94, 0.94].forEach((x) => {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.13, 32), titaniumMat);
       collar.rotation.z = Math.PI / 2;
       collar.position.x = x;
       heroGroup.add(collar);
     });
 
-    heroGroup.rotation.set(0.28, -0.45, 0.2);
+    heroGroup.rotation.set(0.26, -0.45, 0.18);
     scene.add(heroGroup);
 
-    // Orbital energy rings
-    const outerRing = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.015, 12, 96), ringMat);
-    outerRing.rotation.set(1.18, 0.35, 0);
-    scene.add(outerRing);
+    // Refined thin orbital halos
+    const outerHalo = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.008, 8, 128), subtleRingMat);
+    outerHalo.rotation.set(1.2, 0.32, 0);
+    scene.add(outerHalo);
 
-    const innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.05, 0.012, 12, 80),
-      new THREE.MeshBasicMaterial({ color: 0xb4ff00, transparent: true, opacity: 0.32 }),
+    const innerHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(2.08, 0.006, 8, 128),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14 }),
     );
-    innerRing.rotation.set(-0.85, 0.65, 0.4);
-    scene.add(innerRing);
+    innerHalo.rotation.set(-0.9, 0.65, 0.35);
+    scene.add(innerHalo);
 
-    // Subtle floating polyhedra & ambient particles
-    const floatingMeshes: THREE.Mesh[] = [];
-    const octGeo = new THREE.OctahedronGeometry(0.16, 0);
-    const floaterPositions: [number, number, number][] = [
-      [-2.35, 1.3, -0.8],
-      [2.45, 1.0, -1.1],
-      [-2.0, -1.35, -0.5],
-      [2.1, -1.25, -0.9],
-    ];
-    floaterPositions.forEach(([x, y, z], i) => {
-      const m = new THREE.Mesh(octGeo, i % 2 === 0 ? neonMat : chromeMat);
-      m.position.set(x, y, z);
-      scene.add(m);
-      floatingMeshes.push(m);
-    });
-
-    const particleCount = 90;
+    // Minimalist ambient depth dust
+    const particleCount = 48;
     const particlePos = new Float32Array(particleCount * 3);
     for (let i = 0; i < particleCount; i++) {
       particlePos[i * 3] = (Math.random() - 0.5) * 9;
       particlePos[i * 3 + 1] = (Math.random() - 0.5) * 6;
-      particlePos[i * 3 + 2] = (Math.random() - 0.5) * 5 - 1;
+      particlePos[i * 3 + 2] = (Math.random() - 0.5) * 4 - 1.5;
     }
     const particleGeo = new THREE.BufferGeometry();
     particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePos, 3));
     const particles = new THREE.Points(
       particleGeo,
-      new THREE.PointsMaterial({ color: 0x39ff14, size: 0.045, transparent: true, opacity: 0.55 }),
+      new THREE.PointsMaterial({ color: 0xd4d4d8, size: 0.032, transparent: true, opacity: 0.35 }),
     );
     scene.add(particles);
 
-    // Smooth mouse interaction
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
     const onPointerMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect();
@@ -194,24 +182,18 @@ export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) 
     const clock = new THREE.Clock();
     const animate = () => {
       const t = clock.getElapsedTime();
-      pointer.x += (pointer.targetX - pointer.x) * 0.06;
-      pointer.y += (pointer.targetY - pointer.y) * 0.06;
+      pointer.x += (pointer.targetX - pointer.x) * 0.05;
+      pointer.y += (pointer.targetY - pointer.y) * 0.05;
 
-      heroGroup.rotation.y = -0.45 + Math.sin(t * 0.55) * 0.28 + pointer.x * 0.45;
-      heroGroup.rotation.x = 0.28 + Math.cos(t * 0.45) * 0.1 - pointer.y * 0.28;
-      heroGroup.position.y = Math.sin(t * 1.1) * 0.16;
+      heroGroup.rotation.y = -0.45 + Math.sin(t * 0.4) * 0.22 + pointer.x * 0.38;
+      heroGroup.rotation.x = 0.26 + Math.cos(t * 0.32) * 0.08 - pointer.y * 0.22;
+      heroGroup.position.y = Math.sin(t * 0.9) * 0.12;
 
-      outerRing.rotation.z = t * 0.18;
-      innerRing.rotation.z = -t * 0.24;
-      neonRim.position.x = -3.5 + pointer.x * 2.2;
-      neonRim.position.y = 2 + pointer.y * 1.6;
-
-      floatingMeshes.forEach((m, i) => {
-        m.rotation.x = t * (0.4 + i * 0.08);
-        m.rotation.y = t * (0.55 + i * 0.06);
-        m.position.y += Math.sin(t * 1.2 + i * 1.7) * 0.0025;
-      });
-      particles.rotation.y = t * 0.025;
+      outerHalo.rotation.z = t * 0.1;
+      innerHalo.rotation.z = -t * 0.14;
+      limeRim.position.x = -3.2 + pointer.x * 1.8;
+      limeRim.position.y = 2.2 + pointer.y * 1.2;
+      particles.rotation.y = t * 0.015;
 
       renderer?.render(scene, camera);
       rafId = requestAnimationFrame(animate);
@@ -239,49 +221,34 @@ export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) 
 
   if (!webglReady) {
     return (
-      <div className="relative w-full h-[320px] sm:h-[400px] lg:h-[460px] rounded-3xl overflow-hidden border border-[#39FF14]/25 shadow-[0_0_50px_rgba(57,255,20,0.12)]">
+      <div className="relative w-full h-[320px] sm:h-[400px] lg:h-[470px] rounded-2xl overflow-hidden border border-white/10 bg-[#0E1110]">
         <SmartImage
           src={fallbackImageUrl}
           alt="MAX FITNESS training arena"
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050706]/85 via-[#050706]/20 to-transparent" />
-        <div className="absolute bottom-4 left-4 right-4 glass-panel rounded-2xl px-4 py-3 flex items-center justify-between">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#070908]/85 via-[#070908]/15 to-transparent" />
+        <div className="absolute bottom-4 left-4 right-4 glass-panel rounded-xl px-4 py-3 flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#39FF14]">
-              3D Studio Preview
-            </p>
-            <p className="text-sm font-semibold text-white">Performance Strength Arena</p>
+            <p className="text-[11px] font-medium text-[#A3E635]">Flagship Training Arena</p>
+            <p className="text-sm font-semibold text-white">Modern Strength &amp; Recovery</p>
           </div>
-          <span className="h-2.5 w-2.5 rounded-full bg-[#39FF14] shadow-[0_0_12px_#39FF14]" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="hud-card relative w-full h-[360px] sm:h-[420px] lg:h-[490px] rounded-3xl overflow-hidden border border-[#39FF14]/25 bg-radial-neon shadow-[0_0_60px_rgba(57,255,20,0.12)]">
-      <div className="absolute inset-0 bg-cyber-grid opacity-35 pointer-events-none" />
-      <div className="scan-line pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-transparent via-[#39FF14]/10 to-transparent" />
+    <div className="relative w-full h-[360px] sm:h-[420px] lg:h-[480px] rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-b from-[#111614] via-[#0B0E0D] to-[#070908]">
+      <div className="absolute inset-0 bg-cyber-grid opacity-50 pointer-events-none" />
       <div ref={containerRef} className="relative w-full h-full" />
-      <div className="pointer-events-none absolute top-4 left-4 right-4 flex items-center justify-between text-[10px] font-mono tracking-[0.2em]">
-        <span className="glass-panel rounded-lg px-2.5 py-1 text-[#00F0FF]">
-          OS // V4.0
-        </span>
-        <span className="glass-panel rounded-lg px-2.5 py-1 text-zinc-300">
-          WEBGL ENGINE
-        </span>
-      </div>
       <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3">
-        <div className="glass-panel rounded-xl px-3.5 py-2 flex items-center gap-2.5">
-          <span className="h-2 w-2 rounded-full bg-[#39FF14] animate-pulse shadow-[0_0_10px_#39FF14]" />
-          <span className="text-[11px] font-mono text-zinc-200 tracking-wide">
-            INTERACTIVE 3D · MOVE CURSOR
+        <div className="glass-panel rounded-lg px-3 py-1.5 flex items-center gap-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#A3E635]" />
+          <span className="text-[11px] font-medium text-zinc-300">
+            Interactive 3D · Drag or move cursor
           </span>
         </div>
-        <span className="hidden sm:inline-flex glass-panel rounded-xl px-3 py-2 text-[11px] font-mono gradient-text-volt font-semibold">
-          MAX CORE
-        </span>
       </div>
     </div>
   );

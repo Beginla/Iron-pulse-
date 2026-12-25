@@ -27,7 +27,7 @@ export function CustomerNutrition() {
       </div>
 
       {displayPlans.length === 0 ? (
-        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
+        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
           <Utensils className="w-8 h-8 mx-auto text-zinc-400 mb-3" />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Your gym coach hasn’t assigned a nutrition plan yet.
@@ -40,7 +40,7 @@ export function CustomerNutrition() {
             return (
               <div
                 key={plan.id}
-                className="rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden"
+                className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden"
               >
                 <div className="p-5 sm:p-6 border-b border-zinc-100 dark:border-zinc-800">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -88,7 +88,7 @@ export function CustomerNutrition() {
                     <div key={meal.id} className="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-baseline gap-2.5">
-                          <span className="font-mono text-xs font-medium text-emerald-700 dark:text-[#39FF14] tabular-nums shrink-0">
+                          <span className="font-mono text-xs font-medium text-emerald-700 dark:text-[#A3E635] tabular-nums shrink-0">
                             {meal.time}
                           </span>
                           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">

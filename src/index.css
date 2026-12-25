@@ -5,14 +5,13 @@
   --font-display: "Space Grotesk", system-ui, -apple-system, sans-serif;
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-accent: #39FF14;
-  --color-accent-hover: #B4FF00;
-  --color-neon: #39FF14;
-  --color-volt: #B4FF00;
-  --color-cyan-tech: #00F0FF;
-  --color-obsidian: #040705;
-  --color-surface: #0A110E;
-  --color-surface-elevated: #101A15;
+  --color-accent: #A3E635;
+  --color-accent-hover: #BEF264;
+  --color-neon: #A3E635;
+  --color-volt: #84CC16;
+  --color-obsidian: #070908;
+  --color-surface: #0E1110;
+  --color-surface-elevated: #141917;
 }
 
 @layer base {
@@ -21,7 +20,7 @@
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-color: #040705;
+    background-color: #070908;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -44,66 +43,41 @@
   }
 }
 
-/* Futuristic Cyber-Obsidian Glassmorphism */
+/* Executive Graphite Glassmorphism */
 .glass-card {
-  background: linear-gradient(150deg, rgba(14, 24, 20, 0.82) 0%, rgba(7, 12, 10, 0.92) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(57, 255, 20, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: linear-gradient(180deg, rgba(20, 25, 23, 0.88) 0%, rgba(13, 17, 15, 0.94) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 40px -24px rgba(0, 0, 0, 0.75);
 }
 
 .glass-card:hover {
-  border-color: rgba(57, 255, 20, 0.36);
+  border-color: rgba(163, 230, 53, 0.28);
 }
 
 .glass-panel {
-  background: rgba(8, 14, 11, 0.78);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background: rgba(14, 17, 16, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Futuristic HUD Corner Brackets */
+/* Subtle luxury card accent (replaces heavy HUD brackets) */
 .hud-card {
   position: relative;
 }
-.hud-card::before,
-.hud-card::after {
-  content: '';
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  pointer-events: none;
-  border-color: rgba(57, 255, 20, 0.55);
-  z-index: 2;
-}
-.hud-card::before {
-  top: -1px;
-  left: -1px;
-  border-top: 2px solid rgba(57, 255, 20, 0.65);
-  border-left: 2px solid rgba(57, 255, 20, 0.65);
-  border-top-left-radius: 14px;
-}
-.hud-card::after {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 2px solid rgba(0, 240, 255, 0.55);
-  border-right: 2px solid rgba(0, 240, 255, 0.55);
-  border-bottom-right-radius: 14px;
-}
 
 .neon-glow {
-  box-shadow: 0 0 28px rgba(57, 255, 20, 0.24), 0 0 64px rgba(57, 255, 20, 0.08);
+  box-shadow: 0 10px 30px -10px rgba(163, 230, 53, 0.28);
 }
 
 .neon-text-glow {
-  text-shadow: 0 0 28px rgba(57, 255, 20, 0.45), 0 0 60px rgba(0, 240, 255, 0.12);
+  text-shadow: none;
 }
 
 .gradient-text-volt {
-  background: linear-gradient(100deg, #39FF14 0%, #B4FF00 52%, #00F0FF 100%);
+  background: linear-gradient(110deg, #D9F99D 0%, #A3E635 55%, #84CC16 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -111,19 +85,18 @@
 
 .bg-cyber-grid {
   background-image:
-    linear-gradient(to right, rgba(57, 255, 20, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(57, 255, 20, 0.045) 1px, transparent 1px);
-  background-size: 46px 46px;
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 56px 56px;
 }
 
 .bg-radial-neon {
   background:
-    radial-gradient(ellipse 68% 48% at 50% -12%, rgba(57, 255, 20, 0.14), transparent 72%),
-    radial-gradient(ellipse 42% 36% at 88% 18%, rgba(0, 240, 255, 0.09), transparent 70%),
-    radial-gradient(ellipse 38% 30% at 10% 72%, rgba(180, 255, 0, 0.06), transparent 70%);
+    radial-gradient(ellipse 70% 45% at 50% -12%, rgba(163, 230, 53, 0.09), transparent 72%),
+    radial-gradient(ellipse 40% 35% at 85% 20%, rgba(255, 255, 255, 0.03), transparent 70%);
 }
 
-/* Subtle horizontal telemetry marquee */
+/* Smooth subtle marquee */
 @keyframes marquee-scroll {
   0% { transform: translateX(0); }
   100% { transform: translateX(-50%); }
@@ -131,77 +104,70 @@
 .brand-marquee-track {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 28s linear infinite;
+  animation: marquee-scroll 38s linear infinite;
 }
 .brand-marquee-track:hover {
   animation-play-state: paused;
 }
 
-/* Subtle vertical scan line on futuristic panels */
-@keyframes scan-sweep {
-  0% { transform: translateY(-100%); opacity: 0; }
-  20% { opacity: 0.45; }
-  80% { opacity: 0.45; }
-  100% { transform: translateY(420%); opacity: 0; }
-}
-.scan-line {
-  animation: scan-sweep 5.5s ease-in-out infinite;
-}
-
-/* Cohesive Futuristic Dark-Mode Portal Surfaces */
+/* Cohesive Dark-Mode Portal Surfaces */
 .dark .bg-\[\#13161A\],
 .dark .dark\:bg-\[\#13161A\] {
-  background: linear-gradient(155deg, rgba(13, 21, 17, 0.92) 0%, rgba(8, 13, 10, 0.96) 100%) !important;
-  border-color: rgba(57, 255, 20, 0.12);
+  background: #0E1110 !important;
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .dark .bg-\[\#1A1E24\],
 .dark .dark\:bg-\[\#1A1E24\] {
-  background-color: #101A15 !important;
+  background-color: #141917 !important;
 }
 
 .dark .bg-\[\#0B0D0F\],
 .dark .dark\:bg-\[\#0B0D0F\] {
-  background-color: #040705 !important;
+  background-color: #070908 !important;
 }
 
 .dark .border-zinc-800,
 .dark .dark\:border-zinc-800 {
-  border-color: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 .dark .dark\:bg-zinc-900 {
-  background-color: #070C09 !important;
+  background-color: #0A0D0C !important;
 }
 
-/* Futuristic Accent Token Mapping */
+/* Unified Precision Lime Accent Mapping */
+.dark .bg-\[\#A3E635\],
 .dark .bg-\[\#39FF14\],
 .dark .bg-\[\#E85D04\] {
-  background-color: #39FF14 !important;
-  color: #040705 !important;
+  background-color: #A3E635 !important;
+  color: #070908 !important;
 }
 .dark .hover\:bg-\[\#DC2F02\]:hover,
-.dark .hover\:bg-\[\#B4FF00\]:hover {
-  background-color: #B4FF00 !important;
-  color: #040705 !important;
+.dark .hover\:bg-\[\#B4FF00\]:hover,
+.dark .hover\:bg-\[\#BEF264\]:hover {
+  background-color: #BEF264 !important;
+  color: #070908 !important;
 }
+.dark .text-\[\#A3E635\],
 .dark .text-\[\#39FF14\],
 .dark .text-\[\#E85D04\] {
-  color: #39FF14 !important;
+  color: #A3E635 !important;
 }
+.dark .border-\[\#A3E635\],
 .dark .border-\[\#39FF14\],
 .dark .border-\[\#E85D04\] {
-  border-color: #39FF14 !important;
+  border-color: #A3E635 !important;
 }
 .dark .bg-orange-50,
 .dark .dark\:bg-orange-950\/30,
 .dark .dark\:bg-orange-950\/40,
 .dark .dark\:bg-orange-950\/15 {
-  background-color: rgba(57, 255, 20, 0.1) !important;
+  background-color: rgba(163, 230, 53, 0.1) !important;
 }
 .dark .focus\:ring-\[\#E85D04\]\/40:focus,
 .dark .ring-\[\#E85D04\]\/30 {
-  --tw-ring-color: rgba(57, 255, 20, 0.35) !important;
+  --tw-ring-color: rgba(163, 230, 53, 0.3) !important;
 }
 
 .pb-safe {

@@ -35,7 +35,7 @@ export function LegalModal({
       aria-modal="true"
       aria-label="MAX FITNESS Legal and Contact"
     >
-      <div className="hud-card w-full max-w-2xl max-h-[88vh] rounded-2xl glass-card border border-[#39FF14]/25 overflow-hidden flex flex-col shadow-[0_0_60px_rgba(57,255,20,0.12)]">
+      <div className="w-full max-w-2xl max-h-[88vh] rounded-2xl glass-card border border-[#A3E635]/25 overflow-hidden flex flex-col shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-2.5 flex-wrap">
@@ -73,7 +73,7 @@ export function LegalModal({
                 }}
                 className={`pb-3 text-xs font-mono uppercase tracking-wider border-b-2 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'border-[#39FF14] text-[#39FF14]'
+                    ? 'border-[#A3E635] text-[#A3E635]'
                     : 'border-transparent text-zinc-400 hover:text-white'
                 }`}
               >
@@ -88,7 +88,7 @@ export function LegalModal({
         <div className="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-zinc-300 leading-relaxed">
           {activeTab === 'privacy' && (
             <>
-              <p className="text-[11px] font-mono text-[#00F0FF] uppercase tracking-wider">
+              <p className="text-[11px] font-mono text-[#A3E635] uppercase tracking-wider">
                 Last Updated: 2026
               </p>
               <section className="space-y-1.5">
@@ -131,7 +131,7 @@ export function LegalModal({
 
           {activeTab === 'terms' && (
             <>
-              <p className="text-[11px] font-mono text-[#00F0FF] uppercase tracking-wider">
+              <p className="text-[11px] font-mono text-[#A3E635] uppercase tracking-wider">
                 Effective: 2026
               </p>
               <section className="space-y-1.5">
@@ -178,9 +178,9 @@ export function LegalModal({
                 intellectual property permissions? Reach out to the MAX FITNESS team below.
               </p>
 
-              <div className="rounded-xl bg-[#050A07] border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="rounded-xl bg-[#090C0B] border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#39FF14]">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#A3E635]">
                     Official Support & Inquiries
                   </p>
                   <p className="text-zinc-200 font-medium mt-0.5">support@maxfitness.app</p>
@@ -227,11 +227,11 @@ export function LegalModal({
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="How can we help you?"
-                    className="w-full rounded-xl border border-white/12 bg-[#070B09] px-3.5 py-2.5 text-sm text-[#F2F7F3] placeholder:text-zinc-500 focus:outline-none focus:border-[#39FF14]/70 focus:ring-2 focus:ring-[#39FF14]/25"
+                    className="w-full rounded-xl border border-white/12 bg-[#0A0D0C] px-3.5 py-2.5 text-sm text-[#F2F7F3] placeholder:text-zinc-500 focus:outline-none focus:border-[#A3E635]/70 focus:ring-2 focus:ring-[#A3E635]/25"
                   />
                 </div>
                 {submitted && (
-                  <p className="text-xs font-mono text-[#39FF14]">
+                  <p className="text-xs font-mono text-[#A3E635]">
                     Opening your email client to send this message directly to support@maxfitness.app.
                   </p>
                 )}
@@ -250,7 +250,7 @@ export function LegalModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t border-white/10 bg-[#050A07]/70 text-[11px] font-mono text-zinc-500 shrink-0 text-center">
+        <div className="px-6 py-3 border-t border-white/10 bg-[#090C0B]/70 text-[11px] font-mono text-zinc-500 shrink-0 text-center">
           © 2026 MAX FITNESS. All Rights Reserved.
         </div>
       </div>

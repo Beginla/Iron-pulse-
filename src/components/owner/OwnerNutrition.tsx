@@ -104,7 +104,7 @@ export function OwnerNutrition() {
 
   if (!activeOwnerGym) {
     return (
-      <div className="rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
+      <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
         <h2 className="font-display text-xl font-semibold text-zinc-900 dark:text-zinc-100">
           List your gym first
         </h2>
@@ -129,7 +129,7 @@ export function OwnerNutrition() {
         <button
           type="button"
           onClick={openCreate}
-          className="h-10 px-4 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-sm font-medium inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Create diet plan
@@ -137,7 +137,7 @@ export function OwnerNutrition() {
       </div>
 
       {gymPlans.length === 0 ? (
-        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 p-10 text-center">
+        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-10 text-center">
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
             No nutrition plans created for this gym yet.
           </p>
@@ -154,7 +154,7 @@ export function OwnerNutrition() {
           {gymPlans.map((plan) => (
             <div
               key={plan.id}
-              className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-5 flex flex-col justify-between"
+              className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -252,8 +252,8 @@ export function OwnerNutrition() {
       {/* Editor Modal */}
       {editorOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800">
-            <div className="sticky top-0 bg-white dark:bg-[#0A110E] flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-zinc-800 z-10">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800">
+            <div className="sticky top-0 bg-white dark:bg-[#0E1110] flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-zinc-800 z-10">
               <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
                 {editingId ? 'Edit nutrition plan' : 'Create nutrition plan'}
               </h3>
@@ -354,7 +354,7 @@ export function OwnerNutrition() {
                   <button
                     type="button"
                     onClick={addMealRow}
-                    className="text-xs font-medium text-emerald-700 dark:text-[#39FF14] hover:underline"
+                    className="text-xs font-medium text-emerald-700 dark:text-[#A3E635] hover:underline"
                   >
                     + Add meal
                   </button>
@@ -414,7 +414,7 @@ export function OwnerNutrition() {
                 </button>
                 <button
                   type="submit"
-                  className="h-10 px-5 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-sm font-medium transition-colors"
+                  className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium transition-colors"
                 >
                   {editingId ? 'Save changes' : 'Assign plan'}
                 </button>

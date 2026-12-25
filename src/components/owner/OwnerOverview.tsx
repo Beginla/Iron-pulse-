@@ -35,8 +35,8 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
 
   if (!activeOwnerGym) {
     return (
-      <div className="rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 p-10 sm:p-14 text-center max-w-2xl mx-auto">
-        <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-[#39FF14]/12 text-emerald-700 dark:text-[#39FF14] flex items-center justify-center mx-auto mb-4">
+      <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-10 sm:p-14 text-center max-w-2xl mx-auto">
+        <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] flex items-center justify-center mx-auto mb-4">
           <Building2 className="w-6 h-6" />
         </div>
         <h1 className="font-display text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
@@ -48,7 +48,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
         <button
           type="button"
           onClick={() => onNavigate('onboarding')}
-          className="mt-6 h-11 px-6 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-sm font-medium inline-flex items-center gap-2 transition-colors"
+          className="mt-6 h-11 px-6 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium inline-flex items-center gap-2 transition-colors"
         >
           <Plus className="w-4 h-4" />
           List your gym
@@ -83,7 +83,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
           <button
             type="button"
             onClick={() => onNavigate('attendance')}
-            className="h-10 px-4 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-sm font-medium transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+            className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium transition-colors inline-flex items-center gap-2 whitespace-nowrap"
           >
             <QrCode className="w-4 h-4" />
             Show desk QR
@@ -93,7 +93,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Collected revenue</p>
           <p className="font-mono text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1.5 tabular-nums">
             {formatCurrency(paidRevenue)}
@@ -103,7 +103,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
           </p>
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Active members</p>
           <p className="font-mono text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1.5 tabular-nums">
             {gymMembers.filter((m) => m.status === 'active').length}
@@ -114,7 +114,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
           </p>
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">On floor now</p>
           <p className="font-mono text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1.5 tabular-nums">
             {checkedInNow}
@@ -124,7 +124,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
           </p>
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Pending fees</p>
           <p className="font-mono text-xl sm:text-2xl font-semibold text-amber-700 dark:text-amber-400 mt-1.5 tabular-nums">
             {formatCurrency(pendingAmount)}
@@ -149,10 +149,10 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
               key={item.label}
               type="button"
               onClick={() => onNavigate(item.target)}
-              className="group text-left rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-4 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors"
+              className="group text-left rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-4 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors"
             >
               <div className="flex items-center justify-between mb-2">
-                <Icon className="w-4 h-4 text-emerald-700 dark:text-[#39FF14]" />
+                <Icon className="w-4 h-4 text-emerald-700 dark:text-[#A3E635]" />
                 <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
               </div>
               <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{item.label}</p>
@@ -164,7 +164,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
 
       {/* Revenue Chart + Slot Capacity */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="lg:col-span-2 rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
@@ -177,7 +177,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
             <button
               type="button"
               onClick={() => onNavigate('payments')}
-              className="text-xs font-medium text-emerald-700 dark:text-[#39FF14] hover:underline whitespace-nowrap"
+              className="text-xs font-medium text-emerald-700 dark:text-[#A3E635] hover:underline whitespace-nowrap"
             >
               View ledger
             </button>
@@ -192,13 +192,13 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
                 <AreaChart data={revenueSeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#39FF14" stopOpacity={0.22} />
-                      <stop offset="95%" stopColor="#39FF14" stopOpacity={0.01} />
+                      <stop offset="5%" stopColor="#A3E635" stopOpacity={0.22} />
+                      <stop offset="95%" stopColor="#A3E635" stopOpacity={0.01} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke={theme === 'dark' ? 'rgba(57,255,20,0.1)' : '#e4e4e7'}
+                    stroke={theme === 'dark' ? 'rgba(163,230,53,0.1)' : '#e4e4e7'}
                     vertical={false}
                   />
                   <XAxis
@@ -226,7 +226,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
                   <Area
                     type="monotone"
                     dataKey="revenue"
-                    stroke="#39FF14"
+                    stroke="#A3E635"
                     strokeWidth={2}
                     fill="url(#revFill)"
                   />
@@ -237,7 +237,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
         </div>
 
         {/* Batch Capacity */}
-        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5">
           <div className="mb-4">
             <h2 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
               Batch capacity
@@ -262,7 +262,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
                   </div>
                   <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${pct >= 85 ? 'bg-amber-600' : 'bg-[#39FF14]'}`}
+                      className={`h-full rounded-full ${pct >= 85 ? 'bg-amber-600' : 'bg-[#A3E635]'}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -277,7 +277,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
       </div>
 
       {/* Expiring / Pending Memberships */}
-      <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
+      <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
           <div>
             <h2 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">

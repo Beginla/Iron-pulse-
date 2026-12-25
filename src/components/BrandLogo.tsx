@@ -9,55 +9,57 @@ export function BrandLogo({
   showSubtitle?: boolean;
   className?: string;
 }) {
-  const iconDim = size === 'lg' ? 'w-12 h-12' : size === 'sm' ? 'w-8 h-8' : 'w-9 h-9';
+  const iconDim = size === 'lg' ? 'w-11 h-11' : size === 'sm' ? 'w-8 h-8' : 'w-9 h-9';
   const titleSize =
-    size === 'lg' ? 'text-2xl tracking-[0.14em]' : size === 'sm' ? 'text-sm tracking-[0.1em]' : 'text-lg tracking-[0.1em]';
+    size === 'lg'
+      ? 'text-xl tracking-[0.12em]'
+      : size === 'sm'
+        ? 'text-[13px] tracking-[0.1em]'
+        : 'text-[15px] tracking-[0.1em]';
 
   return (
     <div className={cn('inline-flex items-center gap-2.5 select-none shrink-0', className)}>
       <span
         className={cn(
-          'relative rounded-xl bg-[#0A110E] border border-[#39FF14]/45 flex items-center justify-center shadow-[0_0_22px_rgba(57,255,20,0.24)] overflow-hidden shrink-0',
+          'relative rounded-xl bg-[#131816] border border-white/12 flex items-center justify-center shadow-sm overflow-hidden shrink-0',
           iconDim,
         )}
       >
-        <svg viewBox="0 0 40 40" fill="none" className="w-[74%] h-[74%]" aria-hidden="true">
-          <defs>
-            <linearGradient id="mf-hex-grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#39FF14" />
-              <stop offset="60%" stopColor="#B4FF00" />
-              <stop offset="100%" stopColor="#00F0FF" />
-            </linearGradient>
-          </defs>
+        <svg viewBox="0 0 40 40" fill="none" className="w-[70%] h-[70%]" aria-hidden="true">
           <path
-            d="M20 2.5L35 11.16V28.48L20 37.14L5 28.48V11.16L20 2.5Z"
-            stroke="url(#mf-hex-grad)"
-            strokeWidth="2.2"
+            d="M20 3L34.72 11.5V28.5L20 37L5.28 28.5V11.5L20 3Z"
+            stroke="#A3E635"
+            strokeWidth="2"
             strokeLinejoin="round"
-            fill="rgba(57,255,20,0.08)"
+            fill="rgba(163, 230, 53, 0.08)"
           />
           <path
-            d="M11 26V14L17 20.5L23 14V26"
-            stroke="#39FF14"
-            strokeWidth="2.5"
+            d="M11.5 25.5V14.5L17.25 20.75L23 14.5V25.5"
+            stroke="#F4F4F5"
+            strokeWidth="2.4"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <path
-            d="M25.5 20H30M27.5 14V26"
-            stroke="#00F0FF"
-            strokeWidth="2.2"
+            d="M27.5 14.5V25.5M24.5 19.5H30"
+            stroke="#A3E635"
+            strokeWidth="2.3"
             strokeLinecap="round"
           />
         </svg>
       </span>
       <div className="leading-none">
-        <span className={cn('font-display font-bold text-zinc-900 dark:text-white whitespace-nowrap', titleSize)}>
-          MAX <span className="gradient-text-volt">FITNESS</span>
+        <span
+          className={cn(
+            'font-display font-bold text-zinc-900 dark:text-zinc-50 whitespace-nowrap',
+            titleSize,
+          )}
+        >
+          MAX <span className="text-emerald-700 dark:text-[#A3E635]">FITNESS</span>
         </span>
         {showSubtitle && (
-          <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-zinc-500 dark:text-zinc-400 mt-1">
-            Performance OS
+          <p className="text-[9.5px] font-medium uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400 mt-1">
+            Gym Platform
           </p>
         )}
       </div>

@@ -38,7 +38,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
 
   if (!customerMembership) {
     return (
-      <div className="rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
+      <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
         <h2 className="font-display text-xl font-semibold text-zinc-900 dark:text-zinc-100">
           No active gym membership
         </h2>
@@ -48,7 +48,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
         <button
           type="button"
           onClick={onBrowseGyms}
-          className="h-10 px-5 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-sm font-medium"
+          className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium"
         >
           Discover gyms
         </button>
@@ -110,7 +110,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
 
       {/* Membership Pass + QR */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-6 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-2 rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-6 flex flex-col justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <span
@@ -191,7 +191,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
         </div>
 
         {/* Real QR Check-in Pass */}
-        <div className="rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-6 flex flex-col items-center justify-center text-center">
+        <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-6 flex flex-col items-center justify-center text-center">
           <div className="p-3.5 rounded-xl bg-white border border-zinc-200">
             <QRCodeSVG value={customerMembership.membershipCode} size={136} />
           </div>
@@ -207,7 +207,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
 
       {/* Payment Options & Renewal Card (UPI ID / QR / Payment Link) */}
       <div
-        className={`rounded-2xl bg-white dark:bg-[#0A110E] border p-5 sm:p-6 space-y-5 ${
+        className={`rounded-2xl bg-white dark:bg-[#0E1110] border p-5 sm:p-6 space-y-5 ${
           isDueOrReminded
             ? 'border-amber-300 dark:border-amber-800/80'
             : 'border-zinc-200/80 dark:border-zinc-800'
@@ -216,7 +216,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1.5">
-              <Bell className="w-3.5 h-3.5 text-emerald-700 dark:text-[#39FF14]" />
+              <Bell className="w-3.5 h-3.5 text-emerald-700 dark:text-[#A3E635]" />
               {latestReminder ? 'Payment reminder received' : 'Fee payment & renewal options'}
             </p>
             <h2 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
@@ -250,7 +250,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
                   <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     Gym UPI ID
                   </p>
-                  <div className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-700 px-3 py-2">
+                  <div className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-700 px-3 py-2">
                     <span className="font-mono text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
                       {payUpiId}
                     </span>
@@ -260,7 +260,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
                         void navigator.clipboard?.writeText(payUpiId);
                         notify(`Copied UPI ID: ${payUpiId}`);
                       }}
-                      className="text-xs font-medium text-emerald-700 dark:text-[#39FF14] hover:underline inline-flex items-center gap-1 shrink-0"
+                      className="text-xs font-medium text-emerald-700 dark:text-[#A3E635] hover:underline inline-flex items-center gap-1 shrink-0"
                     >
                       <Copy className="w-3.5 h-3.5" />
                       Copy
@@ -269,7 +269,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
                   {upiUri && (
                     <a
                       href={upiUri}
-                      className="h-9 px-4 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="h-9 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Smartphone className="w-3.5 h-3.5" />
                       Pay via UPI app
@@ -332,7 +332,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
                       onClick={() => setPayMethod(opt.id)}
                       className={`h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                         payMethod === opt.id
-                          ? 'border-[#39FF14] bg-white dark:bg-[#0A110E] text-zinc-900 dark:text-zinc-100'
+                          ? 'border-[#A3E635] bg-white dark:bg-[#0E1110] text-zinc-900 dark:text-zinc-100'
                           : 'border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400'
                       }`}
                     >
@@ -348,7 +348,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
               type="button"
               disabled={paying}
               onClick={() => void handleConfirmRenewal()}
-              className="w-full h-10 px-4 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-xs font-semibold transition-colors disabled:opacity-60"
+              className="w-full h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs font-semibold transition-colors disabled:opacity-60"
             >
               {paying ? 'Recording payment…' : `I’ve paid ${formatCurrency(amountDue)} · Get receipt`}
             </button>
@@ -357,7 +357,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
       </div>
 
       {/* Payment Receipts */}
-      <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
+      <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
         <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
           <h2 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
             Payment history & receipts
@@ -410,7 +410,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
                           status: p.status,
                         })
                       }
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-[#39FF14] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-[#A3E635] hover:underline"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Receipt

@@ -29,18 +29,18 @@ export function LoadingScreen({ onComplete }: { onComplete?: () => void }) {
 
       tl.fromTo(
         logoRef.current,
-        { opacity: 0, y: 18, scale: 0.94 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'power3.out' },
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' },
       )
         .fromTo(
           barRef.current,
           { scaleX: 0 },
-          { scaleX: 1, duration: 0.55, ease: 'power2.inOut', transformOrigin: 'left center' },
-          '-=0.18',
+          { scaleX: 1, duration: 0.38, ease: 'power2.inOut', transformOrigin: 'left center' },
+          '-=0.12',
         )
         .to(overlayRef.current, {
           opacity: 0,
-          duration: 0.35,
+          duration: 0.25,
           ease: 'power2.in',
         });
     }, overlayRef);
@@ -54,21 +54,13 @@ export function LoadingScreen({ onComplete }: { onComplete?: () => void }) {
     <div
       ref={overlayRef}
       aria-hidden="true"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#040705] text-[#F2F7F3] pointer-events-none"
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#070908] text-zinc-100 pointer-events-none"
     >
-      <div className="bg-cyber-grid absolute inset-0 opacity-45" />
-      <div className="bg-radial-neon absolute inset-0" />
-      <div ref={logoRef} className="relative flex flex-col items-center gap-5">
-        <BrandLogo size="lg" showSubtitle />
-        <div className="w-56 h-[3px] rounded-full bg-white/10 overflow-hidden">
-          <div
-            ref={barRef}
-            className="h-full w-full bg-gradient-to-r from-[#39FF14] via-[#B4FF00] to-[#00F0FF] shadow-[0_0_14px_rgba(57,255,20,0.85)]"
-          />
+      <div ref={logoRef} className="relative flex flex-col items-center gap-4">
+        <BrandLogo size="lg" />
+        <div className="w-40 h-[2px] rounded-full bg-white/10 overflow-hidden">
+          <div ref={barRef} className="h-full w-full bg-[#A3E635]" />
         </div>
-        <p className="text-[10px] font-mono uppercase tracking-[0.28em] text-[#00F0FF]/80">
-          Syncing Neural Training Grid
-        </p>
       </div>
     </div>
   );

@@ -88,7 +88,7 @@ function PortalShell() {
 
   if (!authReady && !profile) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#050706] text-sm font-mono text-[#39FF14]">
+      <div className="min-h-screen flex items-center justify-center bg-[#070908] text-sm font-mono text-[#A3E635]">
         Initializing MAX FITNESS…
       </div>
     );
@@ -116,7 +116,7 @@ function PortalShell() {
                 className={`rounded-xl border px-4 py-3 text-xs font-medium shadow-lg flex items-center justify-between gap-3 ${
                   toast.tone === 'error'
                     ? 'bg-red-950/90 border-red-500/40 text-red-200'
-                    : 'bg-[#0B100E]/95 border-[#39FF14]/35 text-[#F2F7F3]'
+                    : 'bg-[#0E1110]/95 border-[#A3E635]/35 text-[#F2F7F3]'
                 }`}
               >
                 <span>{toast.text}</span>
@@ -137,9 +137,9 @@ function PortalShell() {
     portalRole === 'owner' ? AUTHORITATIVE_PLANS[0] : AUTHORITATIVE_PLANS[1];
 
   return (
-    <div className="min-h-screen bg-[#F6F6F4] dark:bg-[#050706] text-[#111315] dark:text-[#F2F7F3] flex">
+    <div className="min-h-screen bg-[#F6F6F4] dark:bg-[#070908] text-[#111315] dark:text-[#F2F7F3] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-white dark:bg-[#0B100E] border-r border-zinc-200/80 dark:border-white/10 sticky top-0 h-screen">
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-white dark:bg-[#0E1110] border-r border-zinc-200/80 dark:border-white/10 sticky top-0 h-screen">
         <div className="px-5 h-16 flex items-center border-b border-zinc-100 dark:border-white/10">
           <BrandLogo size="sm" showSubtitle />
         </div>
@@ -156,7 +156,7 @@ function PortalShell() {
                     onClick={() => setOwnerSection(item.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-emerald-50 dark:bg-[#39FF14]/12 text-emerald-700 dark:text-[#39FF14] dark:text-[#39FF14]'
+                        ? 'bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] dark:text-[#A3E635]'
                         : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-zinc-100'
                     }`}
                   >
@@ -175,7 +175,7 @@ function PortalShell() {
                     onClick={() => setCustomerSection(item.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-emerald-50 dark:bg-[#39FF14]/12 text-emerald-700 dark:text-[#39FF14] dark:text-[#39FF14]'
+                        ? 'bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] dark:text-[#A3E635]'
                         : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-zinc-100'
                     }`}
                   >
@@ -189,7 +189,7 @@ function PortalShell() {
             <button
               type="button"
               onClick={() => setSelectedPlan(currentPlan)}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-emerald-700 dark:text-[#39FF14] bg-emerald-50/70 dark:bg-[#39FF14]/8 hover:dark:bg-[#39FF14]/15 transition-colors whitespace-nowrap"
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-emerald-700 dark:text-[#A3E635] bg-emerald-50/70 dark:bg-[#A3E635]/8 hover:dark:bg-[#A3E635]/15 transition-colors whitespace-nowrap"
             >
               <CreditCard className="w-4 h-4 shrink-0" />
               Plan · ₹199
@@ -280,7 +280,7 @@ function PortalShell() {
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-14 bg-white/90 dark:bg-[#0B100E]/90 backdrop-blur-md border-b border-zinc-200/80 dark:border-white/10 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-14 bg-white/90 dark:bg-[#0E1110]/90 backdrop-blur-md border-b border-zinc-200/80 dark:border-white/10 px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="lg:hidden">
               <BrandLogo size="sm" />
@@ -308,7 +308,7 @@ function PortalShell() {
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#39FF14] text-[#040705] font-semibold text-[10px] font-mono font-semibold flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#A3E635] text-[#070908] font-semibold text-[10px] font-mono font-semibold flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
@@ -320,7 +320,7 @@ function PortalShell() {
                 onClick={() => setCustomerSection('profile')}
                 className={`lg:hidden h-9 w-9 rounded-full overflow-hidden border flex items-center justify-center shrink-0 transition-colors ${
                   customerSection === 'profile'
-                    ? 'border-[#39FF14] ring-2 ring-[#39FF14]/35'
+                    ? 'border-[#A3E635] ring-2 ring-[#A3E635]/35'
                     : 'border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
                 }`}
                 aria-label="Open profile"
@@ -423,7 +423,7 @@ function PortalShell() {
             <button
               type="button"
               onClick={() => setLegalTab('privacy')}
-              className="hover:text-emerald-700 dark:hover:text-[#39FF14] transition-colors cursor-pointer"
+              className="hover:text-emerald-700 dark:hover:text-[#A3E635] transition-colors cursor-pointer"
             >
               Privacy Policy
             </button>
@@ -431,7 +431,7 @@ function PortalShell() {
             <button
               type="button"
               onClick={() => setLegalTab('terms')}
-              className="hover:text-emerald-700 dark:hover:text-[#39FF14] transition-colors cursor-pointer"
+              className="hover:text-emerald-700 dark:hover:text-[#A3E635] transition-colors cursor-pointer"
             >
               Terms &amp; Conditions
             </button>
@@ -439,7 +439,7 @@ function PortalShell() {
             <button
               type="button"
               onClick={() => setLegalTab('contact')}
-              className="hover:text-emerald-700 dark:hover:text-[#00F0FF] transition-colors cursor-pointer"
+              className="hover:text-emerald-700 dark:hover:text-[#A3E635] transition-colors cursor-pointer"
             >
               Contact Us
             </button>
@@ -450,7 +450,7 @@ function PortalShell() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#080E0B]/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-5 h-16 pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0C0F0E]/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-5 h-16 pb-safe"
       >
         {mobileTabs.map((tab) => {
           const Icon = tab.icon;
@@ -468,7 +468,7 @@ function PortalShell() {
                 }
               }}
               className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
-                isActive ? 'text-emerald-700 dark:text-[#39FF14]' : 'text-zinc-500 dark:text-zinc-400'
+                isActive ? 'text-emerald-700 dark:text-[#A3E635]' : 'text-zinc-500 dark:text-zinc-400'
               }`}
             >
               <Icon className="w-5 h-5" />
@@ -501,7 +501,7 @@ function PortalShell() {
 
       {deleteModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
               <div className="flex items-center gap-2.5 text-red-600 dark:text-red-400">
                 <Trash2 className="w-4 h-4" />
@@ -597,7 +597,7 @@ function PortalShell() {
               className={`rounded-xl border px-4 py-3 text-xs font-medium shadow-lg flex items-center justify-between gap-3 ${
                 toast.tone === 'error'
                   ? 'bg-red-950/95 border-red-500/45 text-red-100'
-                  : 'bg-[#0A110E]/95 border-[#39FF14]/40 text-[#F2F7F3] shadow-[0_0_28px_rgba(57,255,20,0.16)]'
+                  : 'bg-[#0E1110]/95 border-[#A3E635]/40 text-[#F2F7F3] shadow-lg'
               }`}
             >
               <span>{toast.text}</span>
