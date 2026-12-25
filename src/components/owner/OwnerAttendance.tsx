@@ -50,7 +50,7 @@ export function OwnerAttendance() {
 
   if (!activeOwnerGym) {
     return (
-      <div className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200 dark:border-zinc-800 p-12 text-center text-sm text-zinc-500 dark:text-zinc-400">
+      <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 p-12 text-center text-sm text-zinc-500 dark:text-zinc-400">
         List your gym first to generate your Desk Check-In QR code and track attendance.
       </div>
     );
@@ -192,7 +192,7 @@ export function OwnerAttendance() {
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="h-10 px-4 rounded-lg bg-[#E85D04] hover:bg-[#DC2F02] text-white text-sm font-medium inline-flex items-center gap-1.5 self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-sm font-medium inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Add member
@@ -200,14 +200,14 @@ export function OwnerAttendance() {
       </div>
 
       {/* Prominent Gym Desk Check-In QR Card */}
-      <div className="rounded-2xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 flex flex-col md:flex-row items-center gap-6">
+      <div className="rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 flex flex-col md:flex-row items-center gap-6">
         <div className="p-4 rounded-xl bg-white border border-zinc-200 shrink-0">
           <QRCodeSVG value={qrPayload} size={160} level="M" />
         </div>
 
         <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
           <div>
-            <p className="text-xs font-medium text-[#E85D04]">Front Desk Attendance QR</p>
+            <p className="text-xs font-medium text-emerald-700 dark:text-[#39FF14]">Front Desk Attendance QR</p>
             <h2 className="font-display text-xl font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
               {activeOwnerGym.name}
             </h2>
@@ -273,8 +273,8 @@ export function OwnerAttendance() {
               onClick={() => setSlotFilter(isSelected ? 'all' : slot.id)}
               className={`text-left rounded-xl p-3.5 border transition-colors ${
                 isSelected
-                  ? 'border-[#E85D04] bg-orange-50/50 dark:bg-orange-950/20'
-                  : 'border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-[#13161A] hover:border-zinc-300 dark:hover:border-zinc-700'
+                  ? 'border-[#39FF14] bg-emerald-50/50 dark:bg-[#39FF14]/10'
+                  : 'border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-[#0A110E] hover:border-zinc-300 dark:hover:border-zinc-700'
               }`}
             >
               <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
@@ -296,7 +296,7 @@ export function OwnerAttendance() {
 
       {/* Search & Roster */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
+        <div className="lg:col-span-2 rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
           <div className="p-4 border-b border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
             <div className="relative flex-1 max-w-sm">
               <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -305,14 +305,14 @@ export function OwnerAttendance() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search name, code, or phone..."
-                className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
+                className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#39FF14]/35"
               />
             </div>
             {slotFilter !== 'all' && (
               <button
                 type="button"
                 onClick={() => setSlotFilter('all')}
-                className="text-xs font-medium text-[#E85D04] hover:underline self-start sm:self-center"
+                className="text-xs font-medium text-emerald-700 dark:text-[#39FF14] hover:underline self-start sm:self-center"
               >
                 Show all slots
               </button>
@@ -385,7 +385,7 @@ export function OwnerAttendance() {
         </div>
 
         {/* Today's Live Log */}
-        <div className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
               Today’s log
@@ -432,7 +432,7 @@ export function OwnerAttendance() {
       </div>
 
       {/* Complete Member Attendance Records */}
-      <div className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
+      <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
         <div className="p-5 border-b border-zinc-100 dark:border-zinc-800 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -475,7 +475,7 @@ export function OwnerAttendance() {
             </div>
             <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-zinc-800 p-3">
               <p className="text-[11px] text-zinc-500">QR check-ins</p>
-              <p className="font-mono text-lg font-semibold text-[#E85D04] mt-0.5 tabular-nums">
+              <p className="font-mono text-lg font-semibold text-emerald-700 dark:text-[#39FF14] mt-0.5 tabular-nums">
                 {qrCheckInsCount}
               </p>
             </div>
@@ -490,7 +490,7 @@ export function OwnerAttendance() {
                 value={recordSearch}
                 onChange={(e) => setRecordSearch(e.target.value)}
                 placeholder="Search member or slot..."
-                className="w-full h-9 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
+                className="w-full h-9 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#39FF14]/35"
               />
             </div>
             <input
@@ -533,7 +533,7 @@ export function OwnerAttendance() {
                     setRecordSlot('all');
                     setRecordMethod('all');
                   }}
-                  className="h-9 px-2.5 rounded-lg text-xs font-medium text-[#E85D04] hover:underline whitespace-nowrap"
+                  className="h-9 px-2.5 rounded-lg text-xs font-medium text-emerald-700 dark:text-[#39FF14] hover:underline whitespace-nowrap"
                 >
                   Clear
                 </button>
@@ -577,7 +577,7 @@ export function OwnerAttendance() {
                           <button
                             type="button"
                             onClick={() => setHistoryMember(matchedMember)}
-                            className="font-medium text-zinc-900 dark:text-zinc-100 hover:text-[#E85D04] hover:underline"
+                            className="font-medium text-zinc-900 dark:text-zinc-100 hover:text-emerald-700 dark:text-[#39FF14] hover:underline"
                           >
                             {log.memberName}
                           </button>
@@ -622,7 +622,7 @@ export function OwnerAttendance() {
       {/* Fullscreen Desk QR Modal */}
       {deskQrModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#13161A] border border-zinc-200 dark:border-zinc-800 p-8 text-center relative">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 p-8 text-center relative">
             <button
               type="button"
               onClick={() => setDeskQrModalOpen(false)}
@@ -631,7 +631,7 @@ export function OwnerAttendance() {
             >
               <X className="w-5 h-5" />
             </button>
-            <p className="text-xs font-medium text-[#E85D04]">Scan to Mark Attendance</p>
+            <p className="text-xs font-medium text-emerald-700 dark:text-[#39FF14]">Scan to Mark Attendance</p>
             <h3 className="font-display text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
               {activeOwnerGym.name}
             </h3>
@@ -642,7 +642,7 @@ export function OwnerAttendance() {
               {activeOwnerGym.checkInCode}
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-              Open IronPulse → Attendance → Scan Gym QR to check in or out.
+              Open MAX FITNESS → Attendance → Scan Gym QR to check in or out.
             </p>
           </div>
         </div>
@@ -651,7 +651,7 @@ export function OwnerAttendance() {
       {/* Member History Drawer */}
       {historyMember && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
-          <div className="w-full max-w-sm bg-white dark:bg-[#13161A] h-full border-l border-zinc-200 dark:border-zinc-800 flex flex-col">
+          <div className="w-full max-w-sm bg-white dark:bg-[#0A110E] h-full border-l border-zinc-200 dark:border-zinc-800 flex flex-col">
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
               <div>
                 <h3 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
@@ -699,7 +699,7 @@ export function OwnerAttendance() {
       {/* Add Member Modal */}
       {addOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#13161A] border border-zinc-200 dark:border-zinc-800 p-6">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
                 Add walk-in member
@@ -771,7 +771,7 @@ export function OwnerAttendance() {
               </div>
               <button
                 type="submit"
-                className="w-full h-10 mt-2 rounded-lg bg-[#E85D04] hover:bg-[#DC2F02] text-white text-sm font-medium transition-colors"
+                className="w-full h-10 mt-2 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-sm font-medium transition-colors"
               >
                 Enroll member
               </button>

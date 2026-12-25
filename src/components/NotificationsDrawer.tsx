@@ -60,7 +60,7 @@ export function NotificationsDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
-      <div className="w-full max-w-sm bg-white dark:bg-[#13161A] h-full border-l border-zinc-200 dark:border-zinc-800 flex flex-col">
+      <div className="w-full max-w-sm bg-white dark:bg-[#0A110E] h-full border-l border-zinc-200 dark:border-zinc-800 flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
           <div>
             <h3 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
@@ -123,7 +123,7 @@ export function NotificationsDrawer({
                   key={item.id}
                   onClick={() => markNotificationRead(item.id)}
                   className={`px-5 py-4 flex gap-3 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors ${
-                    !item.read ? 'bg-orange-50/40 dark:bg-orange-950/15' : ''
+                    !item.read ? 'bg-emerald-50/60 dark:bg-[#39FF14]/8' : ''
                   }`}
                 >
                   <div className="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center shrink-0 mt-0.5">
@@ -144,7 +144,7 @@ export function NotificationsDrawer({
 
                     {isPaymentReminder && (
                       <div
-                        className="mt-3 rounded-xl border border-zinc-200 dark:border-zinc-700/80 bg-white dark:bg-[#0B0D0F] p-3 space-y-2.5"
+                        className="mt-3 rounded-xl border border-zinc-200 dark:border-zinc-700/80 bg-white dark:bg-[#040705] p-3 space-y-2.5"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {typeof item.amountDue === 'number' && item.amountDue > 0 && (
@@ -165,7 +165,7 @@ export function NotificationsDrawer({
                               <button
                                 type="button"
                                 onClick={() => handleCopyUpi(resolvedUpi)}
-                                className="text-[11px] font-medium text-[#E85D04] hover:underline inline-flex items-center gap-1 shrink-0"
+                                className="text-[11px] font-medium text-emerald-700 dark:text-[#39FF14] hover:underline inline-flex items-center gap-1 shrink-0"
                               >
                                 <Copy className="w-3 h-3" />
                                 Copy
@@ -174,7 +174,7 @@ export function NotificationsDrawer({
                             {upiUri && (
                               <a
                                 href={upiUri}
-                                className="w-full h-8 px-3 rounded-lg bg-[#E85D04] hover:bg-[#DC2F02] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                                className="w-full h-8 px-3 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
                               >
                                 <Smartphone className="w-3.5 h-3.5" />
                                 Pay via UPI app
@@ -203,7 +203,7 @@ export function NotificationsDrawer({
                               onOpenMembership();
                               onClose();
                             }}
-                            className="w-full text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-[#E85D04] underline underline-offset-2 text-center pt-0.5"
+                            className="w-full text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-emerald-700 dark:text-[#39FF14] underline underline-offset-2 text-center pt-0.5"
                           >
                             View all payment options & receipt
                           </button>
@@ -212,7 +212,7 @@ export function NotificationsDrawer({
                     )}
 
                     {!item.read && (
-                      <span className="inline-block mt-1.5 text-[11px] font-medium text-[#E85D04]">
+                      <span className="inline-block mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-[#39FF14]">
                         Unread
                       </span>
                     )}

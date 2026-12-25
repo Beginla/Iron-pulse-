@@ -40,8 +40,8 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F6F6F4] dark:bg-[#0B0D0F] p-6">
-          <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#13161A] border border-zinc-200 dark:border-zinc-800 p-8 text-center">
+        <div className="min-h-screen flex items-center justify-center bg-[#F6F6F4] dark:bg-[#040705] p-6">
+          <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 p-8 text-center">
             <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center">
               <AlertTriangle className="w-6 h-6" />
             </div>
@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={() => this.setState({ hasError: false, message: '' })}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#E85D04] hover:bg-[#DC2F02] text-white text-sm font-medium transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-sm font-medium transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               Try again

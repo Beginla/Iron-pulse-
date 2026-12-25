@@ -203,3 +203,19 @@ export interface AppNotification {
 
 export type OwnerSection = 'overview' | 'onboarding' | 'payments' | 'attendance' | 'nutrition' | 'products';
 export type CustomerSection = 'discover' | 'membership' | 'attendance' | 'nutrition' | 'products' | 'profile';
+export type PlatformRole = 'super_admin' | 'gym_owner' | 'gym_member';
+export type PlanCode = 'owner_monthly' | 'member_15d';
+
+export interface SubscriptionPlan {
+  code: PlanCode;
+  role: 'gym_owner' | 'gym_member';
+  name: string;
+  priceInr: number;
+  amountPaise: number;
+  durationDays: number;
+  intervalLabel: string;
+  badge: string;
+  description: string;
+  features: string[];
+}
+

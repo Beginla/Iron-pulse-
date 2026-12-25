@@ -38,7 +38,7 @@ export function buildGymQrPayload(gymId: string, checkInCode: string): string {
 export function parseGymQrPayload(raw: string): { gymId?: string; checkInCode: string } | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith('IRONPULSE_CHECKIN:')) {
+  if (trimmed.startsWith('MAXFITNESS_CHECKIN:') || trimmed.startsWith('IRONPULSE_CHECKIN:')) {
     const parts = trimmed.split(':');
     if (parts.length >= 3 && parts[1] && parts[2]) {
       return { gymId: parts[1].trim(), checkInCode: parts[2].trim().toUpperCase() };
@@ -204,7 +204,7 @@ export function downloadReceiptText(details: {
   status: string;
 }) {
   const content = [
-    'IRONPULSE MEMBERSHIP RECEIPT',
+    'MAX FITNESS MEMBERSHIP RECEIPT',
     '================================',
     `Receipt No:    ${details.receiptNumber}`,
     `Gym:           ${details.gymName}`,
@@ -216,7 +216,7 @@ export function downloadReceiptText(details: {
     `Paid Date:     ${details.paidDate}`,
     `Valid Until:   ${details.validUntil}`,
     '================================',
-    'Thank you for training with IronPulse.',
+    'Thank you for training with MAX FITNESS.',
   ].join('\n');
 
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });

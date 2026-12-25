@@ -215,12 +215,12 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
-      const saved = localStorage.getItem('ironpulse_theme');
+      const saved = localStorage.getItem('maxfitness_theme');
       if (saved === 'dark' || saved === 'light') return saved;
     } catch {
       // ignore
     }
-    return 'light';
+    return 'dark';
   });
 
   useEffect(() => {
@@ -231,7 +231,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       root.classList.remove('dark');
     }
     try {
-      localStorage.setItem('ironpulse_theme', theme);
+      localStorage.setItem('maxfitness_theme', theme);
     } catch {
       // ignore
     }
@@ -505,7 +505,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!snap.exists()) {
           await setDoc(userRef, {
             uid: user.uid,
-            displayName: (user.displayName || user.email?.split('@')[0] || 'IronPulse User').slice(0, 100),
+            displayName: (user.displayName || user.email?.split('@')[0] || 'MAX FITNESS User').slice(0, 100),
             email: (user.email || '').slice(0, 160),
             role,
             createdAt: serverTimestamp(),
@@ -517,7 +517,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         setProfile({
           uid: user.uid,
-          displayName: existingData?.displayName || user.displayName || user.email?.split('@')[0] || 'IronPulse User',
+          displayName: existingData?.displayName || user.displayName || user.email?.split('@')[0] || 'MAX FITNESS User',
           email: existingData?.email || user.email || '',
           phone: existingData?.phone || user.phoneNumber || '',
           role: assignedRole,
@@ -1038,7 +1038,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       const parsed = parseGymQrPayload(rawPayload);
       if (!parsed) {
-        return { ok: false, message: 'Unrecognized QR code. Scan the IronPulse desk QR.' };
+        return { ok: false, message: 'Unrecognized QR code. Scan the MAX FITNESS desk QR.' };
       }
 
       const matchedGym = gyms.find((g) => {

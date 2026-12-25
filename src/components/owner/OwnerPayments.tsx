@@ -43,7 +43,7 @@ export function OwnerPayments() {
 
   if (!activeOwnerGym) {
     return (
-      <div className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200 dark:border-zinc-800 p-12 text-center text-sm text-zinc-500 dark:text-zinc-400">
+      <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 p-12 text-center text-sm text-zinc-500 dark:text-zinc-400">
         List your gym first to track membership payments and revenue.
       </div>
     );
@@ -82,7 +82,7 @@ export function OwnerPayments() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Collected revenue</p>
           <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1.5 tabular-nums">
             {formatCurrency(paidTotal)}
@@ -91,7 +91,7 @@ export function OwnerPayments() {
             {paidMembers} members paid
           </p>
         </div>
-        <div className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Pending / overdue fees</p>
           <p className="font-mono text-2xl font-semibold text-amber-700 dark:text-amber-400 mt-1.5 tabular-nums">
             {formatCurrency(pendingTotal)}
@@ -100,7 +100,7 @@ export function OwnerPayments() {
             {unpaidMembers.length} follow-ups due
           </p>
         </div>
-        <div className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Total transactions</p>
           <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1.5 tabular-nums">
             {gymPayments.length}
@@ -125,7 +125,7 @@ export function OwnerPayments() {
             setSavingPayDetails(false);
           }
         }}
-        className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 p-5 space-y-4"
+        className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-5 space-y-4"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -139,7 +139,7 @@ export function OwnerPayments() {
           <button
             type="submit"
             disabled={savingPayDetails}
-            className="h-9 px-4 rounded-lg bg-[#E85D04] hover:bg-[#DC2F02] text-white text-xs font-medium inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap disabled:opacity-60"
+            className="h-9 px-4 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-xs font-medium inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap disabled:opacity-60"
           >
             <Save className="w-3.5 h-3.5" />
             {savingPayDetails ? 'Saving…' : 'Save payment details'}
@@ -158,7 +158,7 @@ export function OwnerPayments() {
                 value={upiInput}
                 onChange={(e) => setUpiInput(e.target.value)}
                 placeholder="yourgym@okicici"
-                className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
+                className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#39FF14]/35"
               />
             </div>
           </div>
@@ -173,7 +173,7 @@ export function OwnerPayments() {
                 value={linkInput}
                 onChange={(e) => setLinkInput(e.target.value)}
                 placeholder="https://razorpay.me/@yourgym"
-                className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
+                className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#39FF14]/35"
               />
             </div>
           </div>
@@ -181,7 +181,7 @@ export function OwnerPayments() {
       </form>
 
       {/* Bar chart */}
-      <div className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 p-5">
+      <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-5">
         <h2 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-1">
           Monthly collections
         </h2>
@@ -196,7 +196,7 @@ export function OwnerPayments() {
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={revenueSeries} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#27272a' : '#e4e4e7'} vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? 'rgba(57,255,20,0.1)' : '#e4e4e7'} vertical={false} />
                 <XAxis
                   dataKey="month"
                   tick={{ fill: theme === 'dark' ? '#a1a1aa' : '#71717a', fontSize: 12 }}
@@ -219,7 +219,7 @@ export function OwnerPayments() {
                     fontSize: '12px',
                   }}
                 />
-                <Bar dataKey="revenue" fill="#E85D04" radius={[6, 6, 0, 0]} maxBarSize={44} />
+                <Bar dataKey="revenue" fill="#39FF14" radius={[6, 6, 0, 0]} maxBarSize={44} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -227,7 +227,7 @@ export function OwnerPayments() {
       </div>
 
       {/* Transaction History */}
-      <div className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
+      <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
         <div className="p-4 sm:px-5 border-b border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-xs">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -236,7 +236,7 @@ export function OwnerPayments() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search member or receipt..."
-              className="w-full h-9 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
+              className="w-full h-9 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#39FF14]/35"
             />
           </div>
           <div className="flex items-center gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-zinc-900 self-start">
@@ -247,7 +247,7 @@ export function OwnerPayments() {
                 onClick={() => setStatusFilter(tab)}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium capitalize transition-colors ${
                   statusFilter === tab
-                    ? 'bg-white dark:bg-[#1A1E24] text-zinc-900 dark:text-zinc-100 shadow-sm'
+                    ? 'bg-white dark:bg-[#101A15] text-zinc-900 dark:text-zinc-100 shadow-sm'
                     : 'text-zinc-600 dark:text-zinc-400'
                 }`}
               >
@@ -351,7 +351,7 @@ export function OwnerPayments() {
       </div>
 
       {unpaidMembers.length > 0 && (
-        <div className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="rounded-xl bg-white dark:bg-[#0A110E] border border-zinc-200/80 dark:border-zinc-800 p-5">
           <h3 className="font-display text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-3">
             Unpaid & expiring accounts
           </h3>
@@ -386,7 +386,7 @@ export function OwnerPayments() {
 
       {reminderTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#13161A] border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0A110E] border border-zinc-200 dark:border-zinc-800 overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
               <div>
                 <h3 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
@@ -478,7 +478,7 @@ export function OwnerPayments() {
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-4 rounded-lg bg-[#E85D04] hover:bg-[#DC2F02] text-white text-xs font-medium inline-flex items-center gap-1.5"
+                  className="h-9 px-4 rounded-lg bg-[#39FF14] hover:bg-[#B4FF00] text-[#040705] font-semibold text-xs font-medium inline-flex items-center gap-1.5"
                 >
                   <Bell className="w-3.5 h-3.5" />
                   Send reminder
