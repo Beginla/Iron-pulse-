@@ -1,0 +1,260 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and portal role preference.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "enum": ["owner", "customer"] },
+        "activeGymId": { "type": "string", "maxLength": 128 },
+        "photoUrl": { "type": "string", "maxLength": 200000 },
+        "age": { "type": "number" },
+        "heightCm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "fitnessGoal": { "type": "string", "maxLength": 80 },
+        "preferredSlot": { "type": "string", "enum": ["Morning", "Evening"] },
+        "emergencyContact": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Gym": {
+      "title": "Gym",
+      "description": "Publicly discoverable gym profile with slots, plans, facilities, and trainer info.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "address": { "type": "string", "maxLength": 240 },
+        "city": { "type": "string", "maxLength": 80 },
+        "area": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "imageUrl": { "type": "string", "maxLength": 200000 },
+        "galleryImages": { "type": "array", "description": "Up to 5 additional gym photos (URLs or compressed data URLs)" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "minMonthlyPrice": { "type": "number" },
+        "amenities": { "type": "array", "description": "Up to 20 facility strings" },
+        "slots": { "type": "array", "description": "Up to 12 daily batch slots" },
+        "plans": { "type": "array", "description": "Up to 6 membership plans" },
+        "trainerName": { "type": "string", "maxLength": 100 },
+        "trainerBio": { "type": "string", "maxLength": 500 },
+        "trainerExperience": { "type": "string", "maxLength": 60 },
+        "checkInCode": { "type": "string", "maxLength": 40 },
+        "upiId": { "type": "string", "maxLength": 100 },
+        "paymentLink": { "type": "string", "maxLength": 500 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "city", "area", "address", "minMonthlyPrice", "amenities", "slots", "plans", "published", "createdAt", "updatedAt"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Enrolled gym member with plan, time slot, payment status, and attendance stats.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gymId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "membershipCode": { "type": "string", "maxLength": 40 },
+        "planId": { "type": "string", "maxLength": 64 },
+        "planName": { "type": "string", "maxLength": 80 },
+        "planPrice": { "type": "number" },
+        "slotId": { "type": "string", "maxLength": 64 },
+        "slotLabel": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["active", "expiring", "expired", "pending"] },
+        "paymentStatus": { "type": "string", "enum": ["paid", "pending", "overdue"] },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "attendanceCount": { "type": "number" },
+        "streakDays": { "type": "number" },
+        "isCheckedIn": { "type": "boolean" },
+        "lastCheckInAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "gymId", "ownerId", "userId", "name", "membershipCode", "planId", "planName", "planPrice", "slotId", "slotLabel", "status", "paymentStatus", "startDate", "endDate", "isCheckedIn", "createdAt", "updatedAt"]
+    },
+    "AttendanceLog": {
+      "title": "AttendanceLog",
+      "description": "Daily check-in and check-out record for a gym member.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gymId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberUserId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberName": { "type": "string", "maxLength": 100 },
+        "slotId": { "type": "string", "maxLength": 64 },
+        "slotLabel": { "type": "string", "maxLength": 80 },
+        "dateStr": { "type": "string", "maxLength": 16 },
+        "checkInTime": { "type": "string", "maxLength": 24 },
+        "checkOutTime": { "type": "string", "maxLength": 24 },
+        "method": { "type": "string", "enum": ["search", "toggle", "qr"] },
+        "status": { "type": "string", "enum": ["in", "out"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "gymId", "ownerId", "memberId", "memberUserId", "memberName", "slotId", "slotLabel", "dateStr", "checkInTime", "method", "status", "createdAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Membership fee payment transaction and receipt metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gymId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberName": { "type": "string", "maxLength": 100 },
+        "planId": { "type": "string", "maxLength": 64 },
+        "planName": { "type": "string", "maxLength": 80 },
+        "billingCycle": { "type": "string", "enum": ["monthly", "quarterly", "yearly"] },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["upi", "card", "razorpay", "stripe", "cash"] },
+        "status": { "type": "string", "enum": ["paid", "pending", "refunded"] },
+        "receiptNumber": { "type": "string", "maxLength": 48 },
+        "paidDate": { "type": "string", "maxLength": 20 },
+        "validUntil": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "gymId", "ownerId", "memberId", "userId", "memberName", "planId", "planName", "billingCycle", "amount", "method", "status", "receiptNumber", "paidDate", "validUntil", "createdAt"]
+    },
+    "DietPlan": {
+      "title": "DietPlan",
+      "description": "Nutrition guidance plan assigned to a member or membership tier.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gymId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "goal": { "type": "string", "maxLength": 80 },
+        "targetScope": { "type": "string", "enum": ["individual", "tier"] },
+        "memberId": { "type": "string", "maxLength": 128 },
+        "memberUserId": { "type": "string", "maxLength": 128 },
+        "memberName": { "type": "string", "maxLength": 100 },
+        "tierName": { "type": "string", "maxLength": 80 },
+        "dailyCalories": { "type": "number" },
+        "proteinG": { "type": "number" },
+        "carbsG": { "type": "number" },
+        "fatsG": { "type": "number" },
+        "hydrationLiters": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "meals": { "type": "array", "description": "Up to 8 daily meals" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "gymId", "ownerId", "title", "goal", "targetScope", "dailyCalories", "proteinG", "carbsG", "fatsG", "meals", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Gym-recommended supplements and fitness accessories.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gymId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["protein", "pre-workout", "recovery", "accessories", "wellness"] },
+        "price": { "type": "number" },
+        "description": { "type": "string", "maxLength": 600 },
+        "usageGuide": { "type": "string", "maxLength": 400 },
+        "stockStatus": { "type": "string", "enum": ["in_stock", "low_stock", "out_of_stock"] },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "buyLink": { "type": "string", "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "gymId", "ownerId", "name", "category", "price", "description", "usageGuide", "stockStatus", "active", "createdAt", "updatedAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Member review and rating for a gym.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gymId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "gymId", "userId", "authorName", "rating", "comment", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Role-specific notifications for fee reminders, diet plans, and slot confirmations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gymId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 400 },
+        "category": { "type": "string", "enum": ["payment", "nutrition", "slot", "attendance"] },
+        "read": { "type": "boolean" },
+        "amountDue": { "type": "number" },
+        "upiId": { "type": "string", "maxLength": 100 },
+        "paymentLink": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "gymId", "title", "body", "category", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and role metadata."
+    },
+    "/gyms/{gymId}": {
+      "schema": { "$ref": "#/entities/Gym" },
+      "description": "Published gym profiles discoverable in the marketplace."
+    },
+    "/gyms/{gymId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Members enrolled in a specific gym."
+    },
+    "/gyms/{gymId}/attendance/{logId}": {
+      "schema": { "$ref": "#/entities/AttendanceLog" },
+      "description": "Daily attendance logs for a specific gym."
+    },
+    "/gyms/{gymId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Membership payment records for a specific gym."
+    },
+    "/gyms/{gymId}/dietPlans/{planId}": {
+      "schema": { "$ref": "#/entities/DietPlan" },
+      "description": "Personalized and tier-based nutrition plans."
+    },
+    "/gyms/{gymId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Curated supplements and fitness products recommended by the gym."
+    },
+    "/gyms/{gymId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Public customer reviews for a gym."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User-scoped notifications."
+    }
+  }
+}

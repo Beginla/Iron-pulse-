@@ -1,0 +1,1608 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  deleteUser,
+  onAuthStateChanged,
+  reauthenticateWithPopup,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import {
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+  testConnection,
+} from '../firebase';
+import { TODAY_STR } from '../data/seedData';
+import type {
+  AppNotification,
+  AttendanceLog,
+  AttendanceMethod,
+  BillingCycle,
+  DietPlan,
+  Gym,
+  Member,
+  PaymentMethod,
+  PaymentRecord,
+  Product,
+  Review,
+  UserProfile,
+  UserRole,
+} from '../types';
+import {
+  addDaysIso,
+  currentTimeLabel,
+  generateCheckInCode,
+  generateId,
+  generateReceiptNumber,
+  isValidUpiId,
+  parseGymQrPayload,
+  safeExternalUrl,
+} from '../utils/format';
+
+interface ToastMessage {
+  id: string;
+  text: string;
+  tone: 'success' | 'info' | 'error';
+}
+
+interface EnrollmentInput {
+  gym: Gym;
+  planId: string;
+  slotId: string;
+  method: PaymentMethod;
+  customerName?: string;
+  customerPhone?: string;
+}
+
+interface AppContextValue {
+  theme: 'light' | 'dark';
+  toggleTheme: () => void;
+  authReady: boolean;
+  firebaseUser: User | null;
+  profile: UserProfile | null;
+  portalRole: UserRole | null;
+  isAuthModalOpen: boolean;
+  setAuthModalOpen: (open: boolean) => void;
+  signInWithGoogleAccount: (role: UserRole) => Promise<void>;
+  signInLocalAccount: (role: UserRole, name: string, contact: string) => void;
+  logOut: () => Promise<void>;
+  deleteAccount: () => Promise<{ ok: boolean; error?: string }>;
+  updateUserProfile: (
+    patch: Partial<Omit<UserProfile, 'uid' | 'email' | 'role'>>,
+    options?: { toastMessage?: string },
+  ) => Promise<void>;
+
+  gyms: Gym[];
+  activeOwnerGymId: string;
+  setActiveOwnerGymId: (id: string) => void;
+  activeOwnerGym: Gym | undefined;
+  members: Member[];
+  attendance: AttendanceLog[];
+  payments: PaymentRecord[];
+  dietPlans: DietPlan[];
+  products: Product[];
+  reviews: Review[];
+  notifications: AppNotification[];
+  toasts: ToastMessage[];
+  dismissToast: (id: string) => void;
+  notify: (text: string, tone?: 'success' | 'info' | 'error') => void;
+
+  // Owner mutations
+  saveGymProfile: (gym: Gym, isNew?: boolean) => Promise<void>;
+  updateGymPaymentDetails: (gymId: string, details: { upiId?: string; paymentLink?: string }) => Promise<void>;
+  rotateGymCheckInCode: (gymId: string) => Promise<string | null>;
+  toggleMemberCheckIn: (memberId: string, method?: AttendanceMethod) => Promise<void>;
+  addManualMember: (
+    member: Omit<
+      Member,
+      'id' | 'ownerId' | 'membershipCode' | 'attendanceCount' | 'streakDays' | 'isCheckedIn' | 'lastCheckInAt'
+    >,
+  ) => Promise<void>;
+  recordOwnerPayment: (paymentId: string) => Promise<void>;
+  sendFeeReminder: (
+    member: Member,
+    options?: { amountDue?: number; upiId?: string; paymentLink?: string; note?: string },
+  ) => Promise<void>;
+  saveDietPlan: (plan: Omit<DietPlan, 'id' | 'ownerId'> & { id?: string }) => Promise<void>;
+  deleteDietPlan: (planId: string) => Promise<void>;
+  saveProduct: (product: Omit<Product, 'id' | 'ownerId'> & { id?: string }) => Promise<void>;
+  deleteProduct: (productId: string) => Promise<void>;
+
+  // Customer mutations
+  scanGymQrCheckIn: (rawPayload: string) => Promise<{ ok: boolean; message: string; status?: 'in' | 'out' }>;
+  enrollMembership: (input: EnrollmentInput) => Promise<PaymentRecord>;
+  submitMemberRenewalPayment: (memberId: string, method: PaymentMethod) => Promise<PaymentRecord | null>;
+  switchMemberSlot: (memberId: string, slotId: string) => Promise<void>;
+  addReview: (gymId: string, rating: number, comment: string) => Promise<void>;
+  markNotificationRead: (notifId: string) => void;
+  markAllNotificationsRead: () => void;
+  customerMembership: Member | undefined;
+}
+
+const STORAGE_KEY = 'ironpulse_live_state_v2';
+const PROFILE_STORAGE_KEY = 'ironpulse_profile_v2';
+
+interface PersistedState {
+  gyms: Gym[];
+  members: Member[];
+  attendance: AttendanceLog[];
+  payments: PaymentRecord[];
+  dietPlans: DietPlan[];
+  products: Product[];
+  reviews: Review[];
+  notifications: AppNotification[];
+  activeOwnerGymId: string;
+}
+
+function loadLocalState(): PersistedState {
+  try {
+    // Clean up old demo cache if present
+    localStorage.removeItem('ironpulse_platform_state_v1');
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedState>;
+      const loadedGyms = Array.isArray(parsed.gyms)
+        ? parsed.gyms.map((g) => ({
+            ...g,
+            checkInCode: g.checkInCode || generateCheckInCode(),
+            slots: Array.isArray(g.slots)
+              ? g.slots.filter((s) => s.period === 'Morning' || s.period === 'Evening')
+              : [],
+          }))
+        : [];
+      return {
+        gyms: loadedGyms,
+        members: Array.isArray(parsed.members) ? parsed.members : [],
+        attendance: Array.isArray(parsed.attendance) ? parsed.attendance : [],
+        payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+        dietPlans: Array.isArray(parsed.dietPlans) ? parsed.dietPlans : [],
+        products: Array.isArray(parsed.products) ? parsed.products : [],
+        reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
+        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+        activeOwnerGymId: parsed.activeOwnerGymId || loadedGyms[0]?.id || '',
+      };
+    }
+  } catch {
+    // start empty
+  }
+  return {
+    gyms: [],
+    members: [],
+    attendance: [],
+    payments: [],
+    dietPlans: [],
+    products: [],
+    reviews: [],
+    notifications: [],
+    activeOwnerGymId: '',
+  };
+}
+
+function loadLocalProfile(): UserProfile | null {
+  try {
+    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as UserProfile;
+      if (parsed?.uid && (parsed.role === 'owner' || parsed.role === 'customer')) {
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('ironpulse_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // ignore
+    }
+    return 'light';
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem('ironpulse_theme', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
+
+  const initialState = useMemo(() => loadLocalState(), []);
+  const [gyms, setGyms] = useState<Gym[]>(initialState.gyms);
+  const [activeOwnerGymId, setActiveOwnerGymId] = useState<string>(initialState.activeOwnerGymId);
+  const [members, setMembers] = useState<Member[]>(initialState.members);
+  const [attendance, setAttendance] = useState<AttendanceLog[]>(initialState.attendance);
+  const [payments, setPayments] = useState<PaymentRecord[]>(initialState.payments);
+  const [dietPlans, setDietPlans] = useState<DietPlan[]>(initialState.dietPlans);
+  const [products, setProducts] = useState<Product[]>(initialState.products);
+  const [reviews, setReviews] = useState<Review[]>(initialState.reviews);
+  const [notifications, setNotifications] = useState<AppNotification[]>(initialState.notifications);
+
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(() => loadLocalProfile());
+  const [isAuthModalOpen, setAuthModalOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const portalRole: UserRole | null = profile?.role ?? null;
+
+  const notify = useCallback((text: string, tone: 'success' | 'info' | 'error' = 'success') => {
+    const id = generateId('toast');
+    setToasts((prev) => [...prev.slice(-3), { id, text, tone }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3800);
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  useEffect(() => {
+    try {
+      const payload: PersistedState = {
+        gyms,
+        members,
+        attendance,
+        payments,
+        dietPlans,
+        products,
+        reviews,
+        notifications,
+        activeOwnerGymId,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // storage full or unavailable
+    }
+  }, [gyms, members, attendance, payments, dietPlans, products, reviews, notifications, activeOwnerGymId]);
+
+  useEffect(() => {
+    try {
+      if (profile && !firebaseUser) {
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+      } else if (!profile) {
+        localStorage.removeItem(PROFILE_STORAGE_KEY);
+      }
+    } catch {
+      // ignore
+    }
+  }, [profile, firebaseUser]);
+
+  // Startup Firestore connectivity check
+  useEffect(() => {
+    void testConnection();
+  }, []);
+
+  // Load real published gyms and user-scoped records from Cloud Firestore
+  const hydrateFromFirestore = useCallback(async (user: User | null) => {
+    try {
+      const gymsQ = query(collection(db, 'gyms'), where('published', '==', true), limit(30));
+      const gymSnaps = await getDocs(gymsQ);
+      const cloudGyms: Gym[] = gymSnaps.docs.map((d) => {
+        const g = d.data() as Gym;
+        return {
+          ...g,
+          checkInCode: g.checkInCode || generateCheckInCode(),
+          slots: Array.isArray(g.slots)
+            ? g.slots.filter((s) => s.period === 'Morning' || s.period === 'Evening')
+            : [],
+        };
+      });
+
+      if (cloudGyms.length > 0) {
+        setGyms((prev) => {
+          const map = new Map<string, Gym>();
+          for (const g of prev) map.set(g.id, g);
+          for (const g of cloudGyms) map.set(g.id, g);
+          return Array.from(map.values());
+        });
+      }
+
+      if (!user) return;
+
+      // For each gym owned by or relevant to this user, hydrate authorized subcollections
+      const relevantGyms = cloudGyms.filter((g) => g.ownerId === user.uid);
+      if (relevantGyms.length > 0) {
+        setActiveOwnerGymId((prev) => prev || relevantGyms[0].id);
+      }
+
+      for (const gym of cloudGyms) {
+        const isOwner = gym.ownerId === user.uid;
+        try {
+          const membersQ = isOwner
+            ? query(collection(db, 'gyms', gym.id, 'members'), where('ownerId', '==', user.uid), limit(100))
+            : query(collection(db, 'gyms', gym.id, 'members'), where('userId', '==', user.uid), limit(10));
+          const memberSnap = await getDocs(membersQ);
+          if (!memberSnap.empty) {
+            const loaded = memberSnap.docs.map((d) => d.data() as Member);
+            setMembers((prev) => {
+              const map = new Map(prev.map((m) => [m.id, m]));
+              for (const m of loaded) map.set(m.id, m);
+              return Array.from(map.values());
+            });
+          }
+
+          const attQ = isOwner
+            ? query(collection(db, 'gyms', gym.id, 'attendance'), where('ownerId', '==', user.uid), limit(100))
+            : query(collection(db, 'gyms', gym.id, 'attendance'), where('memberUserId', '==', user.uid), limit(100));
+          const attSnap = await getDocs(attQ);
+          if (!attSnap.empty) {
+            const loaded = attSnap.docs.map((d) => d.data() as AttendanceLog);
+            setAttendance((prev) => {
+              const map = new Map(prev.map((a) => [a.id, a]));
+              for (const a of loaded) map.set(a.id, a);
+              return Array.from(map.values());
+            });
+          }
+
+          const payQ = isOwner
+            ? query(collection(db, 'gyms', gym.id, 'payments'), where('ownerId', '==', user.uid), limit(100))
+            : query(collection(db, 'gyms', gym.id, 'payments'), where('userId', '==', user.uid), limit(50));
+          const paySnap = await getDocs(payQ);
+          if (!paySnap.empty) {
+            const loaded = paySnap.docs.map((d) => d.data() as PaymentRecord);
+            setPayments((prev) => {
+              const map = new Map(prev.map((p) => [p.id, p]));
+              for (const p of loaded) map.set(p.id, p);
+              return Array.from(map.values());
+            });
+          }
+
+          const prodQ = query(collection(db, 'gyms', gym.id, 'products'), where('active', '==', true), limit(50));
+          const prodSnap = await getDocs(prodQ);
+          if (!prodSnap.empty) {
+            const loaded = prodSnap.docs.map((d) => d.data() as Product);
+            setProducts((prev) => {
+              const map = new Map(prev.map((p) => [p.id, p]));
+              for (const p of loaded) map.set(p.id, p);
+              return Array.from(map.values());
+            });
+          }
+
+          const revQ = query(collection(db, 'gyms', gym.id, 'reviews'), where('gymId', '==', gym.id), limit(50));
+          const revSnap = await getDocs(revQ);
+          if (!revSnap.empty) {
+            const loaded = revSnap.docs.map((d) => d.data() as Review);
+            setReviews((prev) => {
+              const map = new Map(prev.map((r) => [r.id, r]));
+              for (const r of loaded) map.set(r.id, r);
+              return Array.from(map.values());
+            });
+          }
+
+          const dietQ = isOwner
+            ? query(collection(db, 'gyms', gym.id, 'dietPlans'), where('ownerId', '==', user.uid), limit(50))
+            : query(collection(db, 'gyms', gym.id, 'dietPlans'), where('targetScope', '==', 'tier'), limit(20));
+          const dietSnap = await getDocs(dietQ);
+          if (!dietSnap.empty) {
+            const loaded = dietSnap.docs.map((d) => d.data() as DietPlan);
+            setDietPlans((prev) => {
+              const map = new Map(prev.map((d) => [d.id, d]));
+              for (const d of loaded) map.set(d.id, d);
+              return Array.from(map.values());
+            });
+          }
+        } catch {
+          // Ignore subcollection permission warnings if not enrolled/owner
+        }
+      }
+
+      // Hydrate notifications addressed to this user
+      try {
+        const notifQ = query(
+          collection(db, 'notifications'),
+          where('userId', '==', user.uid),
+          limit(50),
+        );
+        const notifSnap = await getDocs(notifQ);
+        if (!notifSnap.empty) {
+          const loaded: AppNotification[] = notifSnap.docs.map((d) => {
+            const n = d.data() as AppNotification;
+            return {
+              ...n,
+              timeLabel: n.timeLabel || 'Recent',
+            };
+          });
+          setNotifications((prev) => {
+            const map = new Map(prev.map((n) => [n.id, n]));
+            for (const n of loaded) map.set(n.id, n);
+            return Array.from(map.values());
+          });
+        }
+      } catch {
+        // Ignore if unauthorized or empty
+      }
+    } catch {
+      // Quietly continue if offline or empty
+    }
+  }, []);
+
+  // Subscribe to Firebase Auth state
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setFirebaseUser(user);
+      if (user) {
+        try {
+          const userRef = doc(db, 'users', user.uid);
+          const snap = await getDoc(userRef);
+          if (snap.exists()) {
+            const data = snap.data() as UserProfile;
+            setProfile({
+              uid: user.uid,
+              displayName: data.displayName || user.displayName || 'Member',
+              email: data.email || user.email || '',
+              phone: data.phone || '',
+              role: data.role === 'owner' ? 'owner' : 'customer',
+              activeGymId: data.activeGymId,
+              photoUrl: data.photoUrl || '',
+              age: typeof data.age === 'number' ? data.age : undefined,
+              heightCm: typeof data.heightCm === 'number' ? data.heightCm : undefined,
+              weightKg: typeof data.weightKg === 'number' ? data.weightKg : undefined,
+              fitnessGoal: data.fitnessGoal || '',
+              preferredSlot:
+                data.preferredSlot === 'Morning' || data.preferredSlot === 'Evening'
+                  ? data.preferredSlot
+                  : undefined,
+              emergencyContact: data.emergencyContact || '',
+            });
+          }
+          await hydrateFromFirestore(user);
+        } catch (error) {
+          console.warn('Profile bootstrap warning:', error);
+        }
+      } else {
+        await hydrateFromFirestore(null);
+      }
+      setAuthReady(true);
+    });
+    return unsubscribe;
+  }, [hydrateFromFirestore]);
+
+  const signInWithGoogleAccount = useCallback(
+    async (role: UserRole) => {
+      try {
+        const result = await signInWithPopup(auth, googleProvider);
+        const user = result.user;
+        const userRef = doc(db, 'users', user.uid);
+        const snap = await getDoc(userRef);
+        let assignedRole: UserRole = role;
+        let existingData: UserProfile | null = null;
+        if (!snap.exists()) {
+          await setDoc(userRef, {
+            uid: user.uid,
+            displayName: (user.displayName || user.email?.split('@')[0] || 'IronPulse User').slice(0, 100),
+            email: (user.email || '').slice(0, 160),
+            role,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          existingData = snap.data() as UserProfile;
+          assignedRole = existingData.role === 'owner' ? 'owner' : 'customer';
+        }
+        setProfile({
+          uid: user.uid,
+          displayName: existingData?.displayName || user.displayName || user.email?.split('@')[0] || 'IronPulse User',
+          email: existingData?.email || user.email || '',
+          phone: existingData?.phone || user.phoneNumber || '',
+          role: assignedRole,
+          activeGymId: existingData?.activeGymId,
+          photoUrl: existingData?.photoUrl || '',
+          age: typeof existingData?.age === 'number' ? existingData.age : undefined,
+          heightCm: typeof existingData?.heightCm === 'number' ? existingData.heightCm : undefined,
+          weightKg: typeof existingData?.weightKg === 'number' ? existingData.weightKg : undefined,
+          fitnessGoal: existingData?.fitnessGoal || '',
+          preferredSlot:
+            existingData?.preferredSlot === 'Morning' || existingData?.preferredSlot === 'Evening'
+              ? existingData.preferredSlot
+              : undefined,
+          emergencyContact: existingData?.emergencyContact || '',
+        });
+        await hydrateFromFirestore(user);
+        setAuthModalOpen(false);
+        notify(`Signed in as ${assignedRole === 'owner' ? 'Gym Owner' : 'Customer'}.`);
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : 'Sign-in cancelled.';
+        notify(msg, 'error');
+      }
+    },
+    [hydrateFromFirestore, notify],
+  );
+
+  const signInLocalAccount = useCallback(
+    (role: UserRole, name: string, contact: string) => {
+      const normalized = contact.trim().toLowerCase().replace(/[^a-z0-9]/g, '') || role;
+      const uid = `${role}-${normalized}`.slice(0, 48);
+      setProfile({
+        uid,
+        displayName: name.trim() || (role === 'owner' ? 'Gym Owner' : 'Member'),
+        email: contact.includes('@') ? contact.trim() : `${normalized}@local.ironpulse`,
+        phone: !contact.includes('@') ? contact.trim() : undefined,
+        role,
+      });
+      setAuthModalOpen(false);
+      notify(`Signed in as ${role === 'owner' ? 'Gym Owner' : 'Customer'}.`);
+    },
+    [notify],
+  );
+
+  const logOut = useCallback(async () => {
+    if (firebaseUser) {
+      await signOut(auth);
+    }
+    setProfile(null);
+    localStorage.removeItem(PROFILE_STORAGE_KEY);
+    notify('Signed out.', 'info');
+  }, [firebaseUser, notify]);
+
+  const deleteAccount = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    if (!profile) return { ok: false, error: 'No active account.' };
+    const uid = firebaseUser?.uid || profile.uid;
+    const isOwner = profile.role === 'owner';
+    const ownedGymIds = new Set(gyms.filter((g) => g.ownerId === uid).map((g) => g.id));
+
+    try {
+      // 1. Delete cloud Firestore records for verified Firebase Auth accounts
+      if (firebaseUser?.emailVerified) {
+        if (isOwner) {
+          for (const gymId of ownedGymIds) {
+            try {
+              const [prodSnap, dietSnap, memSnap] = await Promise.all([
+                getDocs(query(collection(db, 'gyms', gymId, 'products'), where('ownerId', '==', uid), limit(100))),
+                getDocs(query(collection(db, 'gyms', gymId, 'dietPlans'), where('ownerId', '==', uid), limit(100))),
+                getDocs(query(collection(db, 'gyms', gymId, 'members'), where('ownerId', '==', uid), limit(100))),
+              ]);
+              await Promise.all([
+                ...prodSnap.docs.map((d) => deleteDoc(d.ref)),
+                ...dietSnap.docs.map((d) => deleteDoc(d.ref)),
+                ...memSnap.docs.map((d) => deleteDoc(d.ref)),
+              ]);
+              await deleteDoc(doc(db, 'gyms', gymId));
+            } catch {
+              // Continue best-effort cleanup
+            }
+          }
+        } else {
+          for (const gym of gyms) {
+            try {
+              const [memSnap, revSnap] = await Promise.all([
+                getDocs(query(collection(db, 'gyms', gym.id, 'members'), where('userId', '==', uid), limit(20))),
+                getDocs(query(collection(db, 'gyms', gym.id, 'reviews'), where('userId', '==', uid), limit(50))),
+              ]);
+              await Promise.all([
+                ...memSnap.docs.map((d) => deleteDoc(d.ref)),
+                ...revSnap.docs.map((d) => deleteDoc(d.ref)),
+              ]);
+            } catch {
+              // Continue best-effort cleanup
+            }
+          }
+        }
+
+        try {
+          const notifSnap = await getDocs(
+            query(collection(db, 'notifications'), where('userId', '==', uid), limit(100)),
+          );
+          await Promise.all(notifSnap.docs.map((d) => deleteDoc(d.ref)));
+        } catch {
+          // Continue best-effort cleanup
+        }
+
+        try {
+          await deleteDoc(doc(db, 'users', uid));
+        } catch {
+          // Continue best-effort cleanup
+        }
+
+        // 2. Delete Firebase Auth account (reauthenticate once if session is stale)
+        try {
+          await deleteUser(firebaseUser);
+        } catch (authErr: unknown) {
+          const code = (authErr as { code?: string })?.code;
+          if (code === 'auth/requires-recent-login') {
+            try {
+              await reauthenticateWithPopup(firebaseUser, googleProvider);
+              await deleteUser(firebaseUser);
+            } catch {
+              return {
+                ok: false,
+                error: 'For security, please sign out, sign back in with Google, and delete your account again.',
+              };
+            }
+          } else {
+            return {
+              ok: false,
+              error: authErr instanceof Error ? authErr.message : 'Could not delete account.',
+            };
+          }
+        }
+      }
+
+      // 3. Remove user-owned data from local state & storage
+      if (isOwner) {
+        setGyms((prev) => prev.filter((g) => !ownedGymIds.has(g.id)));
+        setMembers((prev) => prev.filter((m) => !ownedGymIds.has(m.gymId)));
+        setAttendance((prev) => prev.filter((a) => !ownedGymIds.has(a.gymId)));
+        setPayments((prev) => prev.filter((p) => !ownedGymIds.has(p.gymId)));
+        setDietPlans((prev) => prev.filter((d) => !ownedGymIds.has(d.gymId)));
+        setProducts((prev) => prev.filter((p) => !ownedGymIds.has(p.gymId)));
+        setReviews((prev) => prev.filter((r) => !ownedGymIds.has(r.gymId)));
+        setActiveOwnerGymId('');
+      } else {
+        setMembers((prev) => prev.filter((m) => m.userId !== uid));
+        setAttendance((prev) => prev.filter((a) => a.memberUserId !== uid));
+        setPayments((prev) => prev.filter((p) => p.userId !== uid));
+        setReviews((prev) => prev.filter((r) => r.userId !== uid));
+      }
+      setNotifications((prev) => prev.filter((n) => n.userId !== uid));
+      setProfile(null);
+      localStorage.removeItem(PROFILE_STORAGE_KEY);
+      notify('Account deleted permanently.', 'info');
+      return { ok: true };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not delete account.';
+      return { ok: false, error: message };
+    }
+  }, [firebaseUser, gyms, profile, notify]);
+
+  const updateUserProfile = useCallback(
+    async (
+      patch: Partial<Omit<UserProfile, 'uid' | 'email' | 'role'>>,
+      options?: { toastMessage?: string },
+    ) => {
+      if (!profile) return;
+      const hasKey = (k: keyof typeof patch) => Object.prototype.hasOwnProperty.call(patch, k);
+
+      const nextDisplayName =
+        hasKey('displayName') && patch.displayName?.trim()
+          ? patch.displayName.trim().slice(0, 100)
+          : profile.displayName;
+      const nextPhone = hasKey('phone') ? (patch.phone || '').trim().slice(0, 32) : profile.phone;
+      const nextPhotoUrl = hasKey('photoUrl')
+        ? (patch.photoUrl || '').slice(0, 200000)
+        : profile.photoUrl;
+      const nextEmergencyContact = hasKey('emergencyContact')
+        ? (patch.emergencyContact || '').trim().slice(0, 80)
+        : profile.emergencyContact;
+      const nextFitnessGoal = hasKey('fitnessGoal')
+        ? (patch.fitnessGoal || '').trim().slice(0, 80)
+        : profile.fitnessGoal;
+      const nextPreferredSlot = hasKey('preferredSlot')
+        ? patch.preferredSlot === 'Morning' || patch.preferredSlot === 'Evening'
+          ? patch.preferredSlot
+          : undefined
+        : profile.preferredSlot;
+      const nextActiveGymId = hasKey('activeGymId')
+        ? (patch.activeGymId || '').trim().slice(0, 128)
+        : profile.activeGymId;
+      const nextAge = hasKey('age')
+        ? typeof patch.age === 'number' && patch.age >= 10 && patch.age <= 110
+          ? patch.age
+          : undefined
+        : profile.age;
+      const nextHeightCm = hasKey('heightCm')
+        ? typeof patch.heightCm === 'number' && patch.heightCm >= 80 && patch.heightCm <= 260
+          ? patch.heightCm
+          : undefined
+        : profile.heightCm;
+      const nextWeightKg = hasKey('weightKg')
+        ? typeof patch.weightKg === 'number' && patch.weightKg >= 20 && patch.weightKg <= 300
+          ? patch.weightKg
+          : undefined
+        : profile.weightKg;
+
+      const updated: UserProfile = {
+        ...profile,
+        displayName: nextDisplayName,
+        phone: nextPhone,
+        photoUrl: nextPhotoUrl,
+        emergencyContact: nextEmergencyContact,
+        fitnessGoal: nextFitnessGoal,
+        preferredSlot: nextPreferredSlot,
+        activeGymId: nextActiveGymId,
+        age: nextAge,
+        heightCm: nextHeightCm,
+        weightKg: nextWeightKg,
+      };
+
+      setProfile(updated);
+
+      if (nextDisplayName !== profile.displayName) {
+        setMembers((prev) =>
+          prev.map((m) => (m.userId === profile.uid ? { ...m, name: nextDisplayName } : m)),
+        );
+      }
+
+      if (firebaseUser?.emailVerified) {
+        const path = `users/${firebaseUser.uid}`;
+        try {
+          const payload: Record<string, unknown> = {
+            updatedAt: serverTimestamp(),
+          };
+          if (hasKey('displayName')) payload.displayName = nextDisplayName;
+          if (hasKey('phone')) payload.phone = nextPhone ?? '';
+          if (hasKey('photoUrl')) payload.photoUrl = nextPhotoUrl ?? '';
+          if (hasKey('emergencyContact')) payload.emergencyContact = nextEmergencyContact ?? '';
+          if (hasKey('fitnessGoal')) payload.fitnessGoal = nextFitnessGoal ?? '';
+          if (hasKey('activeGymId')) payload.activeGymId = nextActiveGymId ?? '';
+          if (hasKey('preferredSlot')) {
+            payload.preferredSlot = nextPreferredSlot ? nextPreferredSlot : deleteField();
+          }
+          if (hasKey('age')) {
+            payload.age = nextAge !== undefined ? nextAge : deleteField();
+          }
+          if (hasKey('heightCm')) {
+            payload.heightCm = nextHeightCm !== undefined ? nextHeightCm : deleteField();
+          }
+          if (hasKey('weightKg')) {
+            payload.weightKg = nextWeightKg !== undefined ? nextWeightKg : deleteField();
+          }
+          await updateDoc(doc(db, 'users', firebaseUser.uid), payload);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, path);
+        }
+      }
+
+      notify(options?.toastMessage || 'Profile updated.');
+    },
+    [firebaseUser, profile, notify],
+  );
+
+  const ownerGyms = useMemo(() => {
+    if (!profile) return [];
+    return gyms.filter((g) => g.ownerId === profile.uid);
+  }, [gyms, profile]);
+
+  const activeOwnerGym = useMemo(
+    () => ownerGyms.find((g) => g.id === activeOwnerGymId) || ownerGyms[0],
+    [ownerGyms, activeOwnerGymId],
+  );
+
+  const customerMembership = useMemo(() => {
+    if (!profile) return undefined;
+    return members.find((m) => m.userId === profile.uid);
+  }, [members, profile]);
+
+  const saveGymProfile = useCallback(
+    async (gym: Gym, isNew = false) => {
+      if (!profile) return;
+      const targetId = isNew ? generateId('gym') : gym.id;
+      const ownerId = firebaseUser?.uid || profile.uid;
+      const cleanSlots = gym.slots.filter((s) => s.period === 'Morning' || s.period === 'Evening');
+      const minMonthlyPrice = gym.plans.length
+        ? Math.min(
+            ...gym.plans.map((p) =>
+              p.billingCycle === 'monthly'
+                ? p.price
+                : Math.round(p.price / (p.billingCycle === 'quarterly' ? 3 : 12)),
+            ),
+          )
+        : gym.minMonthlyPrice;
+
+      const cleanUpi = gym.upiId?.trim() && isValidUpiId(gym.upiId) ? gym.upiId.trim() : '';
+      const cleanPaymentLink = safeExternalUrl(gym.paymentLink) || '';
+
+      const updated: Gym = {
+        ...gym,
+        id: targetId,
+        ownerId: isNew ? ownerId : gym.ownerId,
+        galleryImages: Array.isArray(gym.galleryImages) ? gym.galleryImages.slice(0, 5) : [],
+        slots: cleanSlots,
+        minMonthlyPrice,
+        checkInCode: gym.checkInCode || generateCheckInCode(),
+        upiId: cleanUpi,
+        paymentLink: cleanPaymentLink,
+      };
+
+      setGyms((prev) =>
+        isNew ? [updated, ...prev] : prev.map((g) => (g.id === targetId ? updated : g)),
+      );
+      setActiveOwnerGymId(targetId);
+
+      if (firebaseUser?.emailVerified && (isNew || gym.ownerId === firebaseUser.uid)) {
+        const path = `gyms/${targetId}`;
+        try {
+          if (isNew) {
+            await setDoc(doc(db, 'gyms', targetId), {
+              ...updated,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            await updateDoc(doc(db, 'gyms', targetId), {
+              name: updated.name,
+              tagline: updated.tagline,
+              description: updated.description,
+              address: updated.address,
+              city: updated.city,
+              area: updated.area,
+              phone: updated.phone,
+              imageUrl: updated.imageUrl,
+              galleryImages: updated.galleryImages || [],
+              minMonthlyPrice: updated.minMonthlyPrice,
+              amenities: updated.amenities,
+              slots: updated.slots,
+              plans: updated.plans,
+              trainerName: updated.trainerName,
+              trainerBio: updated.trainerBio,
+              trainerExperience: updated.trainerExperience,
+              checkInCode: updated.checkInCode,
+              upiId: updated.upiId || '',
+              paymentLink: updated.paymentLink || '',
+              published: updated.published,
+              updatedAt: serverTimestamp(),
+            });
+          }
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, path);
+        }
+      }
+      notify(isNew ? `Published "${updated.name}" to the marketplace.` : `Updated "${updated.name}".`);
+    },
+    [firebaseUser, profile, notify],
+  );
+
+  const updateGymPaymentDetails = useCallback(
+    async (gymId: string, details: { upiId?: string; paymentLink?: string }) => {
+      const target = gyms.find((g) => g.id === gymId);
+      if (!target) return;
+      const rawUpi = details.upiId?.trim() || '';
+      if (rawUpi && !isValidUpiId(rawUpi)) {
+        notify('Enter a valid UPI ID (e.g. mygym@okicici).', 'error');
+        return;
+      }
+      const rawLink = details.paymentLink?.trim() || '';
+      const validLink = rawLink ? safeExternalUrl(rawLink) : '';
+      if (rawLink && !validLink) {
+        notify('Enter a valid payment link starting with https:// or http://.', 'error');
+        return;
+      }
+      const cleanLink = validLink || '';
+
+      setGyms((prev) =>
+        prev.map((g) => (g.id === gymId ? { ...g, upiId: rawUpi, paymentLink: cleanLink } : g)),
+      );
+
+      if (firebaseUser?.emailVerified && target.ownerId === firebaseUser.uid) {
+        const path = `gyms/${gymId}`;
+        try {
+          await updateDoc(doc(db, 'gyms', gymId), {
+            upiId: rawUpi,
+            paymentLink: cleanLink,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, path);
+        }
+      }
+      notify('Payment options updated for members.');
+    },
+    [firebaseUser, gyms, notify],
+  );
+
+  const rotateGymCheckInCode = useCallback(
+    async (gymId: string): Promise<string | null> => {
+      const target = gyms.find((g) => g.id === gymId);
+      if (!target) return null;
+      const nextCode = generateCheckInCode();
+      setGyms((prev) => prev.map((g) => (g.id === gymId ? { ...g, checkInCode: nextCode } : g)));
+      if (firebaseUser?.emailVerified && target.ownerId === firebaseUser.uid) {
+        const path = `gyms/${gymId}`;
+        try {
+          await updateDoc(doc(db, 'gyms', gymId), {
+            checkInCode: nextCode,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, path);
+        }
+      }
+      notify(`New desk QR code generated (${nextCode}).`);
+      return nextCode;
+    },
+    [firebaseUser, gyms, notify],
+  );
+
+  const toggleMemberCheckIn = useCallback(
+    async (memberId: string, method: AttendanceMethod = 'toggle') => {
+      const target = members.find((m) => m.id === memberId);
+      if (!target) return;
+      const nowTime = currentTimeLabel();
+      const checkingIn = !target.isCheckedIn;
+      const nextCount = checkingIn ? target.attendanceCount + 1 : target.attendanceCount;
+      const nextStreak = checkingIn ? target.streakDays + 1 : target.streakDays;
+
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === memberId
+            ? {
+                ...m,
+                isCheckedIn: checkingIn,
+                lastCheckInAt: checkingIn ? nowTime : m.lastCheckInAt,
+                attendanceCount: nextCount,
+                streakDays: nextStreak,
+              }
+            : m,
+        ),
+      );
+
+      if (firebaseUser?.emailVerified) {
+        try {
+          await updateDoc(doc(db, 'gyms', target.gymId, 'members', target.id), {
+            isCheckedIn: checkingIn,
+            lastCheckInAt: checkingIn ? nowTime : target.lastCheckInAt,
+            attendanceCount: nextCount,
+            streakDays: nextStreak,
+            updatedAt: serverTimestamp(),
+          });
+        } catch {
+          // keep local sync resilient
+        }
+      }
+
+      if (checkingIn) {
+        const log: AttendanceLog = {
+          id: generateId('att'),
+          gymId: target.gymId,
+          ownerId: target.ownerId,
+          memberId: target.id,
+          memberUserId: target.userId,
+          memberName: target.name,
+          slotId: target.slotId,
+          slotLabel: target.slotLabel.split(' (')[0],
+          dateStr: TODAY_STR,
+          checkInTime: nowTime,
+          method,
+          status: 'in',
+        };
+        setAttendance((prev) => [log, ...prev]);
+
+        if (firebaseUser?.emailVerified) {
+          try {
+            await setDoc(doc(db, 'gyms', target.gymId, 'attendance', log.id), {
+              ...log,
+              createdAt: serverTimestamp(),
+            });
+          } catch {
+            // keep local sync resilient
+          }
+        }
+        notify(`${target.name} checked in at ${nowTime}.`);
+      } else {
+        const openLog = attendance.find(
+          (a) => a.memberId === target.id && a.dateStr === TODAY_STR && a.status === 'in',
+        );
+        if (openLog) {
+          setAttendance((prev) =>
+            prev.map((a) =>
+              a.id === openLog.id ? { ...a, checkOutTime: nowTime, status: 'out' } : a,
+            ),
+          );
+          if (firebaseUser?.emailVerified) {
+            try {
+              await updateDoc(doc(db, 'gyms', target.gymId, 'attendance', openLog.id), {
+                checkOutTime: nowTime,
+                status: 'out',
+              });
+            } catch {
+              // ignore
+            }
+          }
+        }
+        notify(`${target.name} checked out at ${nowTime}.`, 'info');
+      }
+    },
+    [attendance, firebaseUser, members, notify],
+  );
+
+  // Member scans Gym Owner's Desk QR code to mark their own attendance
+  const scanGymQrCheckIn = useCallback(
+    async (rawPayload: string): Promise<{ ok: boolean; message: string; status?: 'in' | 'out' }> => {
+      if (!profile) {
+        return { ok: false, message: 'Sign in first to mark your attendance.' };
+      }
+      const parsed = parseGymQrPayload(rawPayload);
+      if (!parsed) {
+        return { ok: false, message: 'Unrecognized QR code. Scan the IronPulse desk QR.' };
+      }
+
+      const matchedGym = gyms.find((g) => {
+        if (parsed.gymId && g.id !== parsed.gymId) return false;
+        return g.checkInCode.toUpperCase() === parsed.checkInCode;
+      });
+
+      if (!matchedGym) {
+        return {
+          ok: false,
+          message: 'No active gym matched this QR code. Ask the front desk for the latest code.',
+        };
+      }
+
+      const enrolledMember = members.find(
+        (m) => m.gymId === matchedGym.id && m.userId === profile.uid,
+      );
+
+      if (!enrolledMember) {
+        return {
+          ok: false,
+          message: `You are not enrolled at ${matchedGym.name}. Enroll from Discover Gyms first.`,
+        };
+      }
+
+      const checkingIn = !enrolledMember.isCheckedIn;
+      await toggleMemberCheckIn(enrolledMember.id, 'qr');
+      return {
+        ok: true,
+        status: checkingIn ? 'in' : 'out',
+        message: checkingIn
+          ? `Checked in at ${matchedGym.name} (${currentTimeLabel()}).`
+          : `Checked out from ${matchedGym.name} (${currentTimeLabel()}).`,
+      };
+    },
+    [gyms, members, profile, toggleMemberCheckIn],
+  );
+
+  const addManualMember = useCallback(
+    async (
+      input: Omit<
+        Member,
+        'id' | 'ownerId' | 'membershipCode' | 'attendanceCount' | 'streakDays' | 'isCheckedIn' | 'lastCheckInAt'
+      >,
+    ) => {
+      if (!profile) return;
+      const newMember: Member = {
+        ...input,
+        id: generateId('mem'),
+        ownerId: firebaseUser?.uid || profile.uid,
+        membershipCode: `IF-${Math.floor(2100 + Math.random() * 7800)}`,
+        attendanceCount: 0,
+        streakDays: 0,
+        isCheckedIn: false,
+        lastCheckInAt: 'Not checked in yet',
+      };
+      setMembers((prev) => [newMember, ...prev]);
+
+      if (firebaseUser?.emailVerified) {
+        const path = `gyms/${newMember.gymId}/members/${newMember.id}`;
+        try {
+          await setDoc(doc(db, 'gyms', newMember.gymId, 'members', newMember.id), {
+            ...newMember,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.CREATE, path);
+        }
+      }
+      notify(`Added ${newMember.name} (${newMember.membershipCode}).`);
+    },
+    [firebaseUser, profile, notify],
+  );
+
+  const recordOwnerPayment = useCallback(
+    async (paymentId: string) => {
+      const target = payments.find((p) => p.id === paymentId);
+      if (!target) return;
+      setPayments((prev) =>
+        prev.map((p) => (p.id === paymentId ? { ...p, status: 'paid', paidDate: TODAY_STR } : p)),
+      );
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === target.memberId
+            ? {
+                ...m,
+                status: 'active',
+                paymentStatus: 'paid',
+                endDate: addDaysIso(
+                  target.billingCycle === 'monthly' ? 30 : target.billingCycle === 'quarterly' ? 90 : 365,
+                ),
+              }
+            : m,
+        ),
+      );
+      if (firebaseUser?.emailVerified) {
+        try {
+          await updateDoc(doc(db, 'gyms', target.gymId, 'payments', paymentId), {
+            status: 'paid',
+          });
+        } catch {
+          // ignore
+        }
+      }
+      notify(`Marked receipt ${target.receiptNumber} as paid.`);
+    },
+    [firebaseUser, payments, notify],
+  );
+
+  const sendFeeReminder = useCallback(
+    async (
+      member: Member,
+      options?: { amountDue?: number; upiId?: string; paymentLink?: string; note?: string },
+    ) => {
+      const gym = gyms.find((g) => g.id === member.gymId);
+      const gymName = gym?.name || 'your gym';
+      const amountDue = options?.amountDue ?? member.planPrice;
+      const rawUpi = (options?.upiId ?? gym?.upiId ?? '').trim();
+      const upiId = rawUpi && isValidUpiId(rawUpi) ? rawUpi : undefined;
+      const paymentLink = safeExternalUrl(options?.paymentLink ?? gym?.paymentLink) || undefined;
+      const noteText = options?.note?.trim();
+      const bodyParts = [
+        noteText ||
+          `Your ${member.planName} plan at ${gymName} is ${member.status === 'expired' ? 'overdue' : 'expiring soon'}.`,
+      ];
+      if (upiId) bodyParts.push(`UPI: ${upiId}`);
+      if (paymentLink) bodyParts.push('Payment link attached below.');
+
+      const notif: AppNotification = {
+        id: generateId('notif'),
+        userId: member.userId,
+        gymId: member.gymId,
+        title: 'Membership renewal reminder',
+        body: bodyParts.join(' '),
+        category: 'payment',
+        read: false,
+        timeLabel: 'Just now',
+        amountDue,
+        upiId,
+        paymentLink,
+      };
+      setNotifications((prev) => [notif, ...prev]);
+
+      if (firebaseUser?.emailVerified && gym?.ownerId === firebaseUser.uid) {
+        try {
+          const payload: Record<string, unknown> = {
+            id: notif.id,
+            userId: notif.userId,
+            gymId: notif.gymId,
+            title: notif.title,
+            body: notif.body,
+            category: notif.category,
+            read: false,
+            amountDue,
+            createdAt: serverTimestamp(),
+          };
+          if (upiId) payload.upiId = upiId;
+          if (paymentLink) payload.paymentLink = paymentLink;
+          await setDoc(doc(db, 'notifications', notif.id), payload);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.CREATE, `notifications/${notif.id}`);
+        }
+      }
+
+      notify(`Fee reminder sent to ${member.name}.`);
+    },
+    [firebaseUser, gyms, notify],
+  );
+
+  const saveDietPlan = useCallback(
+    async (input: Omit<DietPlan, 'id' | 'ownerId'> & { id?: string }) => {
+      if (!profile) return;
+      const id = input.id || generateId('diet');
+      const ownerId = firebaseUser?.uid || profile.uid;
+      const plan: DietPlan = { ...input, id, ownerId };
+      setDietPlans((prev) =>
+        input.id ? prev.map((d) => (d.id === input.id ? plan : d)) : [plan, ...prev],
+      );
+
+      if (firebaseUser?.emailVerified) {
+        try {
+          await setDoc(doc(db, 'gyms', plan.gymId, 'dietPlans', plan.id), {
+            ...plan,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch {
+          // ignore
+        }
+      }
+
+      if (plan.targetScope === 'individual' && plan.memberUserId) {
+        const notif: AppNotification = {
+          id: generateId('notif'),
+          userId: plan.memberUserId,
+          gymId: plan.gymId,
+          title: 'New nutrition plan assigned',
+          body: `"${plan.title}" (${plan.dailyCalories} kcal/day) is now available in your Nutrition tab.`,
+          category: 'nutrition',
+          read: false,
+          timeLabel: 'Just now',
+        };
+        setNotifications((prev) => [notif, ...prev]);
+      }
+      notify(input.id ? `Updated "${plan.title}".` : `Assigned "${plan.title}".`);
+    },
+    [firebaseUser, profile, notify],
+  );
+
+  const deleteDietPlan = useCallback(
+    async (planId: string) => {
+      setDietPlans((prev) => prev.filter((d) => d.id !== planId));
+      notify('Removed nutrition plan.', 'info');
+    },
+    [notify],
+  );
+
+  const saveProduct = useCallback(
+    async (input: Omit<Product, 'id' | 'ownerId'> & { id?: string }) => {
+      if (!profile) return;
+      const id = input.id || generateId('prod');
+      const ownerId = firebaseUser?.uid || profile.uid;
+      const product: Product = { ...input, id, ownerId };
+      setProducts((prev) =>
+        input.id ? prev.map((p) => (p.id === input.id ? product : p)) : [product, ...prev],
+      );
+
+      if (firebaseUser?.emailVerified) {
+        try {
+          await setDoc(doc(db, 'gyms', product.gymId, 'products', product.id), {
+            ...product,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch {
+          // ignore
+        }
+      }
+      notify(input.id ? `Updated "${product.name}".` : `Added "${product.name}" to catalog.`);
+    },
+    [firebaseUser, profile, notify],
+  );
+
+  const deleteProduct = useCallback(
+    async (productId: string) => {
+      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      notify('Removed product.', 'info');
+    },
+    [notify],
+  );
+
+  const enrollMembership = useCallback(
+    async ({ gym, planId, slotId, method, customerName, customerPhone }: EnrollmentInput): Promise<PaymentRecord> => {
+      if (!profile) {
+        throw new Error('Sign in required to enroll.');
+      }
+      const plan = gym.plans.find((p) => p.id === planId) || gym.plans[0];
+      const slot = gym.slots.find((s) => s.id === slotId) || gym.slots[0];
+      const userId = profile.uid;
+      const memberName = customerName?.trim() || profile.displayName;
+      const validUntil = addDaysIso(plan.durationDays);
+
+      const existingMember = members.find((m) => m.userId === userId && m.gymId === gym.id);
+      const memberId = existingMember?.id || generateId('mem');
+
+      const memberRecord: Member = {
+        id: memberId,
+        gymId: gym.id,
+        ownerId: gym.ownerId,
+        userId,
+        name: memberName,
+        email: profile.email,
+        phone: customerPhone?.trim() || profile.phone || '',
+        membershipCode: existingMember?.membershipCode || `IF-${Math.floor(2200 + Math.random() * 7500)}`,
+        planId: plan.id,
+        planName: plan.name,
+        planPrice: plan.price,
+        slotId: slot.id,
+        slotLabel: `${slot.label} (${slot.startTime}–${slot.endTime})`,
+        status: 'active',
+        paymentStatus: 'paid',
+        startDate: TODAY_STR,
+        endDate: validUntil,
+        attendanceCount: existingMember?.attendanceCount ?? 0,
+        streakDays: existingMember?.streakDays ?? 0,
+        isCheckedIn: existingMember?.isCheckedIn ?? false,
+        lastCheckInAt: existingMember?.lastCheckInAt ?? 'Ready for first check-in',
+      };
+
+      setMembers((prev) =>
+        existingMember
+          ? prev.map((m) => (m.id === memberId ? memberRecord : m))
+          : [memberRecord, ...prev],
+      );
+
+      setGyms((prev) =>
+        prev.map((g) => {
+          if (g.id !== gym.id) return g;
+          return {
+            ...g,
+            slots: g.slots.map((s) =>
+              s.id === slot.id && s.enrolled < s.capacity ? { ...s, enrolled: s.enrolled + 1 } : s,
+            ),
+          };
+        }),
+      );
+
+      const receipt: PaymentRecord = {
+        id: generateId('pay'),
+        gymId: gym.id,
+        ownerId: gym.ownerId,
+        memberId,
+        userId,
+        memberName,
+        planId: plan.id,
+        planName: plan.name,
+        billingCycle: plan.billingCycle as BillingCycle,
+        amount: plan.price,
+        method,
+        status: 'paid',
+        receiptNumber: generateReceiptNumber(),
+        paidDate: TODAY_STR,
+        validUntil,
+      };
+
+      setPayments((prev) => [receipt, ...prev]);
+
+      if (firebaseUser?.emailVerified) {
+        try {
+          await setDoc(doc(db, 'gyms', gym.id, 'members', memberId), {
+            ...memberRecord,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          await setDoc(doc(db, 'gyms', gym.id, 'payments', receipt.id), {
+            ...receipt,
+            createdAt: serverTimestamp(),
+          });
+        } catch {
+          // ignore
+        }
+      }
+
+      const notif: AppNotification = {
+        id: generateId('notif'),
+        userId,
+        gymId: gym.id,
+        title: `Slot confirmed at ${gym.name}`,
+        body: `${plan.name} is active until ${validUntil}. Daily batch: ${slot.label} (${slot.startTime}–${slot.endTime}).`,
+        category: 'slot',
+        read: false,
+        timeLabel: 'Just now',
+      };
+      setNotifications((prev) => [notif, ...prev]);
+
+      notify(`Payment confirmed · Receipt ${receipt.receiptNumber}`);
+      return receipt;
+    },
+    [firebaseUser, members, profile, notify],
+  );
+
+  const submitMemberRenewalPayment = useCallback(
+    async (memberId: string, method: PaymentMethod): Promise<PaymentRecord | null> => {
+      const member = members.find((m) => m.id === memberId);
+      if (!member) return null;
+      const gym = gyms.find((g) => g.id === member.gymId);
+      const plan = gym?.plans.find((p) => p.id === member.planId);
+      const durationDays = plan?.durationDays || 30;
+      const validUntil = addDaysIso(durationDays);
+      const billingCycle: BillingCycle = plan?.billingCycle || 'monthly';
+
+      const receipt: PaymentRecord = {
+        id: generateId('pay'),
+        gymId: member.gymId,
+        ownerId: member.ownerId,
+        memberId: member.id,
+        userId: member.userId,
+        memberName: member.name,
+        planId: member.planId,
+        planName: member.planName,
+        billingCycle,
+        amount: member.planPrice,
+        method,
+        status: 'paid',
+        receiptNumber: generateReceiptNumber(),
+        paidDate: TODAY_STR,
+        validUntil,
+      };
+
+      setPayments((prev) => [receipt, ...prev]);
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === memberId
+            ? {
+                ...m,
+                status: 'active',
+                paymentStatus: 'paid',
+                endDate: validUntil,
+              }
+            : m,
+        ),
+      );
+
+      if (firebaseUser?.emailVerified) {
+        try {
+          await setDoc(doc(db, 'gyms', member.gymId, 'payments', receipt.id), {
+            ...receipt,
+            createdAt: serverTimestamp(),
+          });
+        } catch {
+          // ignore if offline
+        }
+      }
+
+      const notif: AppNotification = {
+        id: generateId('notif'),
+        userId: member.userId,
+        gymId: member.gymId,
+        title: `Renewal payment confirmed`,
+        body: `Received ${member.planName} renewal via ${method.toUpperCase()}. Valid until ${validUntil}. Receipt ${receipt.receiptNumber}.`,
+        category: 'payment',
+        read: false,
+        timeLabel: 'Just now',
+      };
+      setNotifications((prev) => [notif, ...prev]);
+
+      notify(`Renewal confirmed · Receipt ${receipt.receiptNumber}`);
+      return receipt;
+    },
+    [firebaseUser, gyms, members, notify],
+  );
+
+  const switchMemberSlot = useCallback(
+    async (memberId: string, slotId: string) => {
+      const targetMember = members.find((m) => m.id === memberId);
+      if (!targetMember) return;
+      const gym = gyms.find((g) => g.id === targetMember.gymId);
+      const slot = gym?.slots.find((s) => s.id === slotId);
+      if (!slot) return;
+      const label = `${slot.label} (${slot.startTime}–${slot.endTime})`;
+      setMembers((prev) =>
+        prev.map((m) => (m.id === memberId ? { ...m, slotId: slot.id, slotLabel: label } : m)),
+      );
+      if (firebaseUser?.emailVerified) {
+        try {
+          await updateDoc(doc(db, 'gyms', targetMember.gymId, 'members', memberId), {
+            slotId: slot.id,
+            slotLabel: label,
+            updatedAt: serverTimestamp(),
+          });
+        } catch {
+          // ignore
+        }
+      }
+      notify(`Switched daily batch to ${slot.label}.`);
+    },
+    [firebaseUser, members, gyms, notify],
+  );
+
+  const addReview = useCallback(
+    async (gymId: string, rating: number, comment: string) => {
+      if (!profile) return;
+      const trimmed = comment.trim();
+      if (trimmed.length < 3) return;
+      const review: Review = {
+        id: generateId('rev'),
+        gymId,
+        userId: profile.uid,
+        authorName: profile.displayName,
+        rating,
+        comment: trimmed.slice(0, 800),
+        dateStr: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+      };
+      setReviews((prev) => [review, ...prev]);
+      setGyms((prev) =>
+        prev.map((g) => {
+          if (g.id !== gymId) return g;
+          const total = g.rating * g.reviewCount + rating;
+          const nextCount = g.reviewCount + 1;
+          return {
+            ...g,
+            reviewCount: nextCount,
+            rating: Number((total / nextCount).toFixed(1)),
+          };
+        }),
+      );
+      if (firebaseUser?.emailVerified) {
+        try {
+          await setDoc(doc(db, 'gyms', gymId, 'reviews', review.id), {
+            ...review,
+            createdAt: serverTimestamp(),
+          });
+        } catch {
+          // ignore
+        }
+      }
+      notify('Review published.');
+    },
+    [firebaseUser, profile, notify],
+  );
+
+  const markNotificationRead = useCallback((notifId: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === notifId ? { ...n, read: true } : n)));
+  }, []);
+
+  const markAllNotificationsRead = useCallback(() => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  }, []);
+
+  const value: AppContextValue = {
+    theme,
+    toggleTheme,
+    authReady,
+    firebaseUser,
+    profile,
+    portalRole,
+    isAuthModalOpen,
+    setAuthModalOpen,
+    signInWithGoogleAccount,
+    signInLocalAccount,
+    logOut,
+    deleteAccount,
+    updateUserProfile,
+    gyms: portalRole === 'owner' ? ownerGyms : gyms,
+    activeOwnerGymId,
+    setActiveOwnerGymId,
+    activeOwnerGym,
+    members,
+    attendance,
+    payments,
+    dietPlans,
+    products,
+    reviews,
+    notifications,
+    toasts,
+    dismissToast,
+    notify,
+    saveGymProfile,
+    updateGymPaymentDetails,
+    rotateGymCheckInCode,
+    toggleMemberCheckIn,
+    addManualMember,
+    recordOwnerPayment,
+    sendFeeReminder,
+    saveDietPlan,
+    deleteDietPlan,
+    saveProduct,
+    deleteProduct,
+    scanGymQrCheckIn,
+    enrollMembership,
+    submitMemberRenewalPayment,
+    switchMemberSlot,
+    addReview,
+    markNotificationRead,
+    markAllNotificationsRead,
+    customerMembership,
+  };
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}

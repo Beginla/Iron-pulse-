@@ -1,0 +1,6 @@
+{
+  "name": "IronPulse",
+  "description": "Gym Marketplace and Management Platform with dedicated Gym Owner and Customer portals for discovery, memberships, payments, attendance tracking, nutrition guidance, and curated fitness products.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
