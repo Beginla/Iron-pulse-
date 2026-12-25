@@ -23,6 +23,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthModal } from './components/AuthModal';
 import { BillingCheckoutModal } from './components/BillingCheckoutModal';
 import { LandingPage } from './components/LandingPage';
+import { LegalModal, type LegalTab } from './components/LegalModal';
 import { LoadingScreen } from './components/fx/LoadingScreen';
 import { SuperAdminDashboard } from './components/admin/SuperAdminDashboard';
 import { NotificationsDrawer } from './components/NotificationsDrawer';
@@ -79,6 +80,7 @@ function PortalShell() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
+  const [legalTab, setLegalTab] = useState<LegalTab>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deleteError, setDeleteError] = useState('');
@@ -407,6 +409,42 @@ function PortalShell() {
             </div>
           )}
         </main>
+
+        <footer className="border-t border-zinc-200/80 dark:border-white/8 px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-5 text-center space-y-1.5">
+          <p className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
+            © 2026 MAX FITNESS. All Rights Reserved.
+          </p>
+          <p className="text-[10px] text-zinc-500 dark:text-zinc-500 max-w-2xl mx-auto leading-relaxed">
+            All content, branding, designs, graphics, logos and website materials are protected by
+            applicable intellectual property laws. Unauthorized copying, reproduction, distribution
+            or commercial use is prohibited.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <button
+              type="button"
+              onClick={() => setLegalTab('privacy')}
+              className="hover:text-emerald-700 dark:hover:text-[#39FF14] transition-colors cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+            <span className="text-zinc-300 dark:text-zinc-700">|</span>
+            <button
+              type="button"
+              onClick={() => setLegalTab('terms')}
+              className="hover:text-emerald-700 dark:hover:text-[#39FF14] transition-colors cursor-pointer"
+            >
+              Terms &amp; Conditions
+            </button>
+            <span className="text-zinc-300 dark:text-zinc-700">|</span>
+            <button
+              type="button"
+              onClick={() => setLegalTab('contact')}
+              className="hover:text-emerald-700 dark:hover:text-[#00F0FF] transition-colors cursor-pointer"
+            >
+              Contact Us
+            </button>
+          </div>
+        </footer>
       </div>
 
       {/* Mobile Bottom Navigation */}
@@ -448,6 +486,11 @@ function PortalShell() {
         userName={profile.displayName}
       />
       <SuperAdminDashboard open={adminOpen} onClose={() => setAdminOpen(false)} />
+      <LegalModal
+        activeTab={legalTab}
+        onChangeTab={(tab) => setLegalTab(tab)}
+        onClose={() => setLegalTab(null)}
+      />
       <NotificationsDrawer
         open={notifOpen}
         onClose={() => setNotifOpen(false)}

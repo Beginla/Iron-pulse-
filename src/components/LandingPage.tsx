@@ -22,6 +22,7 @@ import { useGsapReveal } from '../hooks/useGsapReveal';
 import { AUTHORITATIVE_PLANS, fetchConfigStatus, type ConfigStatus } from '../lib/api';
 import type { SubscriptionPlan } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { LegalModal, type LegalTab } from './LegalModal';
 import { SmartImage } from './SmartImage';
 import { AnimatedCounter } from './fx/AnimatedCounter';
 import { HeroScene3D } from './fx/HeroScene3D';
@@ -59,6 +60,7 @@ export function LandingPage({
   const rootRef = useRef<HTMLDivElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [config, setConfig] = useState<ConfigStatus | null>(null);
+  const [legalTab, setLegalTab] = useState<LegalTab>(null);
 
   useGsapReveal(rootRef);
 
@@ -603,21 +605,62 @@ export function LandingPage({
         </section>
       </main>
 
-      <footer className="border-t border-white/8 bg-[#040705] py-10 px-5 sm:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
-          <BrandLogo size="sm" />
-          <p className="font-mono text-[11px] text-zinc-500">
-            PERFORMANCE OS · SECURED BY SUPABASE RLS & RAZORPAY HMAC
-          </p>
-          <div className="flex items-center gap-5 font-mono uppercase tracking-wider text-[11px]">
-            <a href="#pricing" className="hover:text-[#39FF14] transition-colors">Pricing</a>
-            <a href="#security" className="hover:text-[#00F0FF] transition-colors">Security</a>
-            <button type="button" onClick={onOpenAdmin} className="hover:text-[#39FF14] transition-colors cursor-pointer">
-              Admin
-            </button>
+      <footer className="border-t border-white/10 bg-[#040705] py-12 px-5 sm:px-8">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <BrandLogo size="sm" showSubtitle />
+            <div className="flex items-center gap-5 font-mono uppercase tracking-wider text-[11px] text-zinc-400">
+              <a href="#pricing" className="hover:text-[#39FF14] transition-colors">Pricing</a>
+              <a href="#security" className="hover:text-[#00F0FF] transition-colors">Security</a>
+              <button type="button" onClick={onOpenAdmin} className="hover:text-[#39FF14] transition-colors cursor-pointer">
+                Admin
+              </button>
+            </div>
+          </div>
+
+          <div className="border-t border-white/8 pt-6 space-y-3 text-center">
+            <p className="font-display text-xs sm:text-sm font-semibold text-zinc-200 tracking-wide">
+              © 2026 MAX FITNESS. All Rights Reserved.
+            </p>
+            <p className="text-[11px] sm:text-xs text-zinc-500 max-w-3xl mx-auto leading-relaxed">
+              All content, branding, designs, graphics, logos and website materials are protected by
+              applicable intellectual property laws. Unauthorized copying, reproduction, distribution
+              or commercial use is prohibited.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-zinc-400 pt-1">
+              <button
+                type="button"
+                onClick={() => setLegalTab('privacy')}
+                className="hover:text-[#39FF14] transition-colors cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              <span className="text-zinc-700">|</span>
+              <button
+                type="button"
+                onClick={() => setLegalTab('terms')}
+                className="hover:text-[#39FF14] transition-colors cursor-pointer"
+              >
+                Terms &amp; Conditions
+              </button>
+              <span className="text-zinc-700">|</span>
+              <button
+                type="button"
+                onClick={() => setLegalTab('contact')}
+                className="hover:text-[#00F0FF] transition-colors cursor-pointer"
+              >
+                Contact Us
+              </button>
+            </div>
           </div>
         </div>
       </footer>
+
+      <LegalModal
+        activeTab={legalTab}
+        onChangeTab={(tab) => setLegalTab(tab)}
+        onClose={() => setLegalTab(null)}
+      />
     </div>
   );
 }
