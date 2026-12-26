@@ -241,7 +241,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
     setFormError('');
     setUploadingPhoto(true);
     try {
-      const compressed = await compressImageFile(file, 140000);
+      const compressed = await compressImageFile(file, 90000);
       setPhotoUrl(compressed);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Could not process image.');
@@ -346,6 +346,12 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
         });
       }
       setModalOpen(false);
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : 'Could not save member details. Please try again.',
+      );
     } finally {
       setSaving(false);
     }

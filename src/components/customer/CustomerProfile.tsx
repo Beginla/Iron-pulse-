@@ -88,7 +88,7 @@ export function CustomerProfile({
     if (!file) return;
     setUploadingPhoto(true);
     try {
-      const compressed = await compressImageFile(file, 140000);
+      const compressed = await compressImageFile(file, 90000);
       setPhotoUrl(compressed);
       await updateUserProfile(
         { photoUrl: compressed },

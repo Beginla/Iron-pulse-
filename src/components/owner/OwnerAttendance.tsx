@@ -169,7 +169,7 @@ export function OwnerAttendance() {
     if (!file) return;
     setUploadingPhoto(true);
     try {
-      const compressed = await compressImageFile(file, 140000);
+      const compressed = await compressImageFile(file, 90000);
       setNewPhotoUrl(compressed);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Could not process photo.', 'error');

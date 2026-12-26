@@ -148,6 +148,42 @@ interface AppContextValue {
 
 const STORAGE_KEY = 'ironpulse_live_state_v2';
 const PROFILE_STORAGE_KEY = 'ironpulse_profile_v2';
+const LOCAL_PROFILES_KEY = 'maxfitness_local_profiles_v1';
+
+function loadLocalProfileCache(): Record<string, UserProfile> {
+  try {
+    const raw = localStorage.getItem(LOCAL_PROFILES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, UserProfile>;
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return {};
+}
+
+function saveLocalProfileToCache(profile: UserProfile): void {
+  try {
+    const cache = loadLocalProfileCache();
+    cache[profile.uid] = profile;
+    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(cache));
+  } catch {
+    // storage full or unavailable
+  }
+}
+
+function removeLocalProfileFromCache(uid: string): void {
+  try {
+    const cache = loadLocalProfileCache();
+    if (uid in cache) {
+      delete cache[uid];
+      localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(cache));
+    }
+  } catch {
+    // ignore
+  }
+}
 
 interface PersistedState {
   gyms: Gym[];
@@ -297,7 +333,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
-      // storage full or unavailable
+      console.warn('Local storage quota exceeded; relying on cloud Firestore for persistence.');
     }
   }, [gyms, members, attendance, payments, dietPlans, products, reviews, notifications, activeOwnerGymId]);
 
@@ -305,6 +341,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       if (profile && !firebaseUser) {
         localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+        saveLocalProfileToCache(profile);
       } else if (!profile) {
         localStorage.removeItem(PROFILE_STORAGE_KEY);
       }
@@ -598,13 +635,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (role: UserRole, name: string, contact: string) => {
       const normalized = contact.trim().toLowerCase().replace(/[^a-z0-9]/g, '') || role;
       const uid = `${role}-${normalized}`.slice(0, 48);
-      setProfile({
+      const cached = loadLocalProfileCache()[uid];
+      const nextProfile: UserProfile = {
+        ...cached,
         uid,
-        displayName: name.trim() || (role === 'owner' ? 'Gym Owner' : 'Member'),
-        email: contact.includes('@') ? contact.trim() : `${normalized}@local.ironpulse`,
-        phone: !contact.includes('@') ? contact.trim() : undefined,
+        displayName: name.trim() || cached?.displayName || (role === 'owner' ? 'Gym Owner' : 'Member'),
+        email: contact.includes('@') ? contact.trim() : cached?.email || `${normalized}@local.ironpulse`,
+        phone: !contact.includes('@') ? contact.trim() : cached?.phone,
         role,
-      });
+      };
+      setProfile(nextProfile);
+      saveLocalProfileToCache(nextProfile);
       setAuthModalOpen(false);
       notify(`Signed in as ${role === 'owner' ? 'Gym Owner' : 'Customer'}.`);
     },
@@ -722,6 +763,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setNotifications((prev) => prev.filter((n) => n.userId !== uid));
       setProfile(null);
       localStorage.removeItem(PROFILE_STORAGE_KEY);
+      removeLocalProfileFromCache(uid);
       notify('Account deleted permanently.', 'info');
       return { ok: true };
     } catch (err) {
@@ -791,10 +833,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
 
       setProfile(updated);
+      if (!firebaseUser) {
+        saveLocalProfileToCache(updated);
+      }
 
-      if (nextDisplayName !== profile.displayName) {
+      const memberPhotoChanged = hasKey('photoUrl') && nextPhotoUrl !== profile.photoUrl;
+      const nameChanged = nextDisplayName !== profile.displayName;
+      if (nameChanged || memberPhotoChanged) {
         setMembers((prev) =>
-          prev.map((m) => (m.userId === profile.uid ? { ...m, name: nextDisplayName } : m)),
+          prev.map((m) =>
+            m.userId === profile.uid
+              ? {
+                  ...m,
+                  ...(nameChanged ? { name: nextDisplayName } : {}),
+                  ...(memberPhotoChanged ? { photoUrl: nextPhotoUrl || undefined } : {}),
+                }
+              : m,
+          ),
         );
       }
 
@@ -823,6 +878,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             payload.weightKg = nextWeightKg !== undefined ? nextWeightKg : deleteField();
           }
           await updateDoc(doc(db, 'users', firebaseUser.uid), payload);
+          if (memberPhotoChanged) {
+            const myMembers = members.filter((m) => m.userId === firebaseUser.uid);
+            await Promise.all(
+              myMembers.map((m) =>
+                updateDoc(doc(db, 'gyms', m.gymId, 'members', m.id), {
+                  photoUrl: nextPhotoUrl ? nextPhotoUrl : deleteField(),
+                  updatedAt: serverTimestamp(),
+                }).catch(() => {
+                  // Ignore if member doc doesn't exist in cloud yet
+                }),
+              ),
+            );
+          }
         } catch (err) {
           handleFirestoreError(err, OperationType.UPDATE, path);
         }
@@ -830,7 +898,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       notify(options?.toastMessage || 'Profile updated.');
     },
-    [firebaseUser, profile, notify],
+    [firebaseUser, members, profile, notify],
   );
 
   const ownerGyms = useMemo(() => {
@@ -1535,12 +1603,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const existingMember = members.find((m) => m.userId === userId && m.gymId === gym.id);
       const memberId = existingMember?.id || generateId('mem');
 
+      const memberPhoto = (profile.photoUrl || existingMember?.photoUrl || '').trim();
+      const memberAge = typeof profile.age === 'number' ? profile.age : existingMember?.age;
+
       const memberRecord: Member = {
         id: memberId,
         gymId: gym.id,
         ownerId: gym.ownerId,
         userId,
         name: memberName,
+        ...(memberAge !== undefined ? { age: memberAge } : {}),
+        ...(memberPhoto ? { photoUrl: memberPhoto } : {}),
         email: profile.email,
         phone: customerPhone?.trim() || profile.phone || '',
         membershipCode: existingMember?.membershipCode || `IF-${Math.floor(2200 + Math.random() * 7500)}`,
