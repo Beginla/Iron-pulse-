@@ -216,7 +216,7 @@ export function AuthModal() {
                 <Mail className="w-3.5 h-3.5 text-[#A3E635]" />
                 Email address
               </label>
-              <Input {...register('email')} type="email" placeholder="you@maxfitness.app" />
+              <Input {...register('email')} type="email" placeholder="Enter your email" />
               {errors.email && (
                 <p className="text-[11px] text-red-400 mt-1">{errors.email.message}</p>
               )}
