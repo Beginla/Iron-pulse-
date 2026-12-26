@@ -835,6 +835,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         slots: cleanSlots,
         minMonthlyPrice,
         checkInCode: gym.checkInCode || generateCheckInCode(),
+        trainerPhone: (gym.trainerPhone || '').trim(),
+        trainerPhotoUrl: gym.trainerPhotoUrl || '',
         upiId: cleanUpi,
         paymentLink: cleanPaymentLink,
       };
@@ -869,6 +871,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               slots: updated.slots,
               plans: updated.plans,
               trainerName: updated.trainerName,
+              trainerPhone: updated.trainerPhone || '',
+              trainerPhotoUrl: updated.trainerPhotoUrl || '',
               trainerBio: updated.trainerBio,
               trainerExperience: updated.trainerExperience,
               checkInCode: updated.checkInCode,

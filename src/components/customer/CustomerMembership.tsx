@@ -11,7 +11,9 @@ import {
   ExternalLink,
   Flame,
   MapPin,
+  Phone,
   Smartphone,
+  User,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { PaymentMethod } from '../../types';
@@ -249,16 +251,38 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-white/8 p-5 flex flex-col justify-center">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-700 dark:text-[#A3E635]">
-            Head Coach
-          </p>
-          <p className="font-display text-base font-semibold text-zinc-900 dark:text-white mt-0.5 truncate">
-            {gym?.trainerName || 'Assigned Club Trainer'}
-          </p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
-            {gym?.trainerExperience || gym?.trainerBio || 'Certified strength & conditioning guidance'}
-          </p>
+        <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-white/8 p-5 flex items-center gap-3.5">
+          {gym?.trainerPhotoUrl ? (
+            <img
+              src={gym.trainerPhotoUrl}
+              alt={gym?.trainerName || 'Head coach'}
+              className="w-12 h-12 rounded-full object-cover object-top border border-zinc-200 dark:border-white/15 shrink-0"
+            />
+          ) : (
+            <div className="w-12 h-12 rounded-full bg-zinc-100 dark:bg-white/8 border border-zinc-200 dark:border-white/10 text-zinc-500 dark:text-zinc-300 flex items-center justify-center shrink-0">
+              <User className="w-5 h-5" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-700 dark:text-[#A3E635]">
+              Head Coach
+            </p>
+            <p className="font-display text-base font-semibold text-zinc-900 dark:text-white mt-0.5 truncate">
+              {gym?.trainerName || 'Club Trainer'}
+            </p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+              {gym?.trainerExperience || gym?.trainerBio || 'Add coach details in gym profile'}
+            </p>
+            {gym?.trainerPhone && (
+              <a
+                href={`tel:${gym.trainerPhone.replace(/[^\d+]/g, '')}`}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-[#A3E635] hover:underline mt-1"
+              >
+                <Phone className="w-3 h-3" />
+                <span className="font-mono tabular-nums">{gym.trainerPhone}</span>
+              </a>
+            )}
+          </div>
         </div>
       </div>
 

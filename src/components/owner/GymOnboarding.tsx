@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, ImagePlus, Link2, Plus, Trash2, Upload, X } from 'lucide-react';
+import { Camera, Check, ChevronLeft, ChevronRight, ImagePlus, Link2, Phone, Plus, Trash2, Upload, User, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ALL_AMENITIES } from '../../data/seedData';
 import type { BillingCycle, Gym, MembershipPlan, SlotPeriod, TimeSlot } from '../../types';
@@ -49,6 +49,8 @@ function createBlankDraft(): Gym {
       { id: generateId('plan'), name: 'Yearly Elite', billingCycle: 'yearly', price: 24000, durationDays: 365, features: ['Priority slots', 'Coach check-ins'] },
     ],
     trainerName: '',
+    trainerPhone: '',
+    trainerPhotoUrl: '',
     trainerBio: '',
     trainerExperience: '',
     checkInCode: generateCheckInCode(),
@@ -67,15 +69,19 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
   const [photoError, setPhotoError] = useState('');
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [uploadingTrainerPhoto, setUploadingTrainerPhoto] = useState(false);
+  const [trainerPhotoError, setTrainerPhotoError] = useState('');
   const [customAmenity, setCustomAmenity] = useState('');
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
+  const trainerPhotoInputRef = useRef<HTMLInputElement>(null);
 
   const switchMode = (nextMode: 'edit' | 'new') => {
     setMode(nextMode);
     setStep(1);
     setValidationError('');
     setPhotoError('');
+    setTrainerPhotoError('');
     setPhotoUrlInput('');
     setCustomAmenity('');
     setDraft(nextMode === 'new' ? createBlankDraft() : activeOwnerGym || createBlankDraft());
@@ -150,6 +156,22 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload gallery photo.');
     } finally {
       setUploadingGallery(false);
+    }
+  };
+
+  const handleTrainerPhotoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setTrainerPhotoError('');
+    setUploadingTrainerPhoto(true);
+    try {
+      const compressed = await compressImageFile(file, 140000);
+      setDraft((prev) => ({ ...prev, trainerPhotoUrl: compressed }));
+    } catch (err) {
+      setTrainerPhotoError(err instanceof Error ? err.message : 'Failed to upload trainer photo.');
+    } finally {
+      setUploadingTrainerPhoto(false);
     }
   };
 
@@ -842,42 +864,122 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="pt-5 border-t border-zinc-100 dark:border-zinc-800 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
-                  Head trainer / Owner name
-                </label>
-                <input
-                  type="text"
-                  value={draft.trainerName}
-                  onChange={(e) => setDraft({ ...draft, trainerName: e.target.value })}
-                  placeholder="Trainer name"
-                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
-                />
+                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                  Head trainer details
+                </h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Upload your gym trainer&apos;s real photo and mobile number so members can recognize and reach them directly.
+                </p>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
-                  Experience
-                </label>
-                <input
-                  type="text"
-                  value={draft.trainerExperience}
-                  onChange={(e) => setDraft({ ...draft, trainerExperience: e.target.value })}
-                  placeholder="e.g. 8 years coaching"
-                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
-                />
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800">
+                <div className="relative w-20 h-20 rounded-full overflow-hidden border border-zinc-200 dark:border-white/15 bg-white dark:bg-zinc-800 flex items-center justify-center shrink-0">
+                  {draft.trainerPhotoUrl ? (
+                    <img
+                      src={draft.trainerPhotoUrl}
+                      alt={draft.trainerName || 'Trainer preview'}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  ) : (
+                    <User className="w-8 h-8 text-zinc-400" />
+                  )}
+                </div>
+
+                <div className="space-y-2 min-w-0">
+                  <input
+                    ref={trainerPhotoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleTrainerPhotoFile}
+                    className="hidden"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={uploadingTrainerPhoto}
+                      onClick={() => trainerPhotoInputRef.current?.click()}
+                      className="h-9 px-3.5 rounded-lg bg-zinc-900 dark:bg-[#A3E635] text-white dark:text-[#070908] text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      {uploadingTrainerPhoto
+                        ? 'Uploading...'
+                        : draft.trainerPhotoUrl
+                        ? 'Change trainer pic'
+                        : 'Upload trainer pic'}
+                    </button>
+                    {draft.trainerPhotoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setDraft({ ...draft, trainerPhotoUrl: '' })}
+                        className="h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-red-600 dark:hover:text-red-400 hover:border-red-300 dark:hover:border-red-900/60 transition-colors"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    JPG, PNG, or WebP. Automatically compressed for fast loading on mobile.
+                  </p>
+                  {trainerPhotoError && (
+                    <p className="text-xs text-red-600 dark:text-red-400">{trainerPhotoError}</p>
+                  )}
+                </div>
               </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
-                  Trainer bio
-                </label>
-                <textarea
-                  rows={2}
-                  value={draft.trainerBio}
-                  onChange={(e) => setDraft({ ...draft, trainerBio: e.target.value })}
-                  placeholder="Specialties, certifications, and coaching style..."
-                  className="w-full p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                    Head trainer / Owner name
+                  </label>
+                  <input
+                    type="text"
+                    value={draft.trainerName}
+                    onChange={(e) => setDraft({ ...draft, trainerName: e.target.value })}
+                    placeholder="Trainer name"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                    Trainer mobile number
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="tel"
+                      value={draft.trainerPhone || ''}
+                      onChange={(e) => setDraft({ ...draft, trainerPhone: e.target.value })}
+                      placeholder="+91 98765 43210"
+                      className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 font-mono"
+                    />
+                  </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                    Experience
+                  </label>
+                  <input
+                    type="text"
+                    value={draft.trainerExperience}
+                    onChange={(e) => setDraft({ ...draft, trainerExperience: e.target.value })}
+                    placeholder="e.g. 8 years coaching"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+                    Trainer bio
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={draft.trainerBio}
+                    onChange={(e) => setDraft({ ...draft, trainerBio: e.target.value })}
+                    placeholder="Specialties, certifications, and coaching style..."
+                    className="w-full p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
               </div>
             </div>
           </div>

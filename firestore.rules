@@ -69,7 +69,7 @@ service cloud.firestore {
 
     function isValidGym(data, gymId) {
       return data.keys().hasAll(['id', 'ownerId', 'name', 'city', 'area', 'address', 'minMonthlyPrice', 'amenities', 'slots', 'plans', 'published', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'ownerId', 'name', 'tagline', 'description', 'address', 'city', 'area', 'phone', 'imageUrl', 'galleryImages', 'rating', 'reviewCount', 'minMonthlyPrice', 'amenities', 'slots', 'plans', 'trainerName', 'trainerBio', 'trainerExperience', 'checkInCode', 'upiId', 'paymentLink', 'published', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'tagline', 'description', 'address', 'city', 'area', 'phone', 'imageUrl', 'galleryImages', 'rating', 'reviewCount', 'minMonthlyPrice', 'amenities', 'slots', 'plans', 'trainerName', 'trainerPhone', 'trainerPhotoUrl', 'trainerBio', 'trainerExperience', 'checkInCode', 'upiId', 'paymentLink', 'published', 'createdAt', 'updatedAt'])
         && data.id == gymId
         && isValidId(data.id)
         && isValidId(data.ownerId)
@@ -92,6 +92,8 @@ service cloud.firestore {
         && data.plans is list && data.plans.size() >= 1 && data.plans.size() <= 6
         && data.plans[0] is map
         && isValidOptionalString(data, 'trainerName', 100)
+        && isValidOptionalString(data, 'trainerPhone', 32)
+        && isValidOptionalString(data, 'trainerPhotoUrl', 160000)
         && isValidOptionalString(data, 'trainerBio', 500)
         && isValidOptionalString(data, 'trainerExperience', 60)
         && isValidOptionalString(data, 'checkInCode', 40)
@@ -283,7 +285,7 @@ service cloud.firestore {
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tagline', 'description', 'address', 'city', 'area', 'phone', 'imageUrl', 'galleryImages', 'minMonthlyPrice', 'amenities', 'slots', 'plans', 'trainerName', 'trainerBio', 'trainerExperience', 'checkInCode', 'upiId', 'paymentLink', 'published', 'rating', 'reviewCount', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tagline', 'description', 'address', 'city', 'area', 'phone', 'imageUrl', 'galleryImages', 'minMonthlyPrice', 'amenities', 'slots', 'plans', 'trainerName', 'trainerPhone', 'trainerPhotoUrl', 'trainerBio', 'trainerExperience', 'checkInCode', 'upiId', 'paymentLink', 'published', 'rating', 'reviewCount', 'updatedAt']);
       allow delete: if isVerified() && isValidId(gymId) && existing().ownerId == request.auth.uid;
 
       // Members subcollection

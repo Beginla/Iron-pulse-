@@ -5,6 +5,7 @@ import {
   CreditCard,
   Download,
   MapPin,
+  Phone,
   Search,
   SlidersHorizontal,
   Smartphone,
@@ -528,21 +529,45 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                     ))}
                   </div>
 
-                  {selectedGym.trainerName && (
+                  {(selectedGym.trainerName || selectedGym.trainerPhotoUrl || selectedGym.trainerPhone) && (
                     <div className="flex items-start gap-3.5 pb-4 border-b border-zinc-100 dark:border-zinc-800">
-                      <div className="w-11 h-11 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-600 dark:text-zinc-300 shrink-0">
-                        <User className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                          {selectedGym.trainerName}
-                          <span className="ml-2 text-xs font-normal text-zinc-500">
-                            {selectedGym.trainerExperience}
-                          </span>
+                      {selectedGym.trainerPhotoUrl ? (
+                        <img
+                          src={selectedGym.trainerPhotoUrl}
+                          alt={selectedGym.trainerName || 'Gym trainer'}
+                          className="w-14 h-14 rounded-full object-cover object-top border border-zinc-200 dark:border-white/15 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-600 dark:text-zinc-300 shrink-0">
+                          <User className="w-6 h-6" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-700 dark:text-[#A3E635]">
+                          Head Trainer
                         </p>
-                        <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 leading-relaxed">
-                          {selectedGym.trainerBio}
+                        <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
+                          {selectedGym.trainerName || 'Club Trainer'}
+                          {selectedGym.trainerExperience && (
+                            <span className="ml-2 text-xs font-normal text-zinc-500">
+                              {selectedGym.trainerExperience}
+                            </span>
+                          )}
                         </p>
+                        {selectedGym.trainerBio && (
+                          <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                            {selectedGym.trainerBio}
+                          </p>
+                        )}
+                        {selectedGym.trainerPhone && (
+                          <a
+                            href={`tel:${selectedGym.trainerPhone.replace(/[^\d+]/g, '')}`}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-[#A3E635] hover:underline mt-1.5"
+                          >
+                            <Phone className="w-3.5 h-3.5" />
+                            <span className="font-mono tabular-nums">{selectedGym.trainerPhone}</span>
+                          </a>
+                        )}
                       </div>
                     </div>
                   )}

@@ -40,30 +40,6 @@ const TRAINING_SPACES = [
   { label: 'Recovery & Zen Suite', tag: 'Recovery', url: '/src/assets/images/gym_zen_recovery_1798098704032.jpg' },
 ];
 
-const TRAINERS = [
-  {
-    name: 'Vikram Rao',
-    role: 'Head of Strength & Performance',
-    experience: '10+ yrs experience · CSCS',
-    specialty: 'Barbell Strength & Hypertrophy',
-    image: '/src/assets/images/trainer_strength_coach.jpg',
-  },
-  {
-    name: 'Ananya Nair',
-    role: 'Athletic Conditioning Director',
-    experience: '8+ yrs experience · CrossFit L2',
-    specialty: 'Metabolic Conditioning & HIIT',
-    image: '/src/assets/images/trainer_conditioning_coach.jpg',
-  },
-  {
-    name: 'Rohan Kapoor',
-    role: 'Mobility & Nutrition Lead',
-    experience: '9+ yrs experience · Precision Nutrition',
-    specialty: 'Recovery Protocols & Macro Coaching',
-    image: '/src/assets/images/trainer_mobility_coach.jpg',
-  },
-];
-
 const TESTIMONIALS = [
   {
     quote:
@@ -118,8 +94,8 @@ export function LandingPage({
   const navLinks = [
     { href: '#platform', label: 'Platform' },
     { href: '#spaces', label: 'Facilities' },
-    { href: '#trainers', label: 'Coaches' },
     { href: '#pricing', label: 'Pricing' },
+    { href: '#security', label: 'Security' },
   ];
 
   return (
@@ -518,54 +494,6 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* TRAINER PROFILES — Editorial Luxury Coaching Roster */}
-        <section id="trainers" className="max-w-7xl mx-auto px-5 sm:px-8 py-20 space-y-12">
-          <div data-gsap="reveal" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-3 max-w-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A3E635]">
-                Coaching Team
-              </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
-                Guided by certified performance specialists.
-              </h2>
-            </div>
-            <p className="text-sm text-zinc-400">Strength · Conditioning · Mobility</p>
-          </div>
-
-          <div data-gsap="stagger-group" className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {TRAINERS.map((trainer) => (
-              <motion.article
-                key={trainer.name}
-                data-gsap="stagger-item"
-                whileHover={{ y: -4 }}
-                transition={{ duration: 0.25 }}
-                className="group rounded-2xl overflow-hidden glass-card flex flex-col"
-              >
-                <div className="relative aspect-[3/4] overflow-hidden bg-[#0E1110]">
-                  <img
-                    src={trainer.image}
-                    alt={`${trainer.name} — ${trainer.role}`}
-                    className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#070908]/90 via-transparent to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4">
-                    <p className="text-[11px] font-medium text-[#A3E635]">{trainer.specialty}</p>
-                    <h3 className="font-display text-xl font-semibold text-white mt-0.5">
-                      {trainer.name}
-                    </h3>
-                  </div>
-                </div>
-                <div className="p-5 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-medium text-zinc-200">{trainer.role}</p>
-                    <p className="text-xs text-zinc-500 mt-0.5">{trainer.experience}</p>
-                  </div>
-                </div>
-              </motion.article>
-            ))}
-          </div>
-        </section>
-
         {/* PRICING — Clean Executive Plans (Preserving Existing Logic) */}
         <section id="pricing" className="max-w-7xl mx-auto px-5 sm:px-8 py-24 space-y-12">
           <div data-gsap="reveal" className="text-center max-w-2xl mx-auto space-y-3.5">
@@ -755,8 +683,8 @@ export function LandingPage({
             <div className="flex flex-wrap items-center justify-center gap-6 text-[13px] font-medium text-zinc-400">
               <a href="#platform" className="hover:text-white transition-colors">Platform</a>
               <a href="#spaces" className="hover:text-white transition-colors">Facilities</a>
-              <a href="#trainers" className="hover:text-white transition-colors">Coaches</a>
               <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
+              <a href="#security" className="hover:text-white transition-colors">Security</a>
               <button
                 type="button"
                 onClick={onOpenAdmin}

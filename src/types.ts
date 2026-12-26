@@ -75,6 +75,8 @@ export interface Gym {
   slots: TimeSlot[];
   plans: MembershipPlan[];
   trainerName: string;
+  trainerPhone?: string;
+  trainerPhotoUrl?: string;
   trainerBio: string;
   trainerExperience: string;
   checkInCode: string;
