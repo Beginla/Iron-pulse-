@@ -212,6 +212,7 @@ export interface SubscriptionPlan {
   name: string;
   priceInr: number;
   amountPaise: number;
+  trialDays: number;
   durationDays: number;
   intervalLabel: string;
   badge: string;

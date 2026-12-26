@@ -46,8 +46,9 @@ const PLANS = {
     name: 'Gym Owner Pro',
     priceInr: 199,
     amountPaise: 19900,
+    trialDays: 15,
     durationDays: 30,
-    intervalLabel: '/ month',
+    intervalLabel: '/ month after 15 days',
   },
   member_15d: {
     code: 'member_15d',
@@ -55,8 +56,9 @@ const PLANS = {
     name: 'Athlete Pass',
     priceInr: 199,
     amountPaise: 19900,
-    durationDays: 15,
-    intervalLabel: '/ 15 days',
+    trialDays: 15,
+    durationDays: 30,
+    intervalLabel: '/ month after 15 days',
   },
 };
 

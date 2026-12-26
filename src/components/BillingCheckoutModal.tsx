@@ -167,7 +167,7 @@ export function BillingCheckoutModal({
             <div>
               <p className="text-xs text-zinc-400">Verified server-side pricing</p>
               <p className="text-xs text-[#A3E635] mt-0.5 font-mono">
-                {plan.durationDays} days · Auto-expiry & renewal alerts
+                {plan.trialDays} days free, then ₹{plan.priceInr}/mo ({plan.durationDays} days)
               </p>
             </div>
             <div className="text-right">

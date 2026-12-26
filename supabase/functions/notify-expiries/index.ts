@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     if (daysLeft <= 0) {
       type = 'membership_expired';
       title = 'Your MAX FITNESS membership has expired';
-      body = `Renew your ${m.plan_code === 'owner_monthly' ? 'Gym Owner (₹199/mo)' : 'Member Pass (₹199/15d)'} to restore full access.`;
+      body = `Renew your ${m.plan_code === 'owner_monthly' ? 'Gym Owner Pro (₹199/mo)' : 'Athlete Pass (₹199/mo)'} to restore full access.`;
     } else if (daysLeft === 1) {
       type = 'expiry_reminder_1d';
       title = '1 day left on your MAX FITNESS membership';

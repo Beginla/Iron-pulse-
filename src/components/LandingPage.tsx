@@ -178,7 +178,7 @@ export function LandingPage({
               </p>
             </div>
 
-            <div data-gsap="hero" className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
+            <div data-gsap="hero" className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
               <button
                 type="button"
                 onClick={() => void signInWithGoogleAccount('owner')}
@@ -189,7 +189,7 @@ export function LandingPage({
                   <ArrowUpRight className="w-4 h-4 opacity-70 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                 </div>
                 <p className="text-sm font-semibold">Gym Owner Portal</p>
-                <p className="text-xs opacity-75 mt-0.5">₹199 / month · Google Sign-In</p>
+                <p className="text-xs opacity-75 mt-0.5">15 days free, then ₹199/mo</p>
               </button>
 
               <button
@@ -202,7 +202,7 @@ export function LandingPage({
                   <ArrowUpRight className="w-4 h-4 text-zinc-500 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                 </div>
                 <p className="text-sm font-semibold text-white">Member Portal</p>
-                <p className="text-xs text-zinc-400 mt-0.5">₹199 / 15 days · Google Sign-In</p>
+                <p className="text-xs text-zinc-400 mt-0.5">15 days free, then ₹199/mo</p>
               </button>
             </div>
 
@@ -248,8 +248,8 @@ export function LandingPage({
             className="max-w-7xl mx-auto px-5 sm:px-8 py-12 grid grid-cols-2 lg:grid-cols-4 gap-8"
           >
             {[
-              { label: 'Gym Owner subscription', val: 199, prefix: '₹', suffix: '/mo' },
-              { label: 'Flexible member pass', val: 199, prefix: '₹', suffix: '/15d' },
+              { label: 'Free trial for both roles', val: 15, prefix: '', suffix: ' Days' },
+              { label: 'Owner & Member after trial', val: 199, prefix: '₹', suffix: '/mo' },
               { label: 'Role-isolated portals', val: 3, prefix: '', suffix: '' },
               { label: 'Payment encryption standard', val: 256, prefix: '', suffix: '-bit' },
             ].map((stat) => (
@@ -368,7 +368,7 @@ export function LandingPage({
               {
                 title: 'Gym Member',
                 icon: QrCode,
-                desc: 'Discover verified gyms, unlock 15-day passes, scan QR for fast entry, and manage receipts privately.',
+                desc: 'Discover verified gyms, start with 15 days free, scan QR for fast entry, then continue at ₹199/month.',
                 bullets: ['Digital membership pass', 'Automated expiry alerts', 'One-click renewal'],
               },
             ].map((role) => {
@@ -491,8 +491,8 @@ export function LandingPage({
                       <Badge variant={isOwner ? 'neon' : 'subtle'}>
                         {isOwner ? 'Gym Owners' : 'Members'}
                       </Badge>
-                      <span className="text-xs font-mono text-zinc-400">
-                        {plan.durationDays} days
+                      <span className="text-xs font-mono text-[#A3E635]">
+                        {plan.trialDays} days free
                       </span>
                     </div>
                     <div>
@@ -501,7 +501,7 @@ export function LandingPage({
                         {plan.description}
                       </p>
                     </div>
-                    <div className="flex items-baseline gap-1.5">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                       <span className="font-display text-5xl font-semibold tracking-tight text-white tabular-nums">
                         ₹{plan.priceInr}
                       </span>
@@ -523,7 +523,7 @@ export function LandingPage({
                     onClick={() => onSelectPlan(plan)}
                   >
                     <CreditCard className="w-4 h-4" />
-                    Subscribe for ₹{plan.priceInr}
+                    Start {plan.trialDays}-day trial · ₹{plan.priceInr}/mo after
                   </Button>
                 </div>
               );

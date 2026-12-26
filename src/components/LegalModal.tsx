@@ -146,10 +146,10 @@ export function LegalModal({
               <section className="space-y-1.5">
                 <h3 className="font-display text-sm font-semibold text-white">2. Platform Plans & Billing</h3>
                 <p className="text-zinc-400">
-                  Gym Owner Pro plans are priced at ₹199 per month (30 days) and Member Athlete
-                  Passes at ₹199 per 15 days. Subscriptions activate strictly after verified
-                  Razorpay payment confirmation and automatically expire at the end of the paid
-                  billing interval unless renewed.
+                  Both Gym Owner Pro and Member Athlete Pass plans include a 15-day free period,
+                  followed by ₹199 per month (30 days). Subscriptions activate strictly after
+                  verified Razorpay payment confirmation and automatically expire at the end of the
+                  paid billing interval unless renewed.
                 </p>
               </section>
               <section className="space-y-1.5">
