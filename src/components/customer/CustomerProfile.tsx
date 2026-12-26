@@ -191,7 +191,7 @@ export function CustomerProfile({
                 type="button"
                 disabled={uploadingPhoto}
                 onClick={() => fileInputRef.current?.click()}
-                className="h-8 px-3 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                className="h-8 px-3 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
               >
                 <Camera className="w-3.5 h-3.5" />
                 {uploadingPhoto ? 'Uploading…' : photoUrl ? 'Change photo' : 'Add photo'}
@@ -409,7 +409,7 @@ export function CustomerProfile({
           <button
             type="submit"
             disabled={saving}
-            className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium inline-flex items-center gap-2 transition-colors disabled:opacity-60"
+            className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm inline-flex items-center gap-2 transition-colors disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
             {saving ? 'Saving…' : 'Save profile'}

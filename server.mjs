@@ -144,6 +144,16 @@ async function sendEmail(to, subject, html) {
   }
 }
 
+// Escape HTML special chars before interpolating into email templates
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Deduplicated notification helper
 async function createNotification({ userId, gymId = null, membershipId = null, type, title, body, dedupeKey, email = null }) {
   if (!supabaseAdmin) return false;
@@ -164,9 +174,9 @@ async function createNotification({ userId, gymId = null, membershipId = null, t
         email,
         title,
         `<div style="font-family:sans-serif;background:#050706;color:#f2f7f3;padding:24px;border-radius:12px;">
-          <h2 style="color:#39FF14;margin-top:0;">MAX FITNESS</h2>
-          <h3>${title}</h3>
-          <p>${body}</p>
+          <h2 style="color:#A3E635;margin-top:0;">MAX FITNESS</h2>
+          <h3>${escapeHtml(title)}</h3>
+          <p>${escapeHtml(body)}</p>
         </div>`,
       );
       if (sent) {
@@ -294,53 +304,63 @@ app.post(
       return res.status(200).json({ ok: true, duplicate: true });
     }
 
-    const eventType = payload.event;
-    const paymentEntity = payload?.payload?.payment?.entity;
+    try {
+      const eventType = payload.event;
+      const paymentEntity = payload?.payload?.payment?.entity;
 
-    if (eventType === 'payment.captured' && paymentEntity?.order_id) {
-      await activateMembershipFromPayment({
-        orderId: paymentEntity.order_id,
-        paymentId: paymentEntity.id,
-        source: 'webhook',
-        ip: req.ip,
-      });
-    } else if (eventType === 'payment.failed' && paymentEntity?.order_id) {
-      const { data: payRow } = await supabaseAdmin
-        .from('payments')
-        .update({
-          status: 'failed',
-          razorpay_payment_id: paymentEntity.id || null,
-          failure_reason: paymentEntity.error_description || 'Payment failed',
-        })
-        .eq('razorpay_order_id', paymentEntity.order_id)
-        .neq('status', 'verified')
-        .select('id, user_id, gym_id, membership_id, profiles(email)')
-        .maybeSingle();
-
-      if (payRow) {
-        const prof = Array.isArray(payRow.profiles) ? payRow.profiles[0] : payRow.profiles;
-        await createNotification({
-          userId: payRow.user_id,
-          gymId: payRow.gym_id,
-          membershipId: payRow.membership_id,
-          type: 'payment_failed',
-          title: 'Payment failed — action required',
-          body: paymentEntity.error_description || 'Your Razorpay transaction could not be completed. Please retry.',
-          dedupeKey: `payment_failed:${paymentEntity.order_id}:${paymentEntity.id || 'err'}`,
-          email: prof?.email || null,
-        });
-        await writeAuditLog({
-          actorId: payRow.user_id,
-          action: 'payment_failed',
-          resourceType: 'payment',
-          resourceId: payRow.id,
+      if (eventType === 'payment.captured' && paymentEntity?.order_id) {
+        await activateMembershipFromPayment({
+          orderId: paymentEntity.order_id,
+          paymentId: paymentEntity.id,
+          source: 'webhook',
           ip: req.ip,
-          details: { orderId: paymentEntity.order_id, reason: paymentEntity.error_description },
         });
-      }
-    }
+      } else if (eventType === 'payment.failed' && paymentEntity?.order_id) {
+        const { data: payRow } = await supabaseAdmin
+          .from('payments')
+          .update({
+            status: 'failed',
+            razorpay_payment_id: paymentEntity.id || null,
+            failure_reason: paymentEntity.error_description || 'Payment failed',
+          })
+          .eq('razorpay_order_id', paymentEntity.order_id)
+          .neq('status', 'verified')
+          .select('id, user_id, gym_id, membership_id, profiles(email)')
+          .maybeSingle();
 
-    return res.status(200).json({ ok: true });
+        if (payRow) {
+          const prof = Array.isArray(payRow.profiles) ? payRow.profiles[0] : payRow.profiles;
+          await createNotification({
+            userId: payRow.user_id,
+            gymId: payRow.gym_id,
+            membershipId: payRow.membership_id,
+            type: 'payment_failed',
+            title: 'Payment failed — action required',
+            body: paymentEntity.error_description || 'Your Razorpay transaction could not be completed. Please retry.',
+            dedupeKey: `payment_failed:${paymentEntity.order_id}:${paymentEntity.id || 'err'}`,
+            email: prof?.email || null,
+          });
+          await writeAuditLog({
+            actorId: payRow.user_id,
+            action: 'payment_failed',
+            resourceType: 'payment',
+            resourceId: payRow.id,
+            ip: req.ip,
+            details: { orderId: paymentEntity.order_id, reason: paymentEntity.error_description },
+          });
+        }
+      }
+
+      return res.status(200).json({ ok: true });
+    } catch (err) {
+      await supabaseAdmin
+        .from('webhook_events')
+        .delete()
+        .eq('provider', 'razorpay')
+        .eq('event_id', eventId);
+      console.error('[webhook_processing_error]', err instanceof Error ? err.message : String(err));
+      return res.status(500).json({ error: 'Webhook processing failed; please retry.' });
+    }
   },
 );
 
@@ -366,8 +386,9 @@ async function activateMembershipFromPayment({ orderId, paymentId, source, ip })
   const alreadyVerified = payRow.status === 'verified';
   const now = new Date();
 
+  let flippedToVerified = false;
   if (!alreadyVerified) {
-    await supabaseAdmin
+    const { data: flipped } = await supabaseAdmin
       .from('payments')
       .update({
         razorpay_payment_id: paymentId,
@@ -375,7 +396,11 @@ async function activateMembershipFromPayment({ orderId, paymentId, source, ip })
         status: 'verified',
         verified_at: now.toISOString(),
       })
-      .eq('id', payRow.id);
+      .eq('id', payRow.id)
+      .neq('status', 'verified')
+      .select('id')
+      .maybeSingle();
+    flippedToVerified = Boolean(flipped);
   }
 
   // Compute start & expiry (stacking renewal if currently active)
@@ -385,6 +410,10 @@ async function activateMembershipFromPayment({ orderId, paymentId, source, ip })
     .eq('id', payRow.membership_id)
     .maybeSingle();
 
+  if (!flippedToVerified) {
+    return existingMem;
+  }
+
   const isRenewal = Boolean(existingMem && (existingMem.status === 'active' || existingMem.status === 'expiring' || existingMem.status === 'expired'));
   let baseDate = now;
   if (existingMem?.expires_at && new Date(existingMem.expires_at).getTime() > now.getTime()) {
@@ -393,12 +422,12 @@ async function activateMembershipFromPayment({ orderId, paymentId, source, ip })
   const expiresAt = new Date(baseDate.getTime() + plan.durationDays * 24 * 60 * 60 * 1000);
 
   let updatedMembership = existingMem;
-  if (!alreadyVerified && existingMem) {
+  if (existingMem) {
     const { data: updated } = await supabaseAdmin
       .from('memberships')
       .update({
         status: 'active',
-        started_at: existingMem.status === 'pending_payment' ? now.toISOString() : undefined,
+        ...(existingMem.status === 'pending_payment' ? { started_at: now.toISOString() } : {}),
         expires_at: expiresAt.toISOString(),
         last_payment_id: payRow.id,
       })
@@ -408,37 +437,35 @@ async function activateMembershipFromPayment({ orderId, paymentId, source, ip })
     updatedMembership = updated;
   }
 
-  if (!alreadyVerified) {
-    const prof = Array.isArray(payRow.profiles) ? payRow.profiles[0] : payRow.profiles;
-    await createNotification({
-      userId: payRow.user_id,
-      gymId: payRow.gym_id,
-      membershipId: payRow.membership_id,
-      type: isRenewal ? 'membership_renewed' : 'membership_purchased',
-      title: isRenewal ? 'Membership renewed successfully' : 'Membership purchase verified',
-      body: `Your ${plan.name} (₹${plan.priceInr}) payment is verified and active until ${expiresAt.toISOString().slice(0, 10)}.`,
-      dedupeKey: `${payRow.id}:${isRenewal ? 'renewed' : 'purchased'}`,
-      email: prof?.email || null,
-    });
-    await createNotification({
-      userId: payRow.user_id,
-      gymId: payRow.gym_id,
-      membershipId: payRow.membership_id,
-      type: 'membership_activated',
-      title: 'Access activated — welcome to MAX FITNESS',
-      body: `${plan.name} is now live for ${plan.durationDays} days.`,
-      dedupeKey: `${payRow.id}:activated`,
-      email: null,
-    });
-    await writeAuditLog({
-      actorId: payRow.user_id,
-      action: isRenewal ? 'membership_renewed' : 'membership_activated',
-      resourceType: 'membership',
-      resourceId: payRow.membership_id,
-      ip,
-      details: { orderId, paymentId, source, amountPaise: payRow.amount_paise },
-    });
-  }
+  const prof = Array.isArray(payRow.profiles) ? payRow.profiles[0] : payRow.profiles;
+  await createNotification({
+    userId: payRow.user_id,
+    gymId: payRow.gym_id,
+    membershipId: payRow.membership_id,
+    type: isRenewal ? 'membership_renewed' : 'membership_purchased',
+    title: isRenewal ? 'Membership renewed successfully' : 'Membership purchase verified',
+    body: `Your ${plan.name} (₹${plan.priceInr}) payment is verified and active until ${expiresAt.toISOString().slice(0, 10)}.`,
+    dedupeKey: `${payRow.id}:${isRenewal ? 'renewed' : 'purchased'}`,
+    email: prof?.email || null,
+  });
+  await createNotification({
+    userId: payRow.user_id,
+    gymId: payRow.gym_id,
+    membershipId: payRow.membership_id,
+    type: 'membership_activated',
+    title: 'Access activated — welcome to MAX FITNESS',
+    body: `${plan.name} is now live for ${plan.durationDays} days.`,
+    dedupeKey: `${payRow.id}:activated`,
+    email: null,
+  });
+  await writeAuditLog({
+    actorId: payRow.user_id,
+    action: isRenewal ? 'membership_renewed' : 'membership_activated',
+    resourceType: 'membership',
+    resourceId: payRow.membership_id,
+    ip,
+    details: { orderId, paymentId, source, amountPaise: payRow.amount_paise },
+  });
 
   return updatedMembership;
 }
@@ -480,7 +507,7 @@ app.get('/api/plans', (req, res) => {
 // ------------------------------------------------------------------
 const createOrderSchema = z.object({
   planCode: z.enum(['owner_monthly', 'member_15d']),
-  gymId: z.string().uuid().optional(),
+  gymId: z.string().uuid().nullish(),
 });
 
 app.post('/api/payments/create-order', paymentLimiter, requireAuth, async (req, res) => {
@@ -563,6 +590,7 @@ app.post('/api/payments/create-order', paymentLimiter, requireAuth, async (req, 
     });
 
     if (payErr) {
+      await supabaseAdmin.from('memberships').delete().eq('id', membership.id);
       return res.status(500).json({ error: 'Could not record payment order.' });
     }
 
@@ -774,6 +802,8 @@ app.get('/api/admin/overview', requireAuth, requireRole('super_admin'), async (r
       { count: totalGyms },
       { count: activeMemberships },
       { count: expiredMemberships },
+      { count: totalPayments },
+      { data: verifiedAmounts },
       { data: paymentsData },
       { data: auditLogs },
     ] = await Promise.all([
@@ -781,13 +811,16 @@ app.get('/api/admin/overview', requireAuth, requireRole('super_admin'), async (r
       supabaseAdmin.from('gyms').select('*', { count: 'exact', head: true }),
       supabaseAdmin.from('memberships').select('*', { count: 'exact', head: true }).eq('status', 'active'),
       supabaseAdmin.from('memberships').select('*', { count: 'exact', head: true }).eq('status', 'expired'),
+      supabaseAdmin.from('payments').select('*', { count: 'exact', head: true }),
+      supabaseAdmin.from('payments').select('amount_paise').eq('status', 'verified'),
       supabaseAdmin.from('payments').select('id, plan_code, amount_paise, status, razorpay_order_id, created_at').order('created_at', { ascending: false }).limit(50),
       supabaseAdmin.from('audit_logs').select('id, action, resource_type, actor_role, details, created_at').order('created_at', { ascending: false }).limit(50),
     ]);
 
-    const verifiedRevenueInr = (paymentsData || [])
-      .filter((p) => p.status === 'verified')
-      .reduce((sum, p) => sum + Number(p.amount_paise || 0) / 100, 0);
+    const verifiedRevenueInr = (verifiedAmounts || []).reduce(
+      (sum, p) => sum + Number(p.amount_paise || 0) / 100,
+      0,
+    );
 
     return res.json({
       stats: {
@@ -796,7 +829,7 @@ app.get('/api/admin/overview', requireAuth, requireRole('super_admin'), async (r
         activeMemberships: activeMemberships || 0,
         expiredMemberships: expiredMemberships || 0,
         verifiedRevenueInr,
-        totalPayments: (paymentsData || []).length,
+        totalPayments: totalPayments || 0,
       },
       recentPayments: paymentsData || [],
       auditLogs: auditLogs || [],
@@ -860,6 +893,15 @@ app.use((req, res) => {
       candidate,
       isHashed ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
     );
+  }
+
+  const ext = path.extname(pathname).toLowerCase();
+  const isAssetPath =
+    pathname.startsWith('/assets/') ||
+    pathname.startsWith('/src/assets/') ||
+    (ext && ext !== '.html' && Object.prototype.hasOwnProperty.call(MIME_TYPES, ext));
+  if (isAssetPath) {
+    return res.status(404).type('text/plain').send('Asset not found.');
   }
 
   if (fs.existsSync(INDEX_FILE)) {

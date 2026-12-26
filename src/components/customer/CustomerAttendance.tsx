@@ -18,6 +18,8 @@ export function CustomerAttendance() {
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
   const handlingRef = useRef(false);
+  const scannerOpenRef = useRef(false);
+  scannerOpenRef.current = scannerOpen;
 
   const stopCamera = useCallback(() => {
     if (rafRef.current !== null) {
@@ -68,6 +70,10 @@ export function CustomerAttendance() {
         video: { facingMode: 'environment' },
         audio: false,
       });
+      if (!scannerOpenRef.current) {
+        for (const track of stream.getTracks()) track.stop();
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -166,7 +172,7 @@ export function CustomerAttendance() {
             setCameraError('');
             setScannerOpen(true);
           }}
-          className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
         >
           <QrCode className="w-4 h-4" />
           Scan Gym QR
@@ -260,7 +266,7 @@ export function CustomerAttendance() {
                   key={day}
                   className={`aspect-square rounded-lg flex items-center justify-center font-mono text-xs tabular-nums transition-colors ${
                     attended
-                      ? 'bg-[#A3E635] text-[#070908] font-semibold font-semibold'
+                      ? 'bg-[#A3E635] text-[#070908] font-semibold'
                       : isToday
                         ? 'border border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-100 font-semibold'
                         : 'bg-zinc-50 dark:bg-zinc-900/70 text-zinc-600 dark:text-zinc-400'
@@ -398,7 +404,7 @@ export function CustomerAttendance() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs font-medium disabled:opacity-60 whitespace-nowrap"
+                className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs disabled:opacity-60 whitespace-nowrap"
               >
                 {submitting ? 'Checking…' : 'Mark'}
               </button>

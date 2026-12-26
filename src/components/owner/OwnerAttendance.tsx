@@ -18,7 +18,14 @@ import {
 import { useApp } from '../../context/AppContext';
 import { TODAY_STR } from '../../data/seedData';
 import type { Member } from '../../types';
-import { addDaysFromDate, buildGymQrPayload, compressImageFile, formatShortDate } from '../../utils/format';
+import {
+  addDaysFromDate,
+  buildGymQrPayload,
+  compressImageFile,
+  csvEscape,
+  formatShortDate,
+  getDaysRemaining,
+} from '../../utils/format';
 
 export function OwnerAttendance() {
   const {
@@ -91,18 +98,17 @@ export function OwnerAttendance() {
       notify('No attendance records to export.', 'info');
       return;
     }
-    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const rows = [
       ['Date', 'Member', 'Time Slot', 'Check-in', 'Check-out', 'Method', 'Status'].join(','),
       ...filteredRecords.map((log) =>
         [
-          esc(log.dateStr),
-          esc(log.memberName),
-          esc(log.slotLabel),
-          esc(log.checkInTime),
-          esc(log.checkOutTime || ''),
-          esc(log.method.toUpperCase()),
-          esc(log.status === 'in' ? 'Inside' : 'Checked out'),
+          csvEscape(log.dateStr),
+          csvEscape(log.memberName),
+          csvEscape(log.slotLabel),
+          csvEscape(log.checkInTime),
+          csvEscape(log.checkOutTime || ''),
+          csvEscape(log.method.toUpperCase()),
+          csvEscape(log.status === 'in' ? 'Inside' : 'Checked out'),
         ].join(','),
       ),
     ];
@@ -174,31 +180,50 @@ export function OwnerAttendance() {
 
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newName.trim()) return;
+    const trimmedName = newName.trim();
+    if (!trimmedName) {
+      notify('Enter the member full name.', 'error');
+      return;
+    }
     const plan = activeOwnerGym.plans.find((p) => p.id === newPlanId) || activeOwnerGym.plans[0];
     const slot = activeOwnerGym.slots.find((s) => s.id === newSlotId) || activeOwnerGym.slots[0];
-    const parsedAge = newAge.trim() ? Number(newAge.trim()) : undefined;
-    const validAge =
-      typeof parsedAge === 'number' && Number.isFinite(parsedAge) && parsedAge >= 10 && parsedAge <= 110
-        ? Math.round(parsedAge)
-        : undefined;
+    if (!plan || !slot) {
+      notify('Add at least one plan and time slot in Gym Profile first.', 'error');
+      return;
+    }
+    let validAge: number | undefined;
+    if (newAge.trim()) {
+      const parsedAge = Number(newAge.trim());
+      if (!Number.isFinite(parsedAge) || parsedAge < 10 || parsedAge > 110) {
+        notify('Member age must be between 10 and 110.', 'error');
+        return;
+      }
+      validAge = Math.round(parsedAge);
+    }
     const start = newStartDate || TODAY_STR;
     const due = newEndDate || addDaysFromDate(start, plan.durationDays);
+    if (due < start) {
+      notify('Due date cannot be earlier than start date.', 'error');
+      return;
+    }
+    const daysLeft = getDaysRemaining(due);
+    const computedStatus = daysLeft < 0 ? 'expired' : daysLeft <= 5 ? 'expiring' : 'active';
     const trimmedPhoto = newPhotoUrl.trim();
+    const emailLocalPart = trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || 'member';
     await addManualMember({
       gymId: activeOwnerGym.id,
       userId: `cust-${Date.now().toString(36)}`,
-      name: newName.trim(),
+      name: trimmedName,
       ...(validAge !== undefined ? { age: validAge } : {}),
       ...(trimmedPhoto ? { photoUrl: trimmedPhoto } : {}),
-      email: newEmail.trim() || `${newName.trim().toLowerCase().replace(/\s+/g, '.')}@member.local`,
+      email: newEmail.trim() || `${emailLocalPart}@member.local`,
       phone: newPhone.trim(),
       planId: plan.id,
       planName: plan.name,
       planPrice: plan.price,
       slotId: slot.id,
       slotLabel: `${slot.label} (${slot.startTime}–${slot.endTime})`,
-      status: 'active',
+      status: computedStatus,
       paymentStatus: 'paid',
       startDate: start,
       endDate: due,
@@ -229,7 +254,7 @@ export function OwnerAttendance() {
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium inline-flex items-center gap-1.5 self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Add member
@@ -912,7 +937,7 @@ export function OwnerAttendance() {
               </div>
               <button
                 type="submit"
-                className="w-full h-10 mt-2 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium transition-colors"
+                className="w-full h-10 mt-2 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors"
               >
                 Enroll member
               </button>

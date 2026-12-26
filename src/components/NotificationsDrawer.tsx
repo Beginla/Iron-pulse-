@@ -174,7 +174,7 @@ export function NotificationsDrawer({
                             {upiUri && (
                               <a
                                 href={upiUri}
-                                className="w-full h-8 px-3 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                                className="w-full h-8 px-3 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
                               >
                                 <Smartphone className="w-3.5 h-3.5" />
                                 Pay via UPI app

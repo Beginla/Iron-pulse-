@@ -164,7 +164,7 @@ function PortalShell() {
                     onClick={() => setOwnerSection(item.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] dark:text-[#A3E635]'
+                        ? 'bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635]'
                         : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-zinc-100'
                     }`}
                   >
@@ -183,7 +183,7 @@ function PortalShell() {
                     onClick={() => setCustomerSection(item.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] dark:text-[#A3E635]'
+                        ? 'bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635]'
                         : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-zinc-100'
                     }`}
                   >
@@ -316,7 +316,7 @@ function PortalShell() {
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#A3E635] text-[#070908] font-semibold text-[10px] font-mono font-semibold flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#A3E635] text-[#070908] text-[10px] font-mono font-semibold flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}

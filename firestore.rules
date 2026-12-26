@@ -46,6 +46,10 @@ service cloud.firestore {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
     }
 
+    function isValidOptionalUrl(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen && (data[key] == '' || data[key].matches('^https?://.+')));
+    }
+
     function isValidUserProfile(data) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'role', 'activeGymId', 'photoUrl', 'age', 'heightCm', 'weightKg', 'fitnessGoal', 'preferredSlot', 'emergencyContact', 'createdAt', 'updatedAt'])
@@ -57,7 +61,7 @@ service cloud.firestore {
         && data.role in ['owner', 'customer']
         && isValidOptionalString(data, 'activeGymId', 128)
         && isValidOptionalString(data, 'photoUrl', 200000)
-        && (!('age' in data) || (data.age is number && data.age >= 10 && data.age <= 110))
+        && (!('age' in data) || (data.age is int && data.age >= 10 && data.age <= 110))
         && (!('heightCm' in data) || (data.heightCm is number && data.heightCm >= 80 && data.heightCm <= 260))
         && (!('weightKg' in data) || (data.weightKg is number && data.weightKg >= 20 && data.weightKg <= 300))
         && isValidOptionalString(data, 'fitnessGoal', 80)
@@ -83,10 +87,10 @@ service cloud.firestore {
         && isValidOptionalString(data, 'imageUrl', 200000)
         && (!('galleryImages' in data) || (data.galleryImages is list && data.galleryImages.size() <= 5 && (data.galleryImages.size() == 0 || (data.galleryImages[0] is string && data.galleryImages[0].size() <= 160000))))
         && (!('rating' in data) || (data.rating is number && data.rating >= 0 && data.rating <= 5))
-        && (!('reviewCount' in data) || (data.reviewCount is number && data.reviewCount >= 0))
+        && (!('reviewCount' in data) || (data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 1000000))
         && data.minMonthlyPrice is number && data.minMonthlyPrice >= 0 && data.minMonthlyPrice <= 100000
         && data.amenities is list && data.amenities.size() <= 20
-        && (data.amenities.size() == 0 || data.amenities[0] is string)
+        && (data.amenities.size() == 0 || (data.amenities[0] is string && data.amenities[0].size() <= 60))
         && data.slots is list && data.slots.size() >= 1 && data.slots.size() <= 12
         && data.slots[0] is map
         && data.plans is list && data.plans.size() >= 1 && data.plans.size() <= 6
@@ -98,7 +102,7 @@ service cloud.firestore {
         && isValidOptionalString(data, 'trainerExperience', 60)
         && isValidOptionalString(data, 'checkInCode', 40)
         && isValidOptionalString(data, 'upiId', 100)
-        && isValidOptionalString(data, 'paymentLink', 500)
+        && isValidOptionalUrl(data, 'paymentLink', 500)
         && data.published is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -112,7 +116,7 @@ service cloud.firestore {
         && isValidId(data.ownerId)
         && isValidId(data.userId)
         && isValidString(data.name, 1, 100)
-        && (!('age' in data) || (data.age is number && data.age >= 10 && data.age <= 110))
+        && (!('age' in data) || (data.age is int && data.age >= 10 && data.age <= 110))
         && isValidOptionalString(data, 'photoUrl', 160000)
         && isValidOptionalString(data, 'email', 160)
         && isValidOptionalString(data, 'phone', 32)
@@ -126,8 +130,8 @@ service cloud.firestore {
         && data.paymentStatus in ['paid', 'pending', 'overdue']
         && isValidString(data.startDate, 4, 20)
         && isValidString(data.endDate, 4, 20)
-        && (!('attendanceCount' in data) || (data.attendanceCount is number && data.attendanceCount >= 0))
-        && (!('streakDays' in data) || (data.streakDays is number && data.streakDays >= 0))
+        && (!('attendanceCount' in data) || (data.attendanceCount is int && data.attendanceCount >= 0 && data.attendanceCount <= 10000))
+        && (!('streakDays' in data) || (data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 5000))
         && data.isCheckedIn is bool
         && isValidOptionalString(data, 'lastCheckInAt', 40)
         && data.createdAt is timestamp
@@ -211,8 +215,8 @@ service cloud.firestore {
         && isValidString(data.description, 2, 600)
         && isValidString(data.usageGuide, 2, 400)
         && data.stockStatus in ['in_stock', 'low_stock', 'out_of_stock']
-        && isValidOptionalString(data, 'imageUrl', 500)
-        && isValidOptionalString(data, 'buyLink', 500)
+        && isValidOptionalString(data, 'imageUrl', 200000)
+        && isValidOptionalUrl(data, 'buyLink', 500)
         && (!('featured' in data) || data.featured is bool)
         && data.active is bool
         && data.createdAt is timestamp
@@ -221,13 +225,14 @@ service cloud.firestore {
 
     function isValidReview(data, gymId, reviewId) {
       return data.keys().hasAll(['id', 'gymId', 'userId', 'authorName', 'rating', 'comment', 'createdAt'])
-        && data.keys().hasOnly(['id', 'gymId', 'userId', 'authorName', 'rating', 'comment', 'createdAt'])
+        && data.keys().hasOnly(['id', 'gymId', 'userId', 'authorName', 'rating', 'comment', 'dateStr', 'createdAt'])
         && data.id == reviewId
         && data.gymId == gymId
         && data.userId == request.auth.uid
         && isValidString(data.authorName, 1, 100)
-        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
         && isValidString(data.comment, 2, 800)
+        && isValidOptionalString(data, 'dateStr', 40)
         && data.createdAt is timestamp;
     }
 
@@ -243,7 +248,7 @@ service cloud.firestore {
         && data.read is bool
         && (!('amountDue' in data) || (data.amountDue is number && data.amountDue >= 0 && data.amountDue <= 500000))
         && isValidOptionalString(data, 'upiId', 100)
-        && isValidOptionalString(data, 'paymentLink', 500)
+        && isValidOptionalUrl(data, 'paymentLink', 500)
         && data.createdAt is timestamp;
     }
 
@@ -276,6 +281,8 @@ service cloud.firestore {
         && isValidId(gymId)
         && isValidGym(incoming(), gymId)
         && incoming().ownerId == request.auth.uid
+        && (!('rating' in incoming()) || incoming().rating == 0)
+        && (!('reviewCount' in incoming()) || incoming().reviewCount == 0)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerified()
@@ -285,7 +292,7 @@ service cloud.firestore {
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tagline', 'description', 'address', 'city', 'area', 'phone', 'imageUrl', 'galleryImages', 'minMonthlyPrice', 'amenities', 'slots', 'plans', 'trainerName', 'trainerPhone', 'trainerPhotoUrl', 'trainerBio', 'trainerExperience', 'checkInCode', 'upiId', 'paymentLink', 'published', 'rating', 'reviewCount', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tagline', 'description', 'address', 'city', 'area', 'phone', 'imageUrl', 'galleryImages', 'minMonthlyPrice', 'amenities', 'slots', 'plans', 'trainerName', 'trainerPhone', 'trainerPhotoUrl', 'trainerBio', 'trainerExperience', 'checkInCode', 'upiId', 'paymentLink', 'published', 'updatedAt']);
       allow delete: if isVerified() && isValidId(gymId) && existing().ownerId == request.auth.uid;
 
       // Members subcollection
@@ -381,9 +388,13 @@ service cloud.firestore {
       // Diet Plans subcollection
       match /dietPlans/{planId} {
         allow get: if isSignedIn() && isValidId(gymId) && isValidId(planId)
-          && (existing().ownerId == request.auth.uid || existing().memberUserId == request.auth.uid || existing().targetScope == 'tier');
+          && (existing().ownerId == request.auth.uid
+            || existing().get('memberUserId', '') == request.auth.uid
+            || (existing().targetScope == 'tier' && gymExists(gymId) && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true));
         allow list: if isSignedIn()
-          && (existing().ownerId == request.auth.uid || existing().memberUserId == request.auth.uid || existing().targetScope == 'tier');
+          && (existing().ownerId == request.auth.uid
+            || existing().get('memberUserId', '') == request.auth.uid
+            || (existing().targetScope == 'tier' && gymExists(gymId) && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true));
         allow create: if isVerified()
           && isValidId(gymId) && isValidId(planId)
           && isGymOwner(gymId)
@@ -427,11 +438,15 @@ service cloud.firestore {
 
       // Reviews subcollection
       match /reviews/{reviewId} {
-        allow get: if isValidId(gymId) && isValidId(reviewId) && existing().gymId == gymId;
-        allow list: if existing().gymId == gymId;
+        allow get: if isValidId(gymId) && isValidId(reviewId) && existing().gymId == gymId
+          && (isGymOwner(gymId) || (gymExists(gymId) && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true));
+        allow list: if existing().gymId == gymId
+          && (isGymOwner(gymId) || (gymExists(gymId) && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true));
         allow create: if isVerified()
           && isValidId(gymId) && isValidId(reviewId)
           && gymExists(gymId)
+          && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true
+          && get(/databases/$(database)/documents/gyms/$(gymId)).data.ownerId != request.auth.uid
           && isValidReview(incoming(), gymId, reviewId)
           && incoming().createdAt == request.time;
         allow update: if false;
@@ -446,6 +461,7 @@ service cloud.firestore {
       allow create: if isVerified()
         && isValidId(notifId)
         && isValidNotification(incoming(), notifId)
+        && gymExists(incoming().gymId)
         && (incoming().userId == request.auth.uid || isGymOwner(incoming().gymId))
         && incoming().createdAt == request.time;
       allow update: if isVerified()

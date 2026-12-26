@@ -8,6 +8,9 @@ export function LoadingScreen({ onComplete }: { onComplete?: () => void }) {
   const barRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLDivElement>(null);
 
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -15,7 +18,7 @@ export function LoadingScreen({ onComplete }: { onComplete?: () => void }) {
 
     if (prefersReduced) {
       setHidden(true);
-      onComplete?.();
+      onCompleteRef.current?.();
       return;
     }
 
@@ -23,7 +26,7 @@ export function LoadingScreen({ onComplete }: { onComplete?: () => void }) {
       const tl = gsap.timeline({
         onComplete: () => {
           setHidden(true);
-          onComplete?.();
+          onCompleteRef.current?.();
         },
       });
 
@@ -46,7 +49,7 @@ export function LoadingScreen({ onComplete }: { onComplete?: () => void }) {
     }, overlayRef);
 
     return () => ctx.revert();
-  }, [onComplete]);
+  }, []);
 
   if (hidden) return null;
 

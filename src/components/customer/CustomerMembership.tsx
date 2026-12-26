@@ -52,7 +52,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
         <button
           type="button"
           onClick={onBrowseGyms}
-          className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium"
+          className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm"
         >
           Discover gyms
         </button>
@@ -350,7 +350,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
                   {upiUri && (
                     <a
                       href={upiUri}
-                      className="h-9 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="h-9 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Smartphone className="w-3.5 h-3.5" />
                       Pay via UPI app
@@ -429,7 +429,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
               type="button"
               disabled={paying}
               onClick={() => void handleConfirmRenewal()}
-              className="w-full h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs font-semibold transition-colors disabled:opacity-60"
+              className="w-full h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs transition-colors disabled:opacity-60"
             >
               {paying ? 'Recording payment…' : `I’ve paid ${formatCurrency(amountDue)} · Get receipt`}
             </button>

@@ -19,6 +19,7 @@ import type { Member, MemberPaymentStatus, MemberStatus, OwnerSection } from '..
 import {
   addDaysFromDate,
   compressImageFile,
+  csvEscape,
   formatCurrency,
   formatShortDate,
   getDaysRemaining,
@@ -355,24 +356,23 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
       notify('No member records to export.', 'info');
       return;
     }
-    const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
     const rows = [
       ['Code', 'Name', 'Age', 'Mobile Number', 'Email', 'Plan', 'Fee (INR)', 'Slot', 'Start Date', 'Due Date', 'Days Left', 'Payment', 'Status'].join(','),
       ...filtered.map(({ member, daysLeft, effectiveStatus }) =>
         [
-          esc(member.membershipCode),
-          esc(member.name),
-          esc(typeof member.age === 'number' ? member.age : ''),
-          esc(member.phone || ''),
-          esc(member.email || ''),
-          esc(member.planName),
-          esc(member.planPrice),
-          esc(member.slotLabel),
-          esc(member.startDate),
-          esc(member.endDate),
-          esc(daysLeft),
-          esc(member.paymentStatus.toUpperCase()),
-          esc(effectiveStatus.toUpperCase()),
+          csvEscape(member.membershipCode),
+          csvEscape(member.name),
+          csvEscape(typeof member.age === 'number' ? member.age : ''),
+          csvEscape(member.phone || ''),
+          csvEscape(member.email || ''),
+          csvEscape(member.planName),
+          csvEscape(member.planPrice),
+          csvEscape(member.slotLabel),
+          csvEscape(member.startDate),
+          csvEscape(member.endDate),
+          csvEscape(daysLeft),
+          csvEscape(member.paymentStatus.toUpperCase()),
+          csvEscape(effectiveStatus.toUpperCase()),
         ].join(','),
       ),
     ];

@@ -323,16 +323,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const gymsQ = query(collection(db, 'gyms'), where('published', '==', true), limit(30));
       const gymSnaps = await getDocs(gymsQ);
-      const cloudGyms: Gym[] = gymSnaps.docs.map((d) => {
+      const gymMap = new Map<string, Gym>();
+      for (const d of gymSnaps.docs) {
         const g = d.data() as Gym;
-        return {
+        gymMap.set(g.id, {
           ...g,
           checkInCode: g.checkInCode || generateCheckInCode(),
           slots: Array.isArray(g.slots)
             ? g.slots.filter((s) => s.period === 'Morning' || s.period === 'Evening')
             : [],
-        };
-      });
+        });
+      }
+
+      if (user) {
+        try {
+          const ownGymsQ = query(collection(db, 'gyms'), where('ownerId', '==', user.uid), limit(20));
+          const ownGymSnaps = await getDocs(ownGymsQ);
+          for (const d of ownGymSnaps.docs) {
+            const g = d.data() as Gym;
+            gymMap.set(g.id, {
+              ...g,
+              checkInCode: g.checkInCode || generateCheckInCode(),
+              slots: Array.isArray(g.slots)
+                ? g.slots.filter((s) => s.period === 'Morning' || s.period === 'Evening')
+                : [],
+            });
+          }
+        } catch {
+          // Ignore if no owned gyms or permissions unavailable
+        }
+      }
+
+      const cloudGyms = Array.from(gymMap.values());
 
       if (cloudGyms.length > 0) {
         setGyms((prev) => {
@@ -393,7 +415,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             });
           }
 
-          const prodQ = query(collection(db, 'gyms', gym.id, 'products'), where('active', '==', true), limit(50));
+          const prodQ = isOwner
+            ? query(collection(db, 'gyms', gym.id, 'products'), where('ownerId', '==', user.uid), limit(50))
+            : query(collection(db, 'gyms', gym.id, 'products'), where('active', '==', true), limit(50));
           const prodSnap = await getDocs(prodQ);
           if (!prodSnap.empty) {
             const loaded = prodSnap.docs.map((d) => d.data() as Product);
@@ -415,17 +439,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             });
           }
 
-          const dietQ = isOwner
-            ? query(collection(db, 'gyms', gym.id, 'dietPlans'), where('ownerId', '==', user.uid), limit(50))
-            : query(collection(db, 'gyms', gym.id, 'dietPlans'), where('targetScope', '==', 'tier'), limit(20));
-          const dietSnap = await getDocs(dietQ);
-          if (!dietSnap.empty) {
-            const loaded = dietSnap.docs.map((d) => d.data() as DietPlan);
-            setDietPlans((prev) => {
-              const map = new Map(prev.map((d) => [d.id, d]));
-              for (const d of loaded) map.set(d.id, d);
-              return Array.from(map.values());
-            });
+          if (isOwner) {
+            const dietQ = query(collection(db, 'gyms', gym.id, 'dietPlans'), where('ownerId', '==', user.uid), limit(50));
+            const dietSnap = await getDocs(dietQ);
+            if (!dietSnap.empty) {
+              const loaded = dietSnap.docs.map((d) => d.data() as DietPlan);
+              setDietPlans((prev) => {
+                const map = new Map(prev.map((d) => [d.id, d]));
+                for (const d of loaded) map.set(d.id, d);
+                return Array.from(map.values());
+              });
+            }
+          } else {
+            const [tierSnap, myDietSnap] = await Promise.all([
+              getDocs(query(collection(db, 'gyms', gym.id, 'dietPlans'), where('targetScope', '==', 'tier'), limit(20))),
+              getDocs(query(collection(db, 'gyms', gym.id, 'dietPlans'), where('memberUserId', '==', user.uid), limit(20))),
+            ]);
+            const loaded = [
+              ...tierSnap.docs.map((d) => d.data() as DietPlan),
+              ...myDietSnap.docs.map((d) => d.data() as DietPlan),
+            ];
+            if (loaded.length > 0) {
+              setDietPlans((prev) => {
+                const map = new Map(prev.map((d) => [d.id, d]));
+                for (const d of loaded) map.set(d.id, d);
+                return Array.from(map.values());
+              });
+            }
           }
         } catch {
           // Ignore subcollection permission warnings if not enrolled/owner
@@ -1343,13 +1383,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       if (firebaseUser?.emailVerified) {
         try {
-          await setDoc(doc(db, 'gyms', plan.gymId, 'dietPlans', plan.id), {
-            ...plan,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
+          if (input.id) {
+            await updateDoc(doc(db, 'gyms', plan.gymId, 'dietPlans', plan.id), {
+              title: plan.title,
+              goal: plan.goal,
+              targetScope: plan.targetScope,
+              memberId: plan.memberId || '',
+              memberUserId: plan.memberUserId || '',
+              memberName: plan.memberName || '',
+              tierName: plan.tierName || '',
+              dailyCalories: plan.dailyCalories,
+              proteinG: plan.proteinG,
+              carbsG: plan.carbsG,
+              fatsG: plan.fatsG,
+              hydrationLiters: plan.hydrationLiters ?? 0,
+              notes: plan.notes || '',
+              meals: plan.meals,
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            await setDoc(doc(db, 'gyms', plan.gymId, 'dietPlans', plan.id), {
+              ...plan,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
         } catch {
-          // ignore
+          // ignore if offline
         }
       }
 
@@ -1365,6 +1425,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           timeLabel: 'Just now',
         };
         setNotifications((prev) => [notif, ...prev]);
+        if (firebaseUser?.emailVerified) {
+          try {
+            await setDoc(doc(db, 'notifications', notif.id), {
+              id: notif.id,
+              userId: notif.userId,
+              gymId: notif.gymId,
+              title: notif.title,
+              body: notif.body,
+              category: notif.category,
+              read: false,
+              createdAt: serverTimestamp(),
+            });
+          } catch {
+            // ignore if offline
+          }
+        }
       }
       notify(input.id ? `Updated "${plan.title}".` : `Assigned "${plan.title}".`);
     },
@@ -1373,10 +1449,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteDietPlan = useCallback(
     async (planId: string) => {
+      const target = dietPlans.find((d) => d.id === planId);
       setDietPlans((prev) => prev.filter((d) => d.id !== planId));
+      if (target && firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'gyms', target.gymId, 'dietPlans', planId));
+        } catch {
+          // ignore if offline
+        }
+      }
       notify('Removed nutrition plan.', 'info');
     },
-    [notify],
+    [dietPlans, firebaseUser, notify],
   );
 
   const saveProduct = useCallback(
@@ -1391,13 +1475,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       if (firebaseUser?.emailVerified) {
         try {
-          await setDoc(doc(db, 'gyms', product.gymId, 'products', product.id), {
-            ...product,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
+          if (input.id) {
+            await updateDoc(doc(db, 'gyms', product.gymId, 'products', product.id), {
+              name: product.name,
+              category: product.category,
+              price: product.price,
+              description: product.description,
+              usageGuide: product.usageGuide,
+              stockStatus: product.stockStatus,
+              imageUrl: product.imageUrl || '',
+              buyLink: product.buyLink || '',
+              featured: Boolean(product.featured),
+              active: Boolean(product.active),
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            await setDoc(doc(db, 'gyms', product.gymId, 'products', product.id), {
+              ...product,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
         } catch {
-          // ignore
+          // ignore if offline
         }
       }
       notify(input.id ? `Updated "${product.name}".` : `Added "${product.name}" to catalog.`);
@@ -1407,10 +1507,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteProduct = useCallback(
     async (productId: string) => {
+      const target = products.find((p) => p.id === productId);
       setProducts((prev) => prev.filter((p) => p.id !== productId));
+      if (target && firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'gyms', target.gymId, 'products', productId));
+        } catch {
+          // ignore if offline
+        }
+      }
       notify('Removed product.', 'info');
     },
-    [notify],
+    [products, firebaseUser, notify],
   );
 
   const enrollMembership = useCallback(
@@ -1491,11 +1599,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       if (firebaseUser?.emailVerified) {
         try {
-          await setDoc(doc(db, 'gyms', gym.id, 'members', memberId), {
-            ...memberRecord,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
+          if (existingMember) {
+            await updateDoc(doc(db, 'gyms', gym.id, 'members', memberId), {
+              slotId: memberRecord.slotId,
+              slotLabel: memberRecord.slotLabel,
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            await setDoc(doc(db, 'gyms', gym.id, 'members', memberId), {
+              ...memberRecord,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
           await setDoc(doc(db, 'gyms', gym.id, 'payments', receipt.id), {
             ...receipt,
             createdAt: serverTimestamp(),
@@ -1631,7 +1747,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         gymId,
         userId: profile.uid,
         authorName: profile.displayName,
-        rating,
+        rating: Math.max(1, Math.min(5, Math.round(rating))),
         comment: trimmed.slice(0, 800),
         dateStr: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
       };
@@ -1639,7 +1755,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setGyms((prev) =>
         prev.map((g) => {
           if (g.id !== gymId) return g;
-          const total = g.rating * g.reviewCount + rating;
+          const total = g.rating * g.reviewCount + review.rating;
           const nextCount = g.reviewCount + 1;
           return {
             ...g,
@@ -1663,13 +1779,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [firebaseUser, profile, notify],
   );
 
-  const markNotificationRead = useCallback((notifId: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === notifId ? { ...n, read: true } : n)));
-  }, []);
+  const markNotificationRead = useCallback(
+    (notifId: string) => {
+      setNotifications((prev) => prev.map((n) => (n.id === notifId ? { ...n, read: true } : n)));
+      if (firebaseUser?.emailVerified) {
+        void updateDoc(doc(db, 'notifications', notifId), { read: true }).catch(() => {
+          // ignore if offline or local-only notification
+        });
+      }
+    },
+    [firebaseUser],
+  );
 
   const markAllNotificationsRead = useCallback(() => {
+    const unreadIds = notifications
+      .filter((n) => !n.read && (!profile || n.userId === profile.uid))
+      .map((n) => n.id);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  }, []);
+    if (firebaseUser?.emailVerified) {
+      for (const id of unreadIds) {
+        void updateDoc(doc(db, 'notifications', id), { read: true }).catch(() => {
+          // ignore if offline or local-only notification
+        });
+      }
+    }
+  }, [firebaseUser, notifications, profile]);
 
   const value: AppContextValue = {
     theme,

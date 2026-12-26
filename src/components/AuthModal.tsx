@@ -74,7 +74,7 @@ export function AuthModal() {
           return;
         }
 
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data: signInData, error } = await supabase.auth.signInWithPassword({
           email: values.email.trim(),
           password: values.password,
         });
@@ -82,7 +82,24 @@ export function AuthModal() {
           setAuthError(error.message);
           return;
         }
-        signInLocalAccount(portalRole, values.fullName?.trim() || values.email.split('@')[0], values.email.trim());
+        let resolvedRole: UserRole = portalRole;
+        let resolvedName = values.fullName?.trim() || values.email.split('@')[0];
+        if (signInData.user) {
+          const { data: supaProfile } = await supabase
+            .from('profiles')
+            .select('role, full_name')
+            .eq('id', signInData.user.id)
+            .maybeSingle();
+          if (supaProfile?.full_name) resolvedName = supaProfile.full_name;
+          if (role === 'admin' && supaProfile?.role !== 'super_admin') {
+            setAuthError('This account does not have Super Admin privileges.');
+            await supabase.auth.signOut();
+            return;
+          }
+          if (supaProfile?.role === 'gym_owner') resolvedRole = 'owner';
+          else if (supaProfile?.role === 'gym_member') resolvedRole = 'customer';
+        }
+        signInLocalAccount(resolvedRole, resolvedName, values.email.trim());
         setAuthModalOpen(false);
         return;
       }

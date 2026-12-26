@@ -429,7 +429,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                         setSelectedGym(null);
                         onEnrolled();
                       }}
-                      className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium"
+                      className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm"
                     >
                       View my membership
                     </button>
@@ -506,7 +506,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                     <button
                       type="submit"
                       disabled={isPaying}
-                      className="h-11 px-6 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium transition-colors disabled:opacity-60"
+                      className="h-11 px-6 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors disabled:opacity-60"
                     >
                       {isPaying ? 'Processing…' : 'Pay & confirm slot'}
                     </button>
@@ -653,7 +653,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                     <button
                       type="button"
                       onClick={() => setCheckoutOpen(true)}
-                      className="h-11 px-6 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium transition-colors"
+                      className="h-11 px-6 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors"
                     >
                       Proceed to payment
                     </button>

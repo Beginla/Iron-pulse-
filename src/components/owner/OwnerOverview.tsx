@@ -4,7 +4,6 @@ import {
   Building2,
   Plus,
   QrCode,
-  ShoppingBag,
   Users,
   Utensils,
 } from 'lucide-react';
@@ -49,7 +48,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
         <button
           type="button"
           onClick={() => onNavigate('onboarding')}
-          className="mt-6 h-11 px-6 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium inline-flex items-center gap-2 transition-colors"
+          className="mt-6 h-11 px-6 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm inline-flex items-center gap-2 transition-colors"
         >
           <Plus className="w-4 h-4" />
           List your gym
@@ -84,7 +83,7 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
           <button
             type="button"
             onClick={() => onNavigate('attendance')}
-            className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+            className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors inline-flex items-center gap-2 whitespace-nowrap"
           >
             <QrCode className="w-4 h-4" />
             Show desk QR

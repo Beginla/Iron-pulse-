@@ -23,17 +23,32 @@ function loadRazorpayScript(): Promise<boolean> {
   if (typeof window === 'undefined') return Promise.resolve(false);
   if (window.Razorpay) return Promise.resolve(true);
   return new Promise((resolve) => {
-    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+    );
     if (existing) {
-      existing.addEventListener('load', () => resolve(true));
-      existing.addEventListener('error', () => resolve(false));
+      if (existing.dataset.loaded === 'true' && window.Razorpay) {
+        resolve(true);
+        return;
+      }
+      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener('error', () => {
+        existing.remove();
+        resolve(false);
+      }, { once: true });
       return;
     }
     const script = document.createElement('script');
     script.src = 'https://checkout.razorpay.com/v1/checkout.js';
     script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
+    script.onload = () => {
+      script.dataset.loaded = 'true';
+      resolve(Boolean(window.Razorpay));
+    };
+    script.onerror = () => {
+      script.remove();
+      resolve(false);
+    };
     document.body.appendChild(script);
   });
 }
@@ -59,10 +74,16 @@ export function BillingCheckoutModal({
 
   useEffect(() => {
     if (!plan) return;
+    let cancelled = false;
     setError('');
     setMissingEnv([]);
     setVerifiedMessage('');
-    void fetchConfigStatus().then(setStatus);
+    void fetchConfigStatus().then((res) => {
+      if (!cancelled) setStatus(res);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [plan]);
 
   if (!plan) return null;
@@ -71,6 +92,7 @@ export function BillingCheckoutModal({
     setError('');
     setMissingEnv([]);
     setLoading(true);
+    let openedCheckout = false;
     try {
       const orderRes = await createRazorpayOrder(plan.code);
       if (!orderRes.ok) {
@@ -104,21 +126,26 @@ export function BillingCheckoutModal({
           razorpay_signature: string;
         }) => {
           setLoading(true);
-          const verifyRes = await verifyRazorpayPayment({
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_signature: response.razorpay_signature,
-            planCode: plan.code,
-          });
-          setLoading(false);
-          if (!verifyRes.ok) {
-            setError(verifyRes.error);
-            return;
+          try {
+            const verifyRes = await verifyRazorpayPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              planCode: plan.code,
+            });
+            if (!verifyRes.ok) {
+              setError(verifyRes.error);
+              return;
+            }
+            setVerifiedMessage(
+              `Payment verified! Your ${plan.name} is now active for ${plan.durationDays} days.`,
+            );
+            onSuccess?.();
+          } catch {
+            setError('Could not verify payment right now. Please refresh to check status.');
+          } finally {
+            setLoading(false);
           }
-          setVerifiedMessage(
-            `Payment verified! Your ${plan.name} is now active for ${plan.durationDays} days.`,
-          );
-          onSuccess?.();
         },
         modal: {
           ondismiss: () => setLoading(false),
@@ -130,9 +157,14 @@ export function BillingCheckoutModal({
         setLoading(false);
       });
 
+      openedCheckout = true;
       rzp.open();
+    } catch {
+      setError('Unexpected error starting checkout. Please try again.');
     } finally {
-      setLoading(false);
+      if (!openedCheckout) {
+        setLoading(false);
+      }
     }
   };
 

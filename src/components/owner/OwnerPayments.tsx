@@ -139,7 +139,7 @@ export function OwnerPayments() {
           <button
             type="submit"
             disabled={savingPayDetails}
-            className="h-9 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs font-medium inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap disabled:opacity-60"
+            className="h-9 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap disabled:opacity-60"
           >
             <Save className="w-3.5 h-3.5" />
             {savingPayDetails ? 'Saving…' : 'Save payment details'}
@@ -478,7 +478,7 @@ export function OwnerPayments() {
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs font-medium inline-flex items-center gap-1.5"
+                  className="h-9 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs inline-flex items-center gap-1.5"
                 >
                   <Bell className="w-3.5 h-3.5" />
                   Send reminder

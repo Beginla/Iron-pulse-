@@ -99,20 +99,24 @@ export async function createRazorpayOrder(
   planCode: PlanCode,
   gymId?: string,
 ): Promise<{ ok: true; data: CreateOrderResponse } | { ok: false; error: string; requiredEnv?: string[] }> {
-  const res = await fetch('/api/payments/create-order', {
-    method: 'POST',
-    headers: await getAuthHeaders(),
-    body: JSON.stringify({ planCode, gymId }),
-  });
-  const body = (await res.json().catch(() => ({}))) as CreateOrderResponse & ApiErrorPayload;
-  if (!res.ok) {
-    return {
-      ok: false,
-      error: body.error || 'Could not create payment order.',
-      requiredEnv: body.requiredEnv,
-    };
+  try {
+    const res = await fetch('/api/payments/create-order', {
+      method: 'POST',
+      headers: await getAuthHeaders(),
+      body: JSON.stringify({ planCode, gymId }),
+    });
+    const body = (await res.json().catch(() => ({}))) as CreateOrderResponse & ApiErrorPayload;
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: body.error || 'Could not create payment order.',
+        requiredEnv: body.requiredEnv,
+      };
+    }
+    return { ok: true, data: body };
+  } catch {
+    return { ok: false, error: 'Network error while creating payment order. Please try again.' };
   }
-  return { ok: true, data: body };
 }
 
 export async function verifyRazorpayPayment(payload: {
@@ -121,19 +125,23 @@ export async function verifyRazorpayPayment(payload: {
   razorpay_signature: string;
   planCode: PlanCode;
 }): Promise<{ ok: true; membership: Record<string, unknown> } | { ok: false; error: string }> {
-  const res = await fetch('/api/payments/verify', {
-    method: 'POST',
-    headers: await getAuthHeaders(),
-    body: JSON.stringify(payload),
-  });
-  const body = (await res.json().catch(() => ({}))) as {
-    membership?: Record<string, unknown>;
-    error?: string;
-  };
-  if (!res.ok) {
-    return { ok: false, error: body.error || 'Payment verification failed.' };
+  try {
+    const res = await fetch('/api/payments/verify', {
+      method: 'POST',
+      headers: await getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    const body = (await res.json().catch(() => ({}))) as {
+      membership?: Record<string, unknown>;
+      error?: string;
+    };
+    if (!res.ok) {
+      return { ok: false, error: body.error || 'Payment verification failed.' };
+    }
+    return { ok: true, membership: body.membership || {} };
+  } catch {
+    return { ok: false, error: 'Network error while verifying payment. Please refresh your pass status.' };
   }
-  return { ok: true, membership: body.membership || {} };
 }
 
 export async function fetchAdminOverview(): Promise<
@@ -166,26 +174,34 @@ export async function fetchAdminOverview(): Promise<
     }
   | { ok: false; error: string; status: number }
 > {
-  const res = await fetch('/api/admin/overview', {
-    headers: await getAuthHeaders(),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    return { ok: false, error: body.error || 'Access denied.', status: res.status };
+  try {
+    const res = await fetch('/api/admin/overview', {
+      headers: await getAuthHeaders(),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: body.error || 'Access denied.', status: res.status };
+    }
+    return { ok: true, ...body };
+  } catch {
+    return { ok: false, error: 'Network error contacting admin API.', status: 0 };
   }
-  return { ok: true, ...body };
 }
 
 export async function runNotificationScheduler(): Promise<
   { ok: true; notificationsCreated: number; expiredUpdated: number } | { ok: false; error: string }
 > {
-  const res = await fetch('/api/notifications/run-scheduler', {
-    method: 'POST',
-    headers: await getAuthHeaders(),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    return { ok: false, error: body.error || 'Could not run notification scheduler.' };
+  try {
+    const res = await fetch('/api/notifications/run-scheduler', {
+      method: 'POST',
+      headers: await getAuthHeaders(),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: body.error || 'Could not run notification scheduler.' };
+    }
+    return { ok: true, ...body };
+  } catch {
+    return { ok: false, error: 'Network error triggering notification scheduler.' };
   }
-  return { ok: true, ...body };
 }

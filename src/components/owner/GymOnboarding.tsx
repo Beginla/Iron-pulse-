@@ -494,7 +494,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                     type="button"
                     disabled={uploadingCover}
                     onClick={() => coverInputRef.current?.click()}
-                    className="h-9 px-3.5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 whitespace-nowrap"
+                    className="h-9 px-3.5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 whitespace-nowrap"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     {uploadingCover ? 'Uploading…' : 'Upload cover'}
@@ -1010,7 +1010,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
               type="button"
               disabled={saving}
               onClick={() => void handleSave()}
-              className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium transition-colors disabled:opacity-60"
+              className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors disabled:opacity-60"
             >
               {saving ? 'Saving…' : mode === 'new' || !activeOwnerGym ? 'Publish gym' : 'Save changes'}
             </button>

@@ -129,7 +129,7 @@ export function OwnerNutrition() {
         <button
           type="button"
           onClick={openCreate}
-          className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Create diet plan
@@ -414,7 +414,7 @@ export function OwnerNutrition() {
                 </button>
                 <button
                   type="submit"
-                  className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm font-medium transition-colors"
+                  className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors"
                 >
                   {editingId ? 'Save changes' : 'Assign plan'}
                 </button>
