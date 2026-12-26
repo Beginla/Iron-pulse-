@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -6,11 +7,14 @@ import {
   Bell,
   Building2,
   Check,
+  ChevronDown,
   CreditCard,
   Lock,
   Menu,
   QrCode,
+  Quote,
   ShieldCheck,
+  Star,
   User,
   Utensils,
   X,
@@ -36,14 +40,59 @@ const TRAINING_SPACES = [
   { label: 'Recovery & Zen Suite', tag: 'Recovery', url: '/src/assets/images/gym_zen_recovery_1798098704032.jpg' },
 ];
 
+const TRAINERS = [
+  {
+    name: 'Vikram Rao',
+    role: 'Head of Strength & Performance',
+    experience: '10+ yrs experience · CSCS',
+    specialty: 'Barbell Strength & Hypertrophy',
+    image: '/src/assets/images/trainer_strength_coach.jpg',
+  },
+  {
+    name: 'Ananya Nair',
+    role: 'Athletic Conditioning Director',
+    experience: '8+ yrs experience · CrossFit L2',
+    specialty: 'Metabolic Conditioning & HIIT',
+    image: '/src/assets/images/trainer_conditioning_coach.jpg',
+  },
+  {
+    name: 'Rohan Kapoor',
+    role: 'Mobility & Nutrition Lead',
+    experience: '9+ yrs experience · Precision Nutrition',
+    specialty: 'Recovery Protocols & Macro Coaching',
+    image: '/src/assets/images/trainer_mobility_coach.jpg',
+  },
+];
+
+const TESTIMONIALS = [
+  {
+    quote:
+      'Managing member photos, start dates, due dates, and daily QR check-ins in one dashboard cut our front-desk admin work in half.',
+    author: 'Karthik Deshmukh',
+    role: 'Club Owner · Bengaluru',
+  },
+  {
+    quote:
+      'Having my membership pass, renewal countdown, meal targets, and coach guidance inside one clean dark app feels effortless every morning.',
+    author: 'Meera Iyer',
+    role: 'Strength Member · Mumbai',
+  },
+  {
+    quote:
+      'Automated 5-day and 1-day renewal alerts combined with verified Razorpay billing helped our studio eliminate missed follow-ups.',
+    author: 'Siddharth Menon',
+    role: 'Founder · Kochi Performance Club',
+  },
+];
+
 const CAPABILITY_ITEMS = [
   'Instant QR Check-In',
   'Razorpay Verified Billing',
+  'Member Photo & Due-Date CRM',
   'Automated Renewal Reminders',
   'Role-Based Data Security',
   'Morning & Evening Batches',
   'Custom Nutrition & Macro Plans',
-  'Supplement Storefront',
   'Audit-Logged Admin Console',
 ];
 
@@ -68,15 +117,15 @@ export function LandingPage({
 
   const navLinks = [
     { href: '#platform', label: 'Platform' },
-    { href: '#spaces', label: 'Spaces' },
+    { href: '#spaces', label: 'Facilities' },
+    { href: '#trainers', label: 'Coaches' },
     { href: '#pricing', label: 'Pricing' },
-    { href: '#security', label: 'Security' },
   ];
 
   return (
-    <div ref={rootRef} className="min-h-screen bg-[#070908] text-zinc-100 overflow-x-clip bg-radial-neon">
+    <div ref={rootRef} className="min-h-screen bg-[#070908] text-zinc-100 overflow-x-clip">
       {/* Executive Glass Navigation */}
-      <header className="sticky top-0 z-40 h-16 border-b border-white/[0.07] bg-[#070908]/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 h-16 border-b border-white/[0.07] bg-[#070908]/80 backdrop-blur-2xl">
         <div className="max-w-7xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
           <a href="#top" className="shrink-0">
             <BrandLogo size="md" showSubtitle />
@@ -110,16 +159,21 @@ export function LandingPage({
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="md:hidden h-10 w-10 rounded-lg border border-white/12 bg-[#0E1110] flex items-center justify-center text-zinc-200"
+            className="md:hidden h-10 w-10 rounded-lg border border-white/12 bg-[#0E1110] flex items-center justify-center text-zinc-200 cursor-pointer"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden absolute top-16 inset-x-0 bg-[#0B0E0D]/98 backdrop-blur-xl border-b border-white/10 p-5 space-y-2.5">
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+            className="md:hidden absolute top-16 inset-x-0 bg-[#0A0D0C]/98 backdrop-blur-2xl border-b border-white/10 p-5 space-y-2.5"
+          >
             {navLinks.map((link) => (
               <a
                 key={link.href}
@@ -149,81 +203,108 @@ export function LandingPage({
             >
               Sign in / Register
             </Button>
-          </div>
+          </motion.div>
         )}
       </header>
 
       <main id="top" className="relative">
-        {/* HERO — Executive Split Showcase */}
-        <section className="max-w-7xl mx-auto px-5 sm:px-8 pt-12 pb-16 lg:pt-20 lg:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
-          <div className="lg:col-span-6 space-y-7">
-            <div data-gsap="hero">
-              <Badge variant="neon">
-                Modern gym management &amp; membership platform
-              </Badge>
+        {/* FULL-SCREEN CINEMATIC HERO — Photography Backdrop + Bold Typography + Studio 3D */}
+        <section className="relative min-h-[calc(100svh-4rem)] flex items-center overflow-hidden">
+          {/* Cinematic dark gym photography background */}
+          <div className="pointer-events-none absolute inset-0">
+            <img
+              src={TRAINING_SPACES[0].url}
+              alt=""
+              aria-hidden="true"
+              className="w-full h-full object-cover opacity-[0.18] scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#070908] via-[#070908]/92 to-[#070908]/75" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#070908]/60 via-transparent to-[#070908]" />
+            <div className="absolute inset-0 bg-radial-neon opacity-80" />
+          </div>
+
+          <div className="relative max-w-7xl mx-auto w-full px-5 sm:px-8 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <div className="lg:col-span-6 space-y-7">
+              <div data-gsap="hero">
+                <Badge variant="neon">
+                  Premium Fitness Technology Platform
+                </Badge>
+              </div>
+
+              <div data-gsap="hero" className="space-y-5">
+                <h1
+                  className="font-display text-4xl sm:text-5xl lg:text-[64px] font-semibold tracking-[-0.035em] leading-[1.03] text-white"
+                  style={{ textWrap: 'balance' }}
+                >
+                  Elevate every rep.{' '}
+                  <span className="text-[#A3E635]">Command every club.</span>
+                </h1>
+                <p className="text-base sm:text-[17px] text-zinc-300/85 leading-relaxed max-w-xl">
+                  Built for elite gym owners and committed athletes. Track member profiles, photos,
+                  due dates, live QR attendance, coaching plans, and verified Razorpay memberships
+                  inside one calm, luxury dark platform.
+                </p>
+              </div>
+
+              <div data-gsap="hero" className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+                <motion.button
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.99 }}
+                  type="button"
+                  onClick={() => void signInWithGoogleAccount('owner')}
+                  className="group rounded-xl bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] p-4 text-left transition-colors shadow-lg shadow-[#A3E635]/10 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <Building2 className="w-4 h-4" />
+                    <ArrowUpRight className="w-4 h-4 opacity-70 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  </div>
+                  <p className="text-sm font-semibold">Gym Owner Portal</p>
+                  <p className="text-xs opacity-75 mt-0.5">15 days free, then ₹199/mo</p>
+                </motion.button>
+
+                <motion.button
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.99 }}
+                  type="button"
+                  onClick={() => void signInWithGoogleAccount('customer')}
+                  className="group rounded-xl glass-card p-4 text-left transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <User className="w-4 h-4 text-[#A3E635]" />
+                    <ArrowUpRight className="w-4 h-4 text-zinc-500 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                  </div>
+                  <p className="text-sm font-semibold text-white">Member Portal</p>
+                  <p className="text-xs text-zinc-400 mt-0.5">15 days free, then ₹199/mo</p>
+                </motion.button>
+              </div>
+
+              <div data-gsap="hero" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-zinc-400 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="text-zinc-200 underline decoration-white/25 underline-offset-4 hover:text-white hover:decoration-[#A3E635] transition-colors cursor-pointer"
+                >
+                  Continue with email
+                </button>
+                <a href="#pricing" className="hover:text-white transition-colors inline-flex items-center gap-1">
+                  Explore membership plans
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+              </div>
             </div>
 
-            <div data-gsap="hero" className="space-y-5">
-              <h1
-                className="font-display text-4xl sm:text-5xl lg:text-[58px] font-semibold tracking-[-0.03em] leading-[1.06] text-white"
-                style={{ textWrap: 'balance' }}
-              >
-                The operating system for modern{' '}
-                <span className="text-[#A3E635]">fitness brands.</span>
-              </h1>
-              <p className="text-base sm:text-[17px] text-zinc-400 leading-relaxed max-w-xl">
-                Unify gym discovery, QR attendance, automated renewals, nutrition coaching, and
-                verified Razorpay billing inside one refined platform built for owners, athletes,
-                and administrators.
-              </p>
-            </div>
-
-            <div data-gsap="hero" className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
-              <button
-                type="button"
-                onClick={() => void signInWithGoogleAccount('owner')}
-                className="group rounded-xl bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] p-4 text-left transition-all shadow-sm cursor-pointer"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <Building2 className="w-4 h-4" />
-                  <ArrowUpRight className="w-4 h-4 opacity-70 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                </div>
-                <p className="text-sm font-semibold">Gym Owner Portal</p>
-                <p className="text-xs opacity-75 mt-0.5">15 days free, then ₹199/mo</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void signInWithGoogleAccount('customer')}
-                className="group rounded-xl glass-card p-4 text-left transition-all cursor-pointer"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <User className="w-4 h-4 text-[#A3E635]" />
-                  <ArrowUpRight className="w-4 h-4 text-zinc-500 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-                </div>
-                <p className="text-sm font-semibold text-white">Member Portal</p>
-                <p className="text-xs text-zinc-400 mt-0.5">15 days free, then ₹199/mo</p>
-              </button>
-            </div>
-
-            <div data-gsap="hero" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-zinc-400 pt-1">
-              <button
-                type="button"
-                onClick={() => setAuthModalOpen(true)}
-                className="text-zinc-300 underline decoration-white/25 underline-offset-4 hover:text-white hover:decoration-[#A3E635] transition-colors cursor-pointer"
-              >
-                Continue with email
-              </button>
-              <a href="#pricing" className="hover:text-white transition-colors inline-flex items-center gap-1">
-                View pricing
-                <ArrowRight className="w-3.5 h-3.5" />
-              </a>
+            <div data-gsap="hero" className="lg:col-span-6">
+              <HeroScene3D fallbackImageUrl={TRAINING_SPACES[0].url} />
             </div>
           </div>
 
-          <div data-gsap="hero" className="lg:col-span-6">
-            <HeroScene3D fallbackImageUrl={TRAINING_SPACES[0].url} />
-          </div>
+          <a
+            href="#platform"
+            aria-label="Scroll to platform"
+            className="hidden lg:flex absolute bottom-6 left-1/2 -translate-x-1/2 h-9 w-9 rounded-full border border-white/15 bg-[#0E1110]/70 backdrop-blur-md items-center justify-center text-zinc-400 hover:text-white hover:border-[#A3E635]/50 transition-colors animate-bounce"
+          >
+            <ChevronDown className="w-4 h-4" />
+          </a>
         </section>
 
         {/* Subtle Capability Marquee */}
@@ -241,7 +322,7 @@ export function LandingPage({
           </div>
         </div>
 
-        {/* Key Platform Figures */}
+        {/* Modern Gym Statistics */}
         <section className="border-b border-white/[0.06]">
           <div
             data-gsap="stagger-group"
@@ -263,23 +344,22 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* PLATFORM — Clean Bento Architecture */}
+        {/* PLATFORM — Executive Bento Showcase */}
         <section id="platform" className="max-w-7xl mx-auto px-5 sm:px-8 py-24 space-y-14">
           <div data-gsap="reveal" className="max-w-2xl space-y-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A3E635]">
               Platform
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-white leading-tight">
-              Everything your gym needs, without the operational clutter.
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white leading-tight">
+              Every detail engineered for clarity, speed, and retention.
             </h2>
             <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-              Designed around three cleanly separated workspaces so owners run their clubs, members
-              stay consistent, and platform admins maintain full oversight.
+              Three purpose-built workspaces unify member tracking, attendance analytics, nutrition
+              coaching, and secure billing under one consistent system.
             </p>
           </div>
 
           <div data-gsap="stagger-group" className="grid grid-cols-1 md:grid-cols-12 gap-5">
-            {/* Revenue & Billing Preview Card */}
             <div
               data-gsap="stagger-item"
               className="md:col-span-7 glass-card rounded-2xl p-7 flex flex-col justify-between gap-7"
@@ -289,11 +369,11 @@ export function LandingPage({
                   <BarChart3 className="w-4.5 h-4.5" />
                 </div>
                 <h3 className="font-display text-xl font-semibold text-white">
-                  Revenue visibility &amp; automated renewals
+                  Revenue analytics &amp; member due-date tracking
                 </h3>
                 <p className="text-sm text-zinc-400 leading-relaxed">
-                  Track collections, pending dues, and renewal pipelines in real time. Automated
-                  5-day, 1-day, and expiry reminders keep cash flow predictable.
+                  Monitor collected fees, pending renewals, member photos, ages, mobile numbers,
+                  start dates, and due dates — with automated 5-day and 1-day alerts.
                 </p>
               </div>
               <div className="rounded-xl bg-[#090C0B] border border-white/[0.06] p-5 space-y-3">
@@ -315,7 +395,6 @@ export function LandingPage({
               </div>
             </div>
 
-            {/* Nutrition Preview Card */}
             <div
               data-gsap="stagger-item"
               className="md:col-span-5 glass-card rounded-2xl p-7 flex flex-col justify-between gap-7"
@@ -328,8 +407,8 @@ export function LandingPage({
                   Nutrition &amp; coaching blueprints
                 </h3>
                 <p className="text-sm text-zinc-400 leading-relaxed">
-                  Deliver structured meal timings, hydration goals, and macro targets tailored to
-                  individual members or membership tiers.
+                  Assign personalized macro targets, hydration goals, and meal schedules directly to
+                  members or plan tiers.
                 </p>
               </div>
               <div className="space-y-3 rounded-xl bg-[#090C0B] border border-white/[0.06] p-4">
@@ -351,7 +430,6 @@ export function LandingPage({
               </div>
             </div>
 
-            {/* Three Isolated Portals */}
             {[
               {
                 title: 'Super Admin',
@@ -362,14 +440,14 @@ export function LandingPage({
               {
                 title: 'Gym Owner',
                 icon: Building2,
-                desc: 'Publish clubs, rotate desk check-in QR codes, manage batches, assign diet plans, and sell supplements.',
-                bullets: ['Own-gym data isolation', 'Live attendance console', 'Revenue & dues ledger'],
+                desc: 'Manage member directory with photos, age, mobile, start & due dates, QR check-ins, and revenue charts.',
+                bullets: ['Own-gym data isolation', 'CSV member export', 'Instant fee reminders'],
               },
               {
                 title: 'Gym Member',
                 icon: QrCode,
-                desc: 'Discover verified gyms, start with 15 days free, scan QR for fast entry, then continue at ₹199/month.',
-                bullets: ['Digital membership pass', 'Automated expiry alerts', 'One-click renewal'],
+                desc: 'Discover verified gyms, start with 15 days free, scan QR for fast entry, and track streaks & nutrition.',
+                bullets: ['Digital pass & countdown', 'Coach info & workouts', 'One-click renewal'],
               },
             ].map((role) => {
               const Icon = role.icon;
@@ -400,18 +478,18 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* SPACES — Editorial Gallery */}
+        {/* FACILITIES SHOWCASE */}
         <section id="spaces" className="max-w-7xl mx-auto px-5 sm:px-8 py-20 space-y-10">
           <div data-gsap="reveal" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-3">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A3E635]">
-                Training Spaces
+                Facilities
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-white">
-                Built for premier fitness environments.
+              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
+                Six disciplines. One architectural standard.
               </h2>
             </div>
-            <p className="text-sm text-zinc-400">Six specialized training disciplines</p>
+            <p className="text-sm text-zinc-400">Strength, conditioning, turf &amp; recovery</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -425,10 +503,10 @@ export function LandingPage({
                   <SmartImage
                     src={space.url}
                     alt={space.label}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                   />
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-[#070908]/90 via-[#070908]/15 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#070908]/92 via-[#070908]/18 to-transparent" />
                 <figcaption className="absolute bottom-4 left-4 right-4">
                   <p className="text-[11px] font-medium text-[#A3E635]">{space.tag}</p>
                   <p className="font-display text-base font-semibold text-white mt-0.5">
@@ -440,14 +518,62 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* PRICING — Clean Executive Cards */}
+        {/* TRAINER PROFILES — Editorial Luxury Coaching Roster */}
+        <section id="trainers" className="max-w-7xl mx-auto px-5 sm:px-8 py-20 space-y-12">
+          <div data-gsap="reveal" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-3 max-w-xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A3E635]">
+                Coaching Team
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
+                Guided by certified performance specialists.
+              </h2>
+            </div>
+            <p className="text-sm text-zinc-400">Strength · Conditioning · Mobility</p>
+          </div>
+
+          <div data-gsap="stagger-group" className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {TRAINERS.map((trainer) => (
+              <motion.article
+                key={trainer.name}
+                data-gsap="stagger-item"
+                whileHover={{ y: -4 }}
+                transition={{ duration: 0.25 }}
+                className="group rounded-2xl overflow-hidden glass-card flex flex-col"
+              >
+                <div className="relative aspect-[3/4] overflow-hidden bg-[#0E1110]">
+                  <img
+                    src={trainer.image}
+                    alt={`${trainer.name} — ${trainer.role}`}
+                    className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#070908]/90 via-transparent to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4">
+                    <p className="text-[11px] font-medium text-[#A3E635]">{trainer.specialty}</p>
+                    <h3 className="font-display text-xl font-semibold text-white mt-0.5">
+                      {trainer.name}
+                    </h3>
+                  </div>
+                </div>
+                <div className="p-5 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-zinc-200">{trainer.role}</p>
+                    <p className="text-xs text-zinc-500 mt-0.5">{trainer.experience}</p>
+                  </div>
+                </div>
+              </motion.article>
+            ))}
+          </div>
+        </section>
+
+        {/* PRICING — Clean Executive Plans (Preserving Existing Logic) */}
         <section id="pricing" className="max-w-7xl mx-auto px-5 sm:px-8 py-24 space-y-12">
           <div data-gsap="reveal" className="text-center max-w-2xl mx-auto space-y-3.5">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A3E635]">
-              Pricing
+              Membership Pricing
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-white">
-              Simple, transparent INR pricing.
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
+              Start free for 15 days. Scale transparently.
             </h2>
             <p className="text-sm sm:text-base text-zinc-400">
               All amounts are validated server-side and activated strictly after verified Razorpay
@@ -477,12 +603,14 @@ export function LandingPage({
             {AUTHORITATIVE_PLANS.map((plan) => {
               const isOwner = plan.code === 'owner_monthly';
               return (
-                <div
+                <motion.div
                   key={plan.code}
                   data-gsap="stagger-item"
+                  whileHover={{ y: -3 }}
+                  transition={{ duration: 0.22 }}
                   className={`rounded-2xl p-8 flex flex-col justify-between gap-8 transition-colors ${
                     isOwner
-                      ? 'bg-[#101513] border border-[#A3E635]/40 shadow-[0_20px_60px_-24px_rgba(163,230,53,0.2)]'
+                      ? 'bg-[#101513] border border-[#A3E635]/40 shadow-[0_20px_60px_-24px_rgba(163,230,53,0.22)]'
                       : 'glass-card'
                   }`}
                 >
@@ -522,12 +650,52 @@ export function LandingPage({
                     className="w-full"
                     onClick={() => onSelectPlan(plan)}
                   >
-                    <CreditCard className="w-4 h-4" />
-                    Start {plan.trialDays}-day trial · ₹{plan.priceInr}/mo after
+                    <CreditCard className="w-4 h-4 shrink-0" />
+                    <span>Start {plan.trialDays}-day free trial</span>
                   </Button>
-                </div>
+                </motion.div>
               );
             })}
+          </div>
+        </section>
+
+        {/* TESTIMONIALS — Restrained Community Voices */}
+        <section id="stories" className="max-w-7xl mx-auto px-5 sm:px-8 py-20 space-y-12">
+          <div data-gsap="reveal" className="text-center max-w-2xl mx-auto space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A3E635]">
+              Community Voices
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
+              Built for owners who care about craft.
+            </h2>
+          </div>
+
+          <div data-gsap="stagger-group" className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {TESTIMONIALS.map((item) => (
+              <figure
+                key={item.author}
+                data-gsap="stagger-item"
+                className="glass-card rounded-2xl p-7 flex flex-col justify-between gap-6"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Quote className="w-5 h-5 text-[#A3E635]/70" />
+                    <div className="flex gap-0.5 text-[#A3E635]" aria-label="5 out of 5 stars">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                      ))}
+                    </div>
+                  </div>
+                  <blockquote className="text-sm text-zinc-300 leading-relaxed">
+                    “{item.quote}”
+                  </blockquote>
+                </div>
+                <figcaption className="border-t border-white/[0.07] pt-4">
+                  <p className="text-sm font-semibold text-white">{item.author}</p>
+                  <p className="text-xs text-zinc-500 mt-0.5">{item.role}</p>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </section>
 
@@ -579,15 +747,16 @@ export function LandingPage({
         </section>
       </main>
 
-      {/* Refined Executive Footer with Exact Legal Notice */}
+      {/* Executive Footer with Exact Legal Notice */}
       <footer className="border-t border-white/[0.08] bg-[#070908] py-12 px-5 sm:px-8">
         <div className="max-w-7xl mx-auto space-y-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <BrandLogo size="sm" showSubtitle />
-            <div className="flex items-center gap-6 text-[13px] font-medium text-zinc-400">
+            <div className="flex flex-wrap items-center justify-center gap-6 text-[13px] font-medium text-zinc-400">
               <a href="#platform" className="hover:text-white transition-colors">Platform</a>
+              <a href="#spaces" className="hover:text-white transition-colors">Facilities</a>
+              <a href="#trainers" className="hover:text-white transition-colors">Coaches</a>
               <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
-              <a href="#security" className="hover:text-white transition-colors">Security</a>
               <button
                 type="button"
                 onClick={onOpenAdmin}

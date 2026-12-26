@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
+  Award,
   Bell,
   Check,
   Clock,
@@ -8,6 +9,7 @@ import {
   CreditCard,
   Download,
   ExternalLink,
+  Flame,
   MapPin,
   Smartphone,
 } from 'lucide-react';
@@ -201,6 +203,61 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 flex items-center gap-1">
             <Clock className="w-3.5 h-3.5" />
             Show at reception to check in
+          </p>
+          <div className="w-full mt-4 pt-4 border-t border-zinc-100 dark:border-white/8 space-y-1.5">
+            <div className="flex justify-between text-[11px] font-mono">
+              <span className="text-zinc-500">Validity countdown</span>
+              <span className={daysLeft <= 5 ? 'text-amber-500 font-semibold' : 'text-emerald-700 dark:text-[#A3E635] font-semibold'}>
+                {daysLeft > 0 ? `${daysLeft}d left` : 'Expired'}
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-white/10 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  daysLeft <= 0 ? 'bg-red-500' : daysLeft <= 5 ? 'bg-amber-400' : 'bg-[#A3E635]'
+                }`}
+                style={{ width: `${Math.max(4, Math.min(100, (daysLeft / 30) * 100))}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Workout Progress & Assigned Coach */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-white/8 p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] flex items-center justify-center shrink-0">
+            <Award className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">Total workouts logged</p>
+            <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-white tabular-nums mt-0.5">
+              {customerMembership.attendanceCount}
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-white/8 p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] flex items-center justify-center shrink-0">
+            <Flame className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">Active streak</p>
+            <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-white tabular-nums mt-0.5">
+              {customerMembership.streakDays} <span className="text-xs font-normal text-zinc-500">days</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-white/8 p-5 flex flex-col justify-center">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-700 dark:text-[#A3E635]">
+            Head Coach
+          </p>
+          <p className="font-display text-base font-semibold text-zinc-900 dark:text-white mt-0.5 truncate">
+            {gym?.trainerName || 'Assigned Club Trainer'}
+          </p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
+            {gym?.trainerExperience || gym?.trainerBio || 'Certified strength & conditioning guidance'}
           </p>
         </div>
       </div>

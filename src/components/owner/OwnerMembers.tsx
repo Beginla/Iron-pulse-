@@ -877,7 +877,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                   >
                     {activeOwnerGym.plans.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} — {formatCurrency(p.price)} ({p.durationDays}d)
+                        {p.name} ({formatCurrency(p.price)})
                       </option>
                     ))}
                   </select>

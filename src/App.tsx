@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
   Bell,
   Building2,
@@ -88,6 +89,10 @@ function PortalShell() {
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [ownerSection, customerSection, portalRole]);
 
   if (!authReady && !profile) {
     return (
@@ -366,40 +371,50 @@ function PortalShell() {
         </header>
 
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">
-          {portalRole === 'owner' ? (
-            <>
-              {ownerSection === 'overview' && <OwnerOverview onNavigate={setOwnerSection} />}
-              {ownerSection === 'members' && <OwnerMembers onNavigate={setOwnerSection} />}
-              {ownerSection === 'onboarding' && (
-                <GymOnboarding onDone={() => setOwnerSection('overview')} />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={portalRole === 'owner' ? `owner-${ownerSection}` : `cust-${customerSection}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+            >
+              {portalRole === 'owner' ? (
+                <>
+                  {ownerSection === 'overview' && <OwnerOverview onNavigate={setOwnerSection} />}
+                  {ownerSection === 'members' && <OwnerMembers onNavigate={setOwnerSection} />}
+                  {ownerSection === 'onboarding' && (
+                    <GymOnboarding onDone={() => setOwnerSection('overview')} />
+                  )}
+                  {ownerSection === 'payments' && <OwnerPayments />}
+                  {ownerSection === 'attendance' && <OwnerAttendance />}
+                  {ownerSection === 'nutrition' && <OwnerNutrition />}
+                  {ownerSection === 'products' && <OwnerProducts />}
+                </>
+              ) : (
+                <>
+                  {customerSection === 'discover' && (
+                    <GymDiscovery onEnrolled={() => setCustomerSection('membership')} />
+                  )}
+                  {customerSection === 'membership' && (
+                    <CustomerMembership onBrowseGyms={() => setCustomerSection('discover')} />
+                  )}
+                  {customerSection === 'attendance' && <CustomerAttendance />}
+                  {customerSection === 'nutrition' && <CustomerNutrition />}
+                  {customerSection === 'products' && <CustomerProducts />}
+                  {customerSection === 'profile' && (
+                    <CustomerProfile
+                      onRequestDeleteAccount={() => {
+                        setDeleteConfirmText('');
+                        setDeleteError('');
+                        setDeleteModalOpen(true);
+                      }}
+                    />
+                  )}
+                </>
               )}
-              {ownerSection === 'payments' && <OwnerPayments />}
-              {ownerSection === 'attendance' && <OwnerAttendance />}
-              {ownerSection === 'nutrition' && <OwnerNutrition />}
-              {ownerSection === 'products' && <OwnerProducts />}
-            </>
-          ) : (
-            <>
-              {customerSection === 'discover' && (
-                <GymDiscovery onEnrolled={() => setCustomerSection('membership')} />
-              )}
-              {customerSection === 'membership' && (
-                <CustomerMembership onBrowseGyms={() => setCustomerSection('discover')} />
-              )}
-              {customerSection === 'attendance' && <CustomerAttendance />}
-              {customerSection === 'nutrition' && <CustomerNutrition />}
-              {customerSection === 'products' && <CustomerProducts />}
-              {customerSection === 'profile' && (
-                <CustomerProfile
-                  onRequestDeleteAccount={() => {
-                    setDeleteConfirmText('');
-                    setDeleteError('');
-                    setDeleteModalOpen(true);
-                  }}
-                />
-              )}
-            </>
-          )}
+            </motion.div>
+          </AnimatePresence>
 
           {portalRole === 'owner' && (
             <div className="lg:hidden mt-6 flex justify-center">
@@ -623,10 +638,12 @@ function PortalShell() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <AppProvider>
-        <PortalShell />
-      </AppProvider>
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>
+        <AppProvider>
+          <PortalShell />
+        </AppProvider>
+      </ErrorBoundary>
+    </MotionConfig>
   );
 }
