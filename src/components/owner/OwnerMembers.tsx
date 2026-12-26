@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Bell,
   Calendar,
+  Camera,
   Download,
   Pencil,
   Phone,
@@ -17,10 +18,38 @@ import { TODAY_STR } from '../../data/seedData';
 import type { Member, MemberPaymentStatus, MemberStatus, OwnerSection } from '../../types';
 import {
   addDaysFromDate,
+  compressImageFile,
   formatCurrency,
   formatShortDate,
   getDaysRemaining,
 } from '../../utils/format';
+
+function memberInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'M';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function MemberAvatar({ name, photoUrl, size = 'md' }: { name: string; photoUrl?: string; size?: 'sm' | 'md' | 'lg' }) {
+  const dim = size === 'lg' ? 'w-14 h-14 text-base' : size === 'sm' ? 'w-8 h-8 text-[11px]' : 'w-10 h-10 text-xs';
+  if (photoUrl) {
+    return (
+      <img
+        src={photoUrl}
+        alt={name}
+        className={`${dim} rounded-full object-cover border border-zinc-200 dark:border-white/15 shrink-0 bg-zinc-100 dark:bg-white/5`}
+      />
+    );
+  }
+  return (
+    <div
+      className={`${dim} rounded-full bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] border border-emerald-200/70 dark:border-[#A3E635]/25 font-display font-semibold flex items-center justify-center shrink-0`}
+    >
+      {memberInitials(name)}
+    </div>
+  );
+}
 
 type StatusFilter = 'all' | 'active' | 'expiring' | 'expired' | 'pending';
 
@@ -91,6 +120,8 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
 
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [planId, setPlanId] = useState('');
@@ -174,6 +205,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
     setEditingMember(null);
     setName('');
     setAge('');
+    setPhotoUrl('');
     setPhone('');
     setEmail('');
     setPlanId(defaultPlan?.id || '');
@@ -189,6 +221,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
     setEditingMember(member);
     setName(member.name);
     setAge(typeof member.age === 'number' ? String(member.age) : '');
+    setPhotoUrl(member.photoUrl || '');
     setPhone(member.phone || '');
     setEmail(member.email || '');
     setPlanId(member.planId || activeOwnerGym.plans[0]?.id || '');
@@ -198,6 +231,22 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
     setPaymentStatus(member.paymentStatus || 'paid');
     setFormError('');
     setModalOpen(true);
+  };
+
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setFormError('');
+    setUploadingPhoto(true);
+    try {
+      const compressed = await compressImageFile(file, 140000);
+      setPhotoUrl(compressed);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not process image.');
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const handlePlanChange = (nextPlanId: string) => {
@@ -254,6 +303,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
       return;
     }
 
+    const trimmedPhoto = photoUrl.trim();
     const computedStatus = deriveStatusFromDueDate(endDate, paymentStatus);
     setSaving(true);
     try {
@@ -261,6 +311,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
         await updateMemberDetails(editingMember.id, {
           name: trimmedName,
           age: parsedAge,
+          photoUrl: trimmedPhoto || undefined,
           phone: trimmedPhone,
           email: email.trim() || editingMember.email,
           planId: plan.id,
@@ -279,6 +330,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
           userId: `cust-${Date.now().toString(36)}`,
           name: trimmedName,
           ...(parsedAge !== undefined ? { age: parsedAge } : {}),
+          ...(trimmedPhoto ? { photoUrl: trimmedPhoto } : {}),
           phone: trimmedPhone,
           email: email.trim() || `${trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@member.local`,
           planId: plan.id,
@@ -484,11 +536,16 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                         className="hover:bg-zinc-50/60 dark:hover:bg-white/[0.02] transition-colors"
                       >
                         <td className="px-5 py-3.5">
-                          <p className="font-medium text-zinc-900 dark:text-zinc-100">{member.name}</p>
-                          <p className="text-[11px] font-mono text-zinc-500 mt-0.5">
-                            {member.membershipCode}
-                            {member.email && !member.email.endsWith('@member.local') ? ` · ${member.email}` : ''}
-                          </p>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <MemberAvatar name={member.name} photoUrl={member.photoUrl} size="sm" />
+                            <div className="min-w-0">
+                              <p className="font-medium text-zinc-900 dark:text-zinc-100 truncate">{member.name}</p>
+                              <p className="text-[11px] font-mono text-zinc-500 mt-0.5 truncate">
+                                {member.membershipCode}
+                                {member.email && !member.email.endsWith('@member.local') ? ` · ${member.email}` : ''}
+                              </p>
+                            </div>
+                          </div>
                         </td>
                         <td className="px-3 py-3.5 font-mono text-xs text-zinc-700 dark:text-zinc-300 tabular-nums">
                           {typeof member.age === 'number' ? `${member.age} yrs` : '—'}
@@ -589,18 +646,21 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                 return (
                   <div key={member.id} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-medium text-sm text-zinc-900 dark:text-zinc-100">
-                          {member.name}
-                          {typeof member.age === 'number' ? (
-                            <span className="text-xs font-mono font-normal text-zinc-500 ml-1.5">
-                              {member.age} yrs
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="text-xs font-mono text-zinc-500 mt-0.5">
-                          {member.membershipCode}
-                        </p>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <MemberAvatar name={member.name} photoUrl={member.photoUrl} size="md" />
+                        <div className="min-w-0">
+                          <p className="font-medium text-sm text-zinc-900 dark:text-zinc-100 truncate">
+                            {member.name}
+                            {typeof member.age === 'number' ? (
+                              <span className="text-xs font-mono font-normal text-zinc-500 ml-1.5">
+                                {member.age} yrs
+                              </span>
+                            ) : null}
+                          </p>
+                          <p className="text-xs font-mono text-zinc-500 mt-0.5">
+                            {member.membershipCode}
+                          </p>
+                        </div>
                       </div>
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-medium shrink-0 ${badge.cls}`}
@@ -698,7 +758,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                   {editingMember ? 'Edit member details' : 'Add new member'}
                 </h3>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  Track name, age, mobile number, plan, start date &amp; due date.
+                  Track photo, name, age, mobile number, plan, start date &amp; due date.
                 </p>
               </div>
               <button
@@ -712,6 +772,41 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
             </div>
 
             <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
+              {/* Member Photo Upload */}
+              <div className="flex items-center gap-4 p-3 rounded-xl bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/10">
+                <MemberAvatar name={name || 'M'} photoUrl={photoUrl} size="lg" />
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <p className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
+                    Member photo
+                  </p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className="h-8 px-3 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                      <Camera className="w-3.5 h-3.5" />
+                      {uploadingPhoto ? 'Uploading…' : photoUrl ? 'Change pic' : 'Upload pic'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => void handlePhotoChange(e)}
+                        disabled={uploadingPhoto}
+                        className="sr-only"
+                      />
+                    </label>
+                    {photoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setPhotoUrl('')}
+                        className="h-8 px-2.5 rounded-lg border border-zinc-200 dark:border-white/12 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-zinc-500">
+                    JPG, PNG, or WebP · auto-compressed for fast loading
+                  </p>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-300 mb-1">

@@ -120,7 +120,7 @@ interface AppContextValue {
     patch: Partial<
       Pick<
         Member,
-        'name' | 'age' | 'phone' | 'email' | 'planId' | 'planName' | 'planPrice' | 'slotId' | 'slotLabel' | 'startDate' | 'endDate' | 'status' | 'paymentStatus'
+        'name' | 'age' | 'photoUrl' | 'phone' | 'email' | 'planId' | 'planName' | 'planPrice' | 'slotId' | 'slotLabel' | 'startDate' | 'endDate' | 'status' | 'paymentStatus'
       >
     >,
   ) => Promise<void>;
@@ -1099,9 +1099,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         typeof input.age === 'number' && Number.isFinite(input.age) && input.age >= 10 && input.age <= 110
           ? Math.round(input.age)
           : undefined;
+      const cleanPhoto =
+        typeof input.photoUrl === 'string' && input.photoUrl.trim().length > 0 && input.photoUrl.trim().length <= 160000
+          ? input.photoUrl.trim()
+          : undefined;
       const newMember: Member = {
         ...input,
         ...(cleanAge !== undefined ? { age: cleanAge } : {}),
+        ...(cleanPhoto !== undefined ? { photoUrl: cleanPhoto } : {}),
         id: generateId('mem'),
         ownerId: firebaseUser?.uid || profile.uid,
         membershipCode: `MF-${Math.floor(2100 + Math.random() * 7800)}`,
@@ -1110,9 +1115,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isCheckedIn: false,
         lastCheckInAt: 'Not checked in yet',
       };
-      if (cleanAge === undefined) {
-        delete newMember.age;
-      }
+      if (cleanAge === undefined) delete newMember.age;
+      if (cleanPhoto === undefined) delete newMember.photoUrl;
       setMembers((prev) => [newMember, ...prev]);
 
       if (firebaseUser?.emailVerified) {
@@ -1138,7 +1142,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       patch: Partial<
         Pick<
           Member,
-          'name' | 'age' | 'phone' | 'email' | 'planId' | 'planName' | 'planPrice' | 'slotId' | 'slotLabel' | 'startDate' | 'endDate' | 'status' | 'paymentStatus'
+          'name' | 'age' | 'photoUrl' | 'phone' | 'email' | 'planId' | 'planName' | 'planPrice' | 'slotId' | 'slotLabel' | 'startDate' | 'endDate' | 'status' | 'paymentStatus'
         >
       >,
     ) => {
@@ -1150,17 +1154,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         typeof patch.age === 'number' && Number.isFinite(patch.age) && patch.age >= 10 && patch.age <= 110
           ? Math.round(patch.age)
           : undefined;
+      const hasPhoto = Object.prototype.hasOwnProperty.call(patch, 'photoUrl');
+      const cleanPhoto =
+        typeof patch.photoUrl === 'string' && patch.photoUrl.trim().length > 0 && patch.photoUrl.trim().length <= 160000
+          ? patch.photoUrl.trim()
+          : undefined;
 
       const updated: Member = {
         ...target,
         ...patch,
       };
       if (hasAge) {
-        if (cleanAge !== undefined) {
-          updated.age = cleanAge;
-        } else {
-          delete updated.age;
-        }
+        if (cleanAge !== undefined) updated.age = cleanAge;
+        else delete updated.age;
+      }
+      if (hasPhoto) {
+        if (cleanPhoto !== undefined) updated.photoUrl = cleanPhoto;
+        else delete updated.photoUrl;
       }
 
       setMembers((prev) => prev.map((m) => (m.id === memberId ? updated : m)));
@@ -1190,6 +1200,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         if (hasAge) {
           firestorePatch.age = cleanAge !== undefined ? cleanAge : deleteField();
+        }
+        if (hasPhoto) {
+          firestorePatch.photoUrl = cleanPhoto !== undefined ? cleanPhoto : deleteField();
         }
         try {
           await updateDoc(doc(db, 'gyms', target.gymId, 'members', memberId), firestorePatch);

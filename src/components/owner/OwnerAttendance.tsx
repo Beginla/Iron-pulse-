@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
+  Camera,
   Clock,
   Copy,
   Download,
@@ -17,7 +18,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { TODAY_STR } from '../../data/seedData';
 import type { Member } from '../../types';
-import { addDaysFromDate, buildGymQrPayload, formatShortDate } from '../../utils/format';
+import { addDaysFromDate, buildGymQrPayload, compressImageFile, formatShortDate } from '../../utils/format';
 
 export function OwnerAttendance() {
   const {
@@ -39,6 +40,8 @@ export function OwnerAttendance() {
 
   const [newName, setNewName] = useState('');
   const [newAge, setNewAge] = useState('');
+  const [newPhotoUrl, setNewPhotoUrl] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [newPhone, setNewPhone] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newSlotId, setNewSlotId] = useState('');
@@ -150,7 +153,23 @@ export function OwnerAttendance() {
     setNewPlanId(defaultPlan?.id || '');
     setNewStartDate(TODAY_STR);
     setNewEndDate(addDaysFromDate(TODAY_STR, defaultPlan?.durationDays || 30));
+    setNewPhotoUrl('');
     setAddOpen(true);
+  };
+
+  const handleAddPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingPhoto(true);
+    try {
+      const compressed = await compressImageFile(file, 140000);
+      setNewPhotoUrl(compressed);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not process photo.', 'error');
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const handleAddMember = async (e: React.FormEvent) => {
@@ -165,11 +184,13 @@ export function OwnerAttendance() {
         : undefined;
     const start = newStartDate || TODAY_STR;
     const due = newEndDate || addDaysFromDate(start, plan.durationDays);
+    const trimmedPhoto = newPhotoUrl.trim();
     await addManualMember({
       gymId: activeOwnerGym.id,
       userId: `cust-${Date.now().toString(36)}`,
       name: newName.trim(),
       ...(validAge !== undefined ? { age: validAge } : {}),
+      ...(trimmedPhoto ? { photoUrl: trimmedPhoto } : {}),
       email: newEmail.trim() || `${newName.trim().toLowerCase().replace(/\s+/g, '.')}@member.local`,
       phone: newPhone.trim(),
       planId: plan.id,
@@ -184,6 +205,7 @@ export function OwnerAttendance() {
     });
     setNewName('');
     setNewAge('');
+    setNewPhotoUrl('');
     setNewPhone('');
     setNewEmail('');
     setAddOpen(false);
@@ -345,26 +367,39 @@ export function OwnerAttendance() {
                   key={member.id}
                   className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40 transition-colors"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-baseline gap-2">
-                      <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                        {member.name}
+                  <div className="flex items-center gap-3 min-w-0">
+                    {member.photoUrl ? (
+                      <img
+                        src={member.photoUrl}
+                        alt={member.name}
+                        className="w-10 h-10 rounded-full object-cover border border-zinc-200 dark:border-white/15 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] border border-emerald-200/70 dark:border-[#A3E635]/25 font-display font-semibold text-xs flex items-center justify-center shrink-0">
+                        {member.name.trim().slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-baseline gap-2">
+                        <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                          {member.name}
+                        </p>
+                        <span className="font-mono text-xs text-zinc-500 shrink-0">
+                          {member.membershipCode}
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums truncate">
+                        {typeof member.age === 'number' ? `${member.age} yrs · ` : ''}
+                        {member.phone ? `${member.phone} · ` : ''}
+                        {member.planName} · {member.slotLabel}
                       </p>
-                      <span className="font-mono text-xs text-zinc-500 shrink-0">
-                        {member.membershipCode}
-                      </span>
+                      <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums truncate">
+                        Start {formatShortDate(member.startDate)} · Due {formatShortDate(member.endDate)} ·{' '}
+                        <span className={member.isCheckedIn ? 'text-emerald-700 dark:text-emerald-400 font-medium' : ''}>
+                          {member.isCheckedIn ? `Inside since ${member.lastCheckInAt}` : `Last seen ${member.lastCheckInAt}`}
+                        </span>
+                      </p>
                     </div>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums truncate">
-                      {typeof member.age === 'number' ? `${member.age} yrs · ` : ''}
-                      {member.phone ? `${member.phone} · ` : ''}
-                      {member.planName} · {member.slotLabel}
-                    </p>
-                    <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums truncate">
-                      Start {formatShortDate(member.startDate)} · Due {formatShortDate(member.endDate)} ·{' '}
-                      <span className={member.isCheckedIn ? 'text-emerald-700 dark:text-emerald-400 font-medium' : ''}>
-                        {member.isCheckedIn ? `Inside since ${member.lastCheckInAt}` : `Last seen ${member.lastCheckInAt}`}
-                      </span>
-                    </p>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
@@ -733,6 +768,44 @@ export function OwnerAttendance() {
               </button>
             </div>
             <form onSubmit={(e) => void handleAddMember(e)} className="space-y-3">
+              <div className="flex items-center gap-3 p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/10">
+                {newPhotoUrl ? (
+                  <img
+                    src={newPhotoUrl}
+                    alt={newName || 'Member'}
+                    className="w-12 h-12 rounded-full object-cover border border-zinc-200 dark:border-white/15 shrink-0"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] border border-emerald-200/70 dark:border-[#A3E635]/25 font-display font-semibold text-sm flex items-center justify-center shrink-0">
+                    {(newName.trim() || 'M').slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className="h-8 px-3 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                      <Camera className="w-3.5 h-3.5" />
+                      {uploadingPhoto ? 'Uploading…' : newPhotoUrl ? 'Change pic' : 'Upload pic'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => void handleAddPhotoChange(e)}
+                        disabled={uploadingPhoto}
+                        className="sr-only"
+                      />
+                    </label>
+                    {newPhotoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setNewPhotoUrl('')}
+                        className="h-8 px-2.5 rounded-lg border border-zinc-200 dark:border-white/12 text-xs text-zinc-600 dark:text-zinc-300 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-zinc-500">Optional member photo (JPG/PNG/WebP)</p>
+                </div>
+              </div>
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-2">
                   <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Full name *</label>

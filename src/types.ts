@@ -90,6 +90,7 @@ export interface Member {
   userId: string;
   name: string;
   age?: number;
+  photoUrl?: string;
   email: string;
   phone: string;
   membershipCode: string;
