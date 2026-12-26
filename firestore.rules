@@ -104,12 +104,13 @@ service cloud.firestore {
 
     function isValidMember(data, gymId, memberId) {
       return data.keys().hasAll(['id', 'gymId', 'ownerId', 'userId', 'name', 'membershipCode', 'planId', 'planName', 'planPrice', 'slotId', 'slotLabel', 'status', 'paymentStatus', 'startDate', 'endDate', 'isCheckedIn', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'gymId', 'ownerId', 'userId', 'name', 'email', 'phone', 'membershipCode', 'planId', 'planName', 'planPrice', 'slotId', 'slotLabel', 'status', 'paymentStatus', 'startDate', 'endDate', 'attendanceCount', 'streakDays', 'isCheckedIn', 'lastCheckInAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'gymId', 'ownerId', 'userId', 'name', 'age', 'email', 'phone', 'membershipCode', 'planId', 'planName', 'planPrice', 'slotId', 'slotLabel', 'status', 'paymentStatus', 'startDate', 'endDate', 'attendanceCount', 'streakDays', 'isCheckedIn', 'lastCheckInAt', 'createdAt', 'updatedAt'])
         && data.id == memberId
         && data.gymId == gymId
         && isValidId(data.ownerId)
         && isValidId(data.userId)
         && isValidString(data.name, 1, 100)
+        && (!('age' in data) || (data.age is number && data.age >= 10 && data.age <= 110))
         && isValidOptionalString(data, 'email', 160)
         && isValidOptionalString(data, 'phone', 32)
         && isValidString(data.membershipCode, 2, 40)
@@ -307,7 +308,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (
-            (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'phone', 'planId', 'planName', 'planPrice', 'slotId', 'slotLabel', 'status', 'paymentStatus', 'startDate', 'endDate', 'attendanceCount', 'streakDays', 'isCheckedIn', 'lastCheckInAt', 'updatedAt']))
+            (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'age', 'email', 'phone', 'planId', 'planName', 'planPrice', 'slotId', 'slotLabel', 'status', 'paymentStatus', 'startDate', 'endDate', 'attendanceCount', 'streakDays', 'isCheckedIn', 'lastCheckInAt', 'updatedAt']))
             || (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['slotId', 'slotLabel', 'isCheckedIn', 'lastCheckInAt', 'attendanceCount', 'streakDays', 'updatedAt']))
           );
         allow delete: if isVerified() && isValidId(gymId) && isValidId(memberId)

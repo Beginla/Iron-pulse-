@@ -59,6 +59,16 @@ export function addDaysIso(days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+export function addDaysFromDate(dateStr: string, days: number): string {
+  const parsed = dateStr ? new Date(`${dateStr}T00:00:00`) : new Date();
+  if (Number.isNaN(parsed.getTime())) return addDaysIso(days);
+  parsed.setDate(parsed.getDate() + days);
+  const y = parsed.getFullYear();
+  const m = String(parsed.getMonth() + 1).padStart(2, '0');
+  const day = String(parsed.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export function currentTimeLabel(): string {
   return new Date().toLocaleTimeString('en-US', {
     hour: '2-digit',

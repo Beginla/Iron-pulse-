@@ -17,7 +17,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { TODAY_STR } from '../../data/seedData';
 import type { Member } from '../../types';
-import { addDaysIso, buildGymQrPayload } from '../../utils/format';
+import { addDaysFromDate, buildGymQrPayload, formatShortDate } from '../../utils/format';
 
 export function OwnerAttendance() {
   const {
@@ -38,10 +38,13 @@ export function OwnerAttendance() {
   const [addOpen, setAddOpen] = useState(false);
 
   const [newName, setNewName] = useState('');
+  const [newAge, setNewAge] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newSlotId, setNewSlotId] = useState('');
   const [newPlanId, setNewPlanId] = useState('');
+  const [newStartDate, setNewStartDate] = useState(TODAY_STR);
+  const [newEndDate, setNewEndDate] = useState('');
 
   const [recordSearch, setRecordSearch] = useState('');
   const [recordDate, setRecordDate] = useState('');
@@ -142,8 +145,11 @@ export function OwnerAttendance() {
   };
 
   const handleOpenAdd = () => {
+    const defaultPlan = activeOwnerGym.plans[0];
     setNewSlotId(activeOwnerGym.slots[0]?.id || '');
-    setNewPlanId(activeOwnerGym.plans[0]?.id || '');
+    setNewPlanId(defaultPlan?.id || '');
+    setNewStartDate(TODAY_STR);
+    setNewEndDate(addDaysFromDate(TODAY_STR, defaultPlan?.durationDays || 30));
     setAddOpen(true);
   };
 
@@ -152,10 +158,18 @@ export function OwnerAttendance() {
     if (!newName.trim()) return;
     const plan = activeOwnerGym.plans.find((p) => p.id === newPlanId) || activeOwnerGym.plans[0];
     const slot = activeOwnerGym.slots.find((s) => s.id === newSlotId) || activeOwnerGym.slots[0];
+    const parsedAge = newAge.trim() ? Number(newAge.trim()) : undefined;
+    const validAge =
+      typeof parsedAge === 'number' && Number.isFinite(parsedAge) && parsedAge >= 10 && parsedAge <= 110
+        ? Math.round(parsedAge)
+        : undefined;
+    const start = newStartDate || TODAY_STR;
+    const due = newEndDate || addDaysFromDate(start, plan.durationDays);
     await addManualMember({
       gymId: activeOwnerGym.id,
       userId: `cust-${Date.now().toString(36)}`,
       name: newName.trim(),
+      ...(validAge !== undefined ? { age: validAge } : {}),
       email: newEmail.trim() || `${newName.trim().toLowerCase().replace(/\s+/g, '.')}@member.local`,
       phone: newPhone.trim(),
       planId: plan.id,
@@ -165,10 +179,11 @@ export function OwnerAttendance() {
       slotLabel: `${slot.label} (${slot.startTime}–${slot.endTime})`,
       status: 'active',
       paymentStatus: 'paid',
-      startDate: TODAY_STR,
-      endDate: addDaysIso(plan.durationDays),
+      startDate: start,
+      endDate: due,
     });
     setNewName('');
+    setNewAge('');
     setNewPhone('');
     setNewEmail('');
     setAddOpen(false);
@@ -340,7 +355,12 @@ export function OwnerAttendance() {
                       </span>
                     </div>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums truncate">
-                      {member.slotLabel} · {member.planName} ·{' '}
+                      {typeof member.age === 'number' ? `${member.age} yrs · ` : ''}
+                      {member.phone ? `${member.phone} · ` : ''}
+                      {member.planName} · {member.slotLabel}
+                    </p>
+                    <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums truncate">
+                      Start {formatShortDate(member.startDate)} · Due {formatShortDate(member.endDate)} ·{' '}
                       <span className={member.isCheckedIn ? 'text-emerald-700 dark:text-emerald-400 font-medium' : ''}>
                         {member.isCheckedIn ? `Inside since ${member.lastCheckInAt}` : `Last seen ${member.lastCheckInAt}`}
                       </span>
@@ -713,25 +733,41 @@ export function OwnerAttendance() {
               </button>
             </div>
             <form onSubmit={(e) => void handleAddMember(e)} className="space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Full name *</label>
-                <input
-                  type="text"
-                  required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
-                />
+              <div className="grid grid-cols-3 gap-3">
+                <div className="col-span-2">
+                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Full name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="Enter member name"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Age</label>
+                  <input
+                    type="number"
+                    min={10}
+                    max={110}
+                    value={newAge}
+                    onChange={(e) => setNewAge(e.target.value)}
+                    placeholder="24"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Phone</label>
+                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Mobile number *</label>
                   <input
                     type="tel"
+                    required
                     value={newPhone}
                     onChange={(e) => setNewPhone(e.target.value)}
                     placeholder="+91 ..."
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -740,7 +776,7 @@ export function OwnerAttendance() {
                     type="email"
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
-                    placeholder="name@email.com"
+                    placeholder="Enter email"
                     className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
@@ -749,13 +785,45 @@ export function OwnerAttendance() {
                 <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Plan</label>
                 <select
                   value={newPlanId}
-                  onChange={(e) => setNewPlanId(e.target.value)}
+                  onChange={(e) => {
+                    const pid = e.target.value;
+                    setNewPlanId(pid);
+                    const p = activeOwnerGym.plans.find((pl) => pl.id === pid);
+                    if (p) setNewEndDate(addDaysFromDate(newStartDate || TODAY_STR, p.durationDays));
+                  }}
                   className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
                 >
                   {activeOwnerGym.plans.map((p) => (
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Start date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={newStartDate}
+                    onChange={(e) => {
+                      const s = e.target.value;
+                      setNewStartDate(s);
+                      const p = activeOwnerGym.plans.find((pl) => pl.id === newPlanId);
+                      if (s && p) setNewEndDate(addDaysFromDate(s, p.durationDays));
+                    }}
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Due date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={newEndDate}
+                    onChange={(e) => setNewEndDate(e.target.value)}
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Daily time slot</label>

@@ -14,6 +14,7 @@ import {
   Sun,
   Trash2,
   User,
+  Users,
   Utensils,
   X,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ import { LoadingScreen } from './components/fx/LoadingScreen';
 import { SuperAdminDashboard } from './components/admin/SuperAdminDashboard';
 import { NotificationsDrawer } from './components/NotificationsDrawer';
 import { OwnerOverview } from './components/owner/OwnerOverview';
+import { OwnerMembers } from './components/owner/OwnerMembers';
 import { GymOnboarding } from './components/owner/GymOnboarding';
 import { OwnerPayments } from './components/owner/OwnerPayments';
 import { OwnerAttendance } from './components/owner/OwnerAttendance';
@@ -44,6 +46,7 @@ import type { CustomerSection, OwnerSection, SubscriptionPlan } from './types';
 
 const OWNER_NAV: { id: OwnerSection; label: string; short: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', short: 'Home', icon: LayoutDashboard },
+  { id: 'members', label: 'Members', short: 'Members', icon: Users },
   { id: 'attendance', label: 'Desk QR & Check-In', short: 'QR', icon: QrCode },
   { id: 'payments', label: 'Payments', short: 'Revenue', icon: CreditCard },
   { id: 'onboarding', label: 'Gym Profile', short: 'Gym', icon: Building2 },
@@ -366,6 +369,7 @@ function PortalShell() {
           {portalRole === 'owner' ? (
             <>
               {ownerSection === 'overview' && <OwnerOverview onNavigate={setOwnerSection} />}
+              {ownerSection === 'members' && <OwnerMembers onNavigate={setOwnerSection} />}
               {ownerSection === 'onboarding' && (
                 <GymOnboarding onDone={() => setOwnerSection('overview')} />
               )}

@@ -89,6 +89,7 @@ export interface Member {
   ownerId: string;
   userId: string;
   name: string;
+  age?: number;
   email: string;
   phone: string;
   membershipCode: string;
@@ -201,7 +202,7 @@ export interface AppNotification {
   paymentLink?: string;
 }
 
-export type OwnerSection = 'overview' | 'onboarding' | 'payments' | 'attendance' | 'nutrition' | 'products';
+export type OwnerSection = 'overview' | 'members' | 'onboarding' | 'payments' | 'attendance' | 'nutrition' | 'products';
 export type CustomerSection = 'discover' | 'membership' | 'attendance' | 'nutrition' | 'products' | 'profile';
 export type PlatformRole = 'super_admin' | 'gym_owner' | 'gym_member';
 export type PlanCode = 'owner_monthly' | 'member_15d';

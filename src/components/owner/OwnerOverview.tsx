@@ -5,6 +5,7 @@ import {
   Plus,
   QrCode,
   ShoppingBag,
+  Users,
   Utensils,
 } from 'lucide-react';
 import {
@@ -138,10 +139,10 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
       {/* Quick Actions */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
+          { label: 'Track members', sub: 'Name, age, phone & due dates', icon: Users, target: 'members' as OwnerSection },
           { label: 'Edit gym profile', sub: 'Photos, slots & pricing', icon: Plus, target: 'onboarding' as OwnerSection },
           { label: 'Desk QR & attendance', sub: 'Scan code or toggle', icon: QrCode, target: 'attendance' as OwnerSection },
           { label: 'Assign diet plan', sub: 'Macros & meal timing', icon: Utensils, target: 'nutrition' as OwnerSection },
-          { label: 'Manage products', sub: 'Supplements & gear', icon: ShoppingBag, target: 'products' as OwnerSection },
         ].map((item) => {
           const Icon = item.icon;
           return (

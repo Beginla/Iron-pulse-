@@ -115,6 +115,16 @@ interface AppContextValue {
       'id' | 'ownerId' | 'membershipCode' | 'attendanceCount' | 'streakDays' | 'isCheckedIn' | 'lastCheckInAt'
     >,
   ) => Promise<void>;
+  updateMemberDetails: (
+    memberId: string,
+    patch: Partial<
+      Pick<
+        Member,
+        'name' | 'age' | 'phone' | 'email' | 'planId' | 'planName' | 'planPrice' | 'slotId' | 'slotLabel' | 'startDate' | 'endDate' | 'status' | 'paymentStatus'
+      >
+    >,
+  ) => Promise<void>;
+  deleteMember: (memberId: string) => Promise<void>;
   recordOwnerPayment: (paymentId: string) => Promise<void>;
   sendFeeReminder: (
     member: Member,
@@ -1085,16 +1095,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       >,
     ) => {
       if (!profile) return;
+      const cleanAge =
+        typeof input.age === 'number' && Number.isFinite(input.age) && input.age >= 10 && input.age <= 110
+          ? Math.round(input.age)
+          : undefined;
       const newMember: Member = {
         ...input,
+        ...(cleanAge !== undefined ? { age: cleanAge } : {}),
         id: generateId('mem'),
         ownerId: firebaseUser?.uid || profile.uid,
-        membershipCode: `IF-${Math.floor(2100 + Math.random() * 7800)}`,
+        membershipCode: `MF-${Math.floor(2100 + Math.random() * 7800)}`,
         attendanceCount: 0,
         streakDays: 0,
         isCheckedIn: false,
         lastCheckInAt: 'Not checked in yet',
       };
+      if (cleanAge === undefined) {
+        delete newMember.age;
+      }
       setMembers((prev) => [newMember, ...prev]);
 
       if (firebaseUser?.emailVerified) {
@@ -1112,6 +1130,93 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       notify(`Added ${newMember.name} (${newMember.membershipCode}).`);
     },
     [firebaseUser, profile, notify],
+  );
+
+  const updateMemberDetails = useCallback(
+    async (
+      memberId: string,
+      patch: Partial<
+        Pick<
+          Member,
+          'name' | 'age' | 'phone' | 'email' | 'planId' | 'planName' | 'planPrice' | 'slotId' | 'slotLabel' | 'startDate' | 'endDate' | 'status' | 'paymentStatus'
+        >
+      >,
+    ) => {
+      const target = members.find((m) => m.id === memberId);
+      if (!target) return;
+
+      const hasAge = Object.prototype.hasOwnProperty.call(patch, 'age');
+      const cleanAge =
+        typeof patch.age === 'number' && Number.isFinite(patch.age) && patch.age >= 10 && patch.age <= 110
+          ? Math.round(patch.age)
+          : undefined;
+
+      const updated: Member = {
+        ...target,
+        ...patch,
+      };
+      if (hasAge) {
+        if (cleanAge !== undefined) {
+          updated.age = cleanAge;
+        } else {
+          delete updated.age;
+        }
+      }
+
+      setMembers((prev) => prev.map((m) => (m.id === memberId ? updated : m)));
+
+      if (firebaseUser?.emailVerified) {
+        const firestorePatch: Record<string, unknown> = {
+          updatedAt: serverTimestamp(),
+        };
+        const allowedKeys = [
+          'name',
+          'phone',
+          'email',
+          'planId',
+          'planName',
+          'planPrice',
+          'slotId',
+          'slotLabel',
+          'startDate',
+          'endDate',
+          'status',
+          'paymentStatus',
+        ] as const;
+        for (const k of allowedKeys) {
+          if (patch[k] !== undefined) {
+            firestorePatch[k] = patch[k];
+          }
+        }
+        if (hasAge) {
+          firestorePatch.age = cleanAge !== undefined ? cleanAge : deleteField();
+        }
+        try {
+          await updateDoc(doc(db, 'gyms', target.gymId, 'members', memberId), firestorePatch);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, `gyms/${target.gymId}/members/${memberId}`);
+        }
+      }
+      notify(`Updated details for ${updated.name}.`);
+    },
+    [firebaseUser, members, notify],
+  );
+
+  const deleteMember = useCallback(
+    async (memberId: string) => {
+      const target = members.find((m) => m.id === memberId);
+      if (!target) return;
+      setMembers((prev) => prev.filter((m) => m.id !== memberId));
+      if (firebaseUser?.emailVerified) {
+        try {
+          await deleteDoc(doc(db, 'gyms', target.gymId, 'members', memberId));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `gyms/${target.gymId}/members/${memberId}`);
+        }
+      }
+      notify(`Removed ${target.name} from roster.`);
+    },
+    [firebaseUser, members, notify],
   );
 
   const recordOwnerPayment = useCallback(
@@ -1582,6 +1687,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     rotateGymCheckInCode,
     toggleMemberCheckIn,
     addManualMember,
+    updateMemberDetails,
+    deleteMember,
     recordOwnerPayment,
     sendFeeReminder,
     saveDietPlan,
