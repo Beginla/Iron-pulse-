@@ -2069,6 +2069,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const gym = gyms.find((g) => g.id === targetMember.gymId);
       const slot = gym?.slots.find((s) => s.id === slotId);
       if (!slot) return;
+      const previousSlotId = targetMember.slotId;
+      const previousSlotLabel = targetMember.slotLabel;
       const label = `${slot.label} (${slot.startTime}–${slot.endTime})`;
       setMembers((prev) =>
         prev.map((m) => (m.id === memberId ? { ...m, slotId: slot.id, slotLabel: label } : m)),
@@ -2081,7 +2083,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             updatedAt: serverTimestamp(),
           });
         } catch {
-          // ignore
+          setMembers((prev) =>
+            prev.map((m) =>
+              m.id === memberId
+                ? { ...m, slotId: previousSlotId, slotLabel: previousSlotLabel }
+                : m,
+            ),
+          );
+          notify('Could not switch batch slot. Please ensure your membership is active.', 'error');
+          return;
         }
       }
       notify(`Switched daily batch to ${slot.label}.`);

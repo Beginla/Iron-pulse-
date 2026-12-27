@@ -123,7 +123,7 @@ export function NotificationsDrawer({
                   key={item.id}
                   onClick={() => markNotificationRead(item.id)}
                   className={`px-5 py-4 flex gap-3 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors ${
-                    !item.read ? 'bg-emerald-50/60 dark:bg-[#0066FF]/8' : ''
+                    !item.read ? 'bg-blue-50/70 dark:bg-[#0066FF]/10' : ''
                   }`}
                 >
                   <div className="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center shrink-0 mt-0.5">
@@ -165,7 +165,7 @@ export function NotificationsDrawer({
                               <button
                                 type="button"
                                 onClick={() => handleCopyUpi(resolvedUpi)}
-                                className="text-[11px] font-medium text-emerald-700 dark:text-[#00A3FF] hover:underline inline-flex items-center gap-1 shrink-0"
+                                className="text-[11px] font-medium text-[#0066FF] dark:text-[#00A3FF] hover:underline inline-flex items-center gap-1 shrink-0"
                               >
                                 <Copy className="w-3 h-3" />
                                 Copy
@@ -203,7 +203,7 @@ export function NotificationsDrawer({
                               onOpenMembership();
                               onClose();
                             }}
-                            className="w-full text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-emerald-700 dark:text-[#00A3FF] underline underline-offset-2 text-center pt-0.5"
+                            className="w-full text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-[#0066FF] dark:text-[#00A3FF] underline underline-offset-2 text-center pt-0.5"
                           >
                             View all payment options & receipt
                           </button>
@@ -212,7 +212,7 @@ export function NotificationsDrawer({
                     )}
 
                     {!item.read && (
-                      <span className="inline-block mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-[#00A3FF]">
+                      <span className="inline-block mt-1.5 text-[11px] font-medium text-[#0066FF] dark:text-[#00A3FF]">
                         Unread
                       </span>
                     )}

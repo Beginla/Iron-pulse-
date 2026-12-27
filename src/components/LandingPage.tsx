@@ -196,12 +196,68 @@ export function LandingPage({
   const [contactPhone, setContactPhone] = useState('');
   const [contactMessage, setContactMessage] = useState('');
   const [contactSent, setContactSent] = useState(false);
+  const [contactErrors, setContactErrors] = useState<{
+    name?: string;
+    email?: string;
+    message?: string;
+  }>({});
+  const [activeSection, setActiveSection] = useState<string>('');
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   useGsapReveal(rootRef);
 
   useEffect(() => {
     void fetchConfigStatus().then(setConfig);
   }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const scrollable = Math.max(1, doc.scrollHeight - window.innerHeight);
+      setScrollProgress(Math.min(1, Math.max(0, window.scrollY / scrollable)));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    const sectionIds = ['about', 'facilities', 'training', 'trainers', 'pricing', 'contact'];
+    const sections = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (sections.length === 0 || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target?.id) {
+          setActiveSection(`#${visible[0].target.id}`);
+        }
+      },
+      { rootMargin: '-28% 0px -58% 0px', threshold: [0.1, 0.25, 0.5] },
+    );
+
+    sections.forEach((sec) => observer.observe(sec));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
   const realTrainers = useMemo(() => {
     return gyms
@@ -230,14 +286,24 @@ export function LandingPage({
 
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
-      notify('Please enter your name, email, and message.', 'error');
+    const nextErrors: { name?: string; email?: string; message?: string } = {};
+    if (!contactName.trim()) {
+      nextErrors.name = 'Please enter your full name.';
+    }
+    if (!contactEmail.trim()) {
+      nextErrors.email = 'Please enter your email address.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
+      nextErrors.email = 'Enter a valid email address (e.g. name@domain.com).';
+    }
+    if (!contactMessage.trim()) {
+      nextErrors.message = 'Please add a short message so our team can help.';
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setContactErrors(nextErrors);
+      notify('Please fix the highlighted contact fields.', 'error');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
-      notify('Please enter a valid email address.', 'error');
-      return;
-    }
+    setContactErrors({});
     setContactSent(true);
     notify('Inquiry received! Our team will reach out shortly.', 'success');
     setContactName('');
@@ -249,6 +315,13 @@ export function LandingPage({
 
   return (
     <div ref={rootRef} className="min-h-screen bg-[#05070D] text-white overflow-x-clip">
+      <a
+        href="#top"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[#0066FF] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
+
       {/* Sticky Glass Navigation */}
       <header className="sticky top-0 z-40 h-16 border-b border-[#1C2B45]/90 bg-[#05070D]/85 backdrop-blur-2xl">
         <div className="max-w-7xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
@@ -256,20 +329,32 @@ export function LandingPage({
             <BrandLogo size="md" showSubtitle />
           </a>
 
-          <nav className="hidden lg:flex items-center gap-7 text-[13px] font-medium text-[#A7B2C5]">
-            {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="hover:text-[#00A3FF] transition-colors"
-              >
-                {link.label}
-              </a>
-            ))}
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-7 text-[13px] font-medium text-[#A7B2C5]">
+            {navLinks.map((link) => {
+              const isActive = activeSection === link.href;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  aria-current={isActive ? 'true' : undefined}
+                  className={`relative py-1 transition-colors ${
+                    isActive ? 'text-white' : 'hover:text-[#00A3FF]'
+                  }`}
+                >
+                  {link.label}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 right-0 -bottom-[20px] h-[2px] rounded-full bg-gradient-to-r from-[#0066FF] to-[#00A3FF]"
+                    />
+                  )}
+                </a>
+              );
+            })}
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="hover:text-[#00A3FF] transition-colors cursor-pointer"
+              className="py-1 hover:text-[#00A3FF] transition-colors cursor-pointer"
             >
               Admin
             </button>
@@ -290,36 +375,58 @@ export function LandingPage({
             onClick={() => setMobileMenuOpen((v) => !v)}
             className="md:hidden h-10 w-10 rounded-lg border border-[#1C2B45] bg-[#0B1020] flex items-center justify-center text-white cursor-pointer"
             aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
 
+        {/* Scroll Progress Hairline */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] overflow-hidden"
+        >
+          <div
+            className="h-full origin-left bg-gradient-to-r from-[#0066FF] via-[#168BFF] to-[#00A3FF] transition-transform duration-75"
+            style={{ transform: `scaleX(${scrollProgress})` }}
+          />
+        </div>
+
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
           <motion.div
+            id="mobile-nav-drawer"
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18 }}
-            className="md:hidden absolute top-16 inset-x-0 bg-[#0B1020]/98 backdrop-blur-2xl border-b border-[#1C2B45] p-5 space-y-2.5 shadow-2xl"
+            className="md:hidden absolute top-16 inset-x-0 bg-[#0B1020]/98 backdrop-blur-2xl border-b border-[#1C2B45] p-5 space-y-1.5 shadow-2xl"
           >
-            {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block py-2 text-sm font-medium text-[#A7B2C5] hover:text-white"
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) => {
+              const isActive = activeSection === link.href;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-current={isActive ? 'true' : undefined}
+                  className={`block py-2 px-2 rounded-lg text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-[#0066FF]/15 text-[#00A3FF]'
+                      : 'text-[#A7B2C5] hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
             <button
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
                 onOpenAdmin();
               }}
-              className="block py-2 text-sm font-medium text-[#A7B2C5] hover:text-white"
+              className="block w-full text-left py-2 px-2 rounded-lg text-sm font-medium text-[#A7B2C5] hover:text-white hover:bg-white/5"
             >
               Super Admin
             </button>
@@ -1118,28 +1225,61 @@ export function LandingPage({
               <form onSubmit={handleContactSubmit} className="space-y-4" noValidate>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#A7B2C5]">Full Name</label>
+                    <label htmlFor="contact-name" className="text-xs font-medium text-[#A7B2C5]">
+                      Full Name <span className="text-[#00A3FF]">*</span>
+                    </label>
                     <Input
+                      id="contact-name"
                       value={contactName}
-                      onChange={(e) => setContactName(e.target.value)}
+                      onChange={(e) => {
+                        setContactName(e.target.value);
+                        if (contactErrors.name) {
+                          setContactErrors((prev) => ({ ...prev, name: undefined }));
+                        }
+                      }}
                       placeholder="Your name"
+                      aria-invalid={Boolean(contactErrors.name)}
+                      aria-describedby={contactErrors.name ? 'contact-name-error' : undefined}
+                      className={contactErrors.name ? 'border-red-500/70 focus-visible:border-red-400 focus-visible:ring-red-500/25' : ''}
                     />
+                    {contactErrors.name && (
+                      <p id="contact-name-error" className="text-[11px] text-red-400">
+                        {contactErrors.name}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#A7B2C5]">Email Address</label>
+                    <label htmlFor="contact-email" className="text-xs font-medium text-[#A7B2C5]">
+                      Email Address <span className="text-[#00A3FF]">*</span>
+                    </label>
                     <Input
+                      id="contact-email"
                       type="email"
                       value={contactEmail}
-                      onChange={(e) => setContactEmail(e.target.value)}
+                      onChange={(e) => {
+                        setContactEmail(e.target.value);
+                        if (contactErrors.email) {
+                          setContactErrors((prev) => ({ ...prev, email: undefined }));
+                        }
+                      }}
                       placeholder="you@example.com"
+                      aria-invalid={Boolean(contactErrors.email)}
+                      aria-describedby={contactErrors.email ? 'contact-email-error' : undefined}
+                      className={contactErrors.email ? 'border-red-500/70 focus-visible:border-red-400 focus-visible:ring-red-500/25' : ''}
                     />
+                    {contactErrors.email && (
+                      <p id="contact-email-error" className="text-[11px] text-red-400">
+                        {contactErrors.email}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#A7B2C5]">
+                  <label htmlFor="contact-phone" className="text-xs font-medium text-[#A7B2C5]">
                     Mobile Number (optional)
                   </label>
                   <Input
+                    id="contact-phone"
                     type="tel"
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
@@ -1147,14 +1287,33 @@ export function LandingPage({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#A7B2C5]">Message</label>
+                  <label htmlFor="contact-message" className="text-xs font-medium text-[#A7B2C5]">
+                    Message <span className="text-[#00A3FF]">*</span>
+                  </label>
                   <textarea
+                    id="contact-message"
                     rows={4}
                     value={contactMessage}
-                    onChange={(e) => setContactMessage(e.target.value)}
+                    onChange={(e) => {
+                      setContactMessage(e.target.value);
+                      if (contactErrors.message) {
+                        setContactErrors((prev) => ({ ...prev, message: undefined }));
+                      }
+                    }}
                     placeholder="Tell us about your gym or membership inquiry..."
-                    className="flex w-full rounded-lg border border-[#1C2B45] bg-[#0B1020] px-3.5 py-2.5 text-sm text-white placeholder:text-[#A7B2C5]/60 transition-colors focus-visible:outline-none focus-visible:border-[#00A3FF] focus-visible:ring-2 focus-visible:ring-[#0066FF]/30 resize-none"
+                    aria-invalid={Boolean(contactErrors.message)}
+                    aria-describedby={contactErrors.message ? 'contact-message-error' : undefined}
+                    className={`flex w-full rounded-lg border bg-[#0B1020] px-3.5 py-2.5 text-sm text-white placeholder:text-[#A7B2C5]/60 transition-colors focus-visible:outline-none focus-visible:ring-2 resize-none ${
+                      contactErrors.message
+                        ? 'border-red-500/70 focus-visible:border-red-400 focus-visible:ring-red-500/25'
+                        : 'border-[#1C2B45] focus-visible:border-[#00A3FF] focus-visible:ring-[#0066FF]/30'
+                    }`}
                   />
+                  {contactErrors.message && (
+                    <p id="contact-message-error" className="text-[11px] text-red-400">
+                      {contactErrors.message}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <Button type="submit" size="lg">

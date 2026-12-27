@@ -50,7 +50,7 @@ function MemberAvatar({ name, photoUrl, size = 'md' }: { name: string; photoUrl?
   }
   return (
     <div
-      className={`${dim} rounded-full bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] border border-emerald-200/70 dark:border-[#00A3FF]/25 font-display font-semibold flex items-center justify-center shrink-0`}
+      className={`${dim} rounded-full bg-blue-50 dark:bg-[#0066FF]/12 text-[#0066FF] dark:text-[#00A3FF] border border-blue-200/70 dark:border-[#00A3FF]/25 font-display font-semibold flex items-center justify-center shrink-0`}
     >
       {memberInitials(name)}
     </div>
@@ -83,7 +83,7 @@ function statusBadgeMeta(status: MemberStatus) {
     case 'active':
       return {
         label: 'Active',
-        cls: 'bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] border-emerald-200 dark:border-[#00A3FF]/25',
+        cls: 'bg-blue-50 dark:bg-[#0066FF]/12 text-[#0066FF] dark:text-[#00A3FF] border-blue-200 dark:border-[#00A3FF]/25',
       };
     case 'expiring':
       return {
@@ -181,7 +181,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
   if (!activeOwnerGym) {
     return (
       <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-10 sm:p-14 text-center max-w-2xl mx-auto">
-        <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] flex items-center justify-center mx-auto mb-4">
+        <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-[#0066FF]/12 text-[#0066FF] dark:text-[#00A3FF] flex items-center justify-center mx-auto mb-4">
           <Users className="w-6 h-6" />
         </div>
         <h1 className="font-display text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
@@ -433,25 +433,25 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Total members</p>
           <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1.5 tabular-nums">
             {counts.total}
           </p>
         </div>
-        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Active</p>
-          <p className="font-mono text-2xl font-semibold text-emerald-700 dark:text-[#00A3FF] mt-1.5 tabular-nums">
+          <p className="font-mono text-2xl font-semibold text-[#0066FF] dark:text-[#00A3FF] mt-1.5 tabular-nums">
             {counts.active}
           </p>
         </div>
-        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Due soon (≤5d)</p>
           <p className="font-mono text-2xl font-semibold text-amber-600 dark:text-amber-300 mt-1.5 tabular-nums">
             {counts.expiring}
           </p>
         </div>
-        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Expired / Overdue</p>
           <p className="font-mono text-2xl font-semibold text-red-600 dark:text-red-400 mt-1.5 tabular-nums">
             {counts.expired}
@@ -460,8 +460,8 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
       </div>
 
       {/* Filters & Directory */}
-      <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 overflow-hidden">
-        <div className="p-4 border-b border-zinc-100 dark:border-white/8 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] overflow-hidden">
+        <div className="p-4 border-b border-zinc-100 dark:border-[#1C2B45] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-sm">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -526,7 +526,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 bg-zinc-50/70 dark:bg-white/[0.02] border-b border-zinc-100 dark:border-white/8">
+                <thead className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 bg-zinc-50/70 dark:bg-white/[0.02] border-b border-zinc-100 dark:border-[#1C2B45]">
                   <tr>
                     <th className="text-left font-medium px-5 py-3">Member</th>
                     <th className="text-left font-medium px-3 py-3">Age</th>
@@ -565,7 +565,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                           {member.phone ? (
                             <a
                               href={`tel:${member.phone}`}
-                              className="inline-flex items-center gap-1.5 font-mono text-xs text-zinc-800 dark:text-zinc-200 hover:text-emerald-700 dark:hover:text-[#00A3FF]"
+                              className="inline-flex items-center gap-1.5 font-mono text-xs text-zinc-800 dark:text-zinc-200 hover:text-[#0066FF] dark:hover:text-[#00A3FF]"
                             >
                               <Phone className="w-3 h-3 text-zinc-400" />
                               {member.phone}
@@ -617,7 +617,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                             <button
                               type="button"
                               onClick={() => openEditModal(member)}
-                              className="h-8 w-8 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 inline-flex items-center justify-center cursor-pointer"
+                              className="h-8 w-8 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 inline-flex items-center justify-center cursor-pointer"
                               aria-label={`Edit ${member.name}`}
                               title="Edit details"
                             >
@@ -626,7 +626,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                             <button
                               type="button"
                               onClick={() => void sendFeeReminder(member)}
-                              className="h-8 w-8 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-zinc-600 dark:text-zinc-300 hover:text-emerald-700 dark:hover:text-[#00A3FF] hover:bg-zinc-100 dark:hover:bg-white/8 inline-flex items-center justify-center cursor-pointer"
+                              className="h-8 w-8 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-zinc-600 dark:text-zinc-300 hover:text-[#0066FF] dark:hover:text-[#00A3FF] hover:bg-zinc-100 dark:hover:bg-white/5 inline-flex items-center justify-center cursor-pointer"
                               aria-label={`Remind ${member.name}`}
                               title="Send due reminder"
                             >
@@ -806,7 +806,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                       <button
                         type="button"
                         onClick={() => setPhotoUrl('')}
-                        className="h-8 px-2.5 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer"
+                        className="h-8 px-2.5 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/5 cursor-pointer"
                       >
                         Remove
                       </button>

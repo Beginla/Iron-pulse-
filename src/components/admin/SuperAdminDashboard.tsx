@@ -286,7 +286,7 @@ export function SuperAdminDashboard({ open, onClose }: { open: boolean; onClose:
                   {overview.auditLogs.map((log) => (
                     <div
                       key={log.id}
-                      className="rounded-xl bg-[#0B1020] border border-white/8 p-3 flex items-center justify-between gap-3 text-xs"
+                      className="rounded-xl bg-[#0B1020] border border-[#1C2B45] p-3 flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0">
                         <p className="font-mono text-[#00A3FF] truncate">{log.action}</p>

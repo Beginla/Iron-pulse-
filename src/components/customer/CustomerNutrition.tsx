@@ -88,7 +88,7 @@ export function CustomerNutrition() {
                     <div key={meal.id} className="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-baseline gap-2.5">
-                          <span className="font-mono text-xs font-medium text-emerald-700 dark:text-[#00A3FF] tabular-nums shrink-0">
+                          <span className="font-mono text-xs font-medium text-[#0066FF] dark:text-[#00A3FF] tabular-nums shrink-0">
                             {meal.time}
                           </span>
                           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">

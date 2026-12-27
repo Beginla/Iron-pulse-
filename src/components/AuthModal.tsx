@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -36,6 +37,17 @@ export function AuthModal() {
     resolver: zodResolver(authSchema),
     defaultValues: { fullName: '', email: '', password: '' },
   });
+
+  useEffect(() => {
+    if (!isAuthModalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !submitting) {
+        setAuthModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAuthModalOpen, setAuthModalOpen, submitting]);
 
   if (!isAuthModalOpen) return null;
 
@@ -124,26 +136,41 @@ export function AuthModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
-      <div className="w-full max-w-md rounded-2xl glass-card border border-[#00A3FF]/25 overflow-hidden shadow-2xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) {
+          setAuthModalOpen(false);
+        }
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.97, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+        className="w-full max-w-md rounded-2xl glass-card border border-[#00A3FF]/25 overflow-hidden shadow-2xl"
+      >
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#1C2B45]">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-display text-lg font-semibold text-white">
+              <h2 id="auth-modal-title" className="font-display text-lg font-semibold text-white">
                 {mode === 'login' ? 'Sign in to MAX FITNESS' : 'Create your account'}
               </h2>
               <Badge variant={isSupabaseConfigured ? 'neon' : 'subtle'}>
                 {isSupabaseConfigured ? 'Supabase Live' : 'Hybrid Auth'}
               </Badge>
             </div>
-            <p className="text-xs text-zinc-400 mt-1">
+            <p className="text-xs text-[#A7B2C5] mt-1">
               Role-based access control powered by Zod validation
             </p>
           </div>
           <button
             type="button"
             onClick={() => setAuthModalOpen(false)}
-            className="h-9 w-9 flex items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white transition-colors"
+            className="h-9 w-9 flex items-center justify-center rounded-lg text-[#A7B2C5] hover:bg-white/10 hover:text-white transition-colors"
             aria-label="Close sign in dialog"
           >
             <X className="w-5 h-5" />
@@ -171,7 +198,7 @@ export function AuthModal() {
                   className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
                     active
                       ? 'bg-[#0066FF] text-white shadow-sm'
-                      : 'text-zinc-400 hover:text-white'
+                      : 'text-[#A7B2C5] hover:text-white'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -191,9 +218,9 @@ export function AuthModal() {
                 Continue with Google ({role === 'owner' ? 'Gym Owner' : 'Member'})
               </Button>
               <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-white/10" />
-                <span className="text-[11px] font-mono text-zinc-500 uppercase">or email</span>
-                <div className="h-px flex-1 bg-white/10" />
+                <div className="h-px flex-1 bg-[#1C2B45]" />
+                <span className="text-[11px] font-mono text-[#A7B2C5]/75 uppercase">or email</span>
+                <div className="h-px flex-1 bg-[#1C2B45]" />
               </div>
             </>
           )}
@@ -212,7 +239,7 @@ export function AuthModal() {
                 className={`pb-2.5 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors ${
                   mode === tab
                     ? 'border-[#00A3FF] text-[#00A3FF]'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-200'
+                    : 'border-transparent text-[#A7B2C5]/75 hover:text-white'
                 }`}
               >
                 {tab === 'login' ? 'Sign In' : 'Register'}
@@ -223,13 +250,13 @@ export function AuthModal() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
             {mode === 'register' && (
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1.5">Full name</label>
+                <label className="block text-xs font-medium text-[#A7B2C5] mb-1.5">Full name</label>
                 <Input {...register('fullName')} placeholder="Arjun Mehta" />
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-[#A7B2C5] mb-1.5 flex items-center gap-1.5">
                 <Mail className="w-3.5 h-3.5 text-[#00A3FF]" />
                 Email address
               </label>
@@ -240,7 +267,7 @@ export function AuthModal() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1.5 flex items-center gap-1.5">
+              <label className="block text-xs font-medium text-[#A7B2C5] mb-1.5 flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-[#00A3FF]" />
                 Password
               </label>
@@ -269,13 +296,13 @@ export function AuthModal() {
                   : `Sign in as ${role === 'admin' ? 'Super Admin' : role === 'owner' ? 'Gym Owner' : 'Member'}`}
             </Button>
 
-            <p className="text-[11px] leading-relaxed text-zinc-500">
+            <p className="text-[11px] leading-relaxed text-[#A7B2C5]/80">
               Google Sign-In connects to your existing Firebase Firestore workspace. Email auth uses
-              Supabase PostgreSQL RLS when <code className="font-mono text-zinc-300">VITE_SUPABASE_URL</code> is configured.
+              Supabase PostgreSQL RLS when <code className="font-mono text-white">VITE_SUPABASE_URL</code> is configured.
             </p>
           </form>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

@@ -269,7 +269,7 @@ export function OwnerAttendance() {
 
         <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
           <div>
-            <p className="text-xs font-medium text-emerald-700 dark:text-[#00A3FF]">Front Desk Attendance QR</p>
+            <p className="text-xs font-medium text-[#0066FF] dark:text-[#00A3FF]">Front Desk Attendance QR</p>
             <h2 className="font-display text-xl font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
               {activeOwnerGym.name}
             </h2>
@@ -335,7 +335,7 @@ export function OwnerAttendance() {
               onClick={() => setSlotFilter(isSelected ? 'all' : slot.id)}
               className={`text-left rounded-xl p-3.5 border transition-colors ${
                 isSelected
-                  ? 'border-[#00A3FF] bg-emerald-50/50 dark:bg-[#0066FF]/10'
+                  ? 'border-[#00A3FF] bg-blue-50/60 dark:bg-[#0066FF]/10'
                   : 'border-zinc-200/80 dark:border-[#1C2B45] bg-white dark:bg-[#10182A] hover:border-zinc-300 dark:hover:border-zinc-700'
               }`}
             >
@@ -374,7 +374,7 @@ export function OwnerAttendance() {
               <button
                 type="button"
                 onClick={() => setSlotFilter('all')}
-                className="text-xs font-medium text-emerald-700 dark:text-[#00A3FF] hover:underline self-start sm:self-center"
+                className="text-xs font-medium text-[#0066FF] dark:text-[#00A3FF] hover:underline self-start sm:self-center"
               >
                 Show all slots
               </button>
@@ -400,7 +400,7 @@ export function OwnerAttendance() {
                         className="w-10 h-10 rounded-full object-cover border border-zinc-200 dark:border-white/15 shrink-0"
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] border border-emerald-200/70 dark:border-[#00A3FF]/25 font-display font-semibold text-xs flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-[#0066FF]/12 text-[#0066FF] dark:text-[#00A3FF] border border-blue-200/70 dark:border-[#00A3FF]/25 font-display font-semibold text-xs flex items-center justify-center shrink-0">
                         {member.name.trim().slice(0, 2).toUpperCase()}
                       </div>
                     )}
@@ -555,7 +555,7 @@ export function OwnerAttendance() {
             </div>
             <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-[#1C2B45] p-3">
               <p className="text-[11px] text-zinc-500">QR check-ins</p>
-              <p className="font-mono text-lg font-semibold text-emerald-700 dark:text-[#00A3FF] mt-0.5 tabular-nums">
+              <p className="font-mono text-lg font-semibold text-[#0066FF] dark:text-[#00A3FF] mt-0.5 tabular-nums">
                 {qrCheckInsCount}
               </p>
             </div>
@@ -613,7 +613,7 @@ export function OwnerAttendance() {
                     setRecordSlot('all');
                     setRecordMethod('all');
                   }}
-                  className="h-9 px-2.5 rounded-lg text-xs font-medium text-emerald-700 dark:text-[#00A3FF] hover:underline whitespace-nowrap"
+                  className="h-9 px-2.5 rounded-lg text-xs font-medium text-[#0066FF] dark:text-[#00A3FF] hover:underline whitespace-nowrap"
                 >
                   Clear
                 </button>
@@ -657,7 +657,7 @@ export function OwnerAttendance() {
                           <button
                             type="button"
                             onClick={() => setHistoryMember(matchedMember)}
-                            className="font-medium text-zinc-900 dark:text-zinc-100 hover:text-emerald-700 dark:text-[#00A3FF] hover:underline"
+                            className="font-medium text-zinc-900 dark:text-zinc-100 hover:text-[#0066FF] dark:text-[#00A3FF] hover:underline"
                           >
                             {log.memberName}
                           </button>
@@ -711,7 +711,7 @@ export function OwnerAttendance() {
             >
               <X className="w-5 h-5" />
             </button>
-            <p className="text-xs font-medium text-emerald-700 dark:text-[#00A3FF]">Scan to Mark Attendance</p>
+            <p className="text-xs font-medium text-[#0066FF] dark:text-[#00A3FF]">Scan to Mark Attendance</p>
             <h3 className="font-display text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
               {activeOwnerGym.name}
             </h3>
@@ -801,7 +801,7 @@ export function OwnerAttendance() {
                     className="w-12 h-12 rounded-full object-cover border border-zinc-200 dark:border-white/15 shrink-0"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] border border-emerald-200/70 dark:border-[#00A3FF]/25 font-display font-semibold text-sm flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-blue-50 dark:bg-[#0066FF]/12 text-[#0066FF] dark:text-[#00A3FF] border border-blue-200/70 dark:border-[#00A3FF]/25 font-display font-semibold text-sm flex items-center justify-center shrink-0">
                     {(newName.trim() || 'M').slice(0, 2).toUpperCase()}
                   </div>
                 )}

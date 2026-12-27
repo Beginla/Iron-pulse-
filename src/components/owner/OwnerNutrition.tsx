@@ -354,7 +354,7 @@ export function OwnerNutrition() {
                   <button
                     type="button"
                     onClick={addMealRow}
-                    className="text-xs font-medium text-emerald-700 dark:text-[#00A3FF] hover:underline"
+                    className="text-xs font-medium text-[#0066FF] dark:text-[#00A3FF] hover:underline"
                   >
                     + Add meal
                   </button>

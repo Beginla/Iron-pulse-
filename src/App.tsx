@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
+  AlertCircle,
   Bell,
   Building2,
   CalendarCheck,
+  Check,
   Compass,
   CreditCard,
   LayoutDashboard,
@@ -94,6 +96,17 @@ function PortalShell() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [ownerSection, customerSection, portalRole]);
 
+  useEffect(() => {
+    if (!deleteModalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !deleting) {
+        setDeleteModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [deleteModalOpen, deleting]);
+
   if (!authReady && !profile) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#05070D] text-sm font-mono text-[#00A3FF]">
@@ -117,18 +130,32 @@ function PortalShell() {
         />
         <SuperAdminDashboard open={adminOpen} onClose={() => setAdminOpen(false)} />
         {toasts.length > 0 && (
-          <div className="fixed bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm">
+          <div
+            aria-live="polite"
+            className="fixed bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm"
+          >
             {toasts.map((toast) => (
               <div
                 key={toast.id}
-                className={`rounded-xl border px-4 py-3 text-xs font-medium shadow-lg flex items-center justify-between gap-3 ${
+                role="status"
+                className={`rounded-xl border px-4 py-3 text-xs font-medium shadow-xl backdrop-blur-md flex items-center gap-2.5 ${
                   toast.tone === 'error'
-                    ? 'bg-red-950/90 border-red-500/40 text-red-200'
-                    : 'bg-[#10182A]/95 border-[#00A3FF]/35 text-[#F2F7F3]'
+                    ? 'bg-red-950/95 border-red-500/45 text-red-100'
+                    : 'bg-[#10182A]/95 border-[#00A3FF]/40 text-white'
                 }`}
               >
-                <span>{toast.text}</span>
-                <button type="button" onClick={() => dismissToast(toast.id)} aria-label="Dismiss">
+                {toast.tone === 'error' ? (
+                  <AlertCircle className="w-4 h-4 text-red-300 shrink-0" />
+                ) : (
+                  <Check className="w-4 h-4 text-[#00A3FF] shrink-0" />
+                )}
+                <span className="flex-1 leading-snug">{toast.text}</span>
+                <button
+                  type="button"
+                  onClick={() => dismissToast(toast.id)}
+                  className="opacity-70 hover:opacity-100 transition-opacity shrink-0"
+                  aria-label="Dismiss notification"
+                >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -143,6 +170,10 @@ function PortalShell() {
   const mobileTabs = portalRole === 'owner' ? OWNER_NAV.slice(0, 5) : CUSTOMER_NAV.slice(0, 5);
   const currentPlan =
     portalRole === 'owner' ? AUTHORITATIVE_PLANS[0] : AUTHORITATIVE_PLANS[1];
+  const activeNavLabel =
+    portalRole === 'owner'
+      ? OWNER_NAV.find((item) => item.id === ownerSection)?.label || 'Overview'
+      : CUSTOMER_NAV.find((item) => item.id === customerSection)?.label || 'Discover Gyms';
 
   return (
     <div className="min-h-screen bg-[#F6F6F4] dark:bg-[#05070D] text-[#111315] dark:text-[#F2F7F3] flex">
@@ -152,7 +183,10 @@ function PortalShell() {
           <BrandLogo size="sm" showSubtitle />
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+        <nav aria-label="Primary navigation" className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+          <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-[#A7B2C5]/65">
+            Workspace
+          </p>
           {portalRole === 'owner'
             ? OWNER_NAV.map((item) => {
                 const Icon = item.icon;
@@ -161,13 +195,20 @@ function PortalShell() {
                   <button
                     key={item.id}
                     type="button"
+                    aria-current={active ? 'page' : undefined}
                     onClick={() => setOwnerSection(item.id)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-blue-50 dark:bg-[#0066FF]/12 text-[#0066FF] dark:text-[#00A3FF]'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-zinc-100'
+                        ? 'bg-blue-50 dark:bg-[#0066FF]/15 text-[#0066FF] dark:text-[#00A3FF]'
+                        : 'text-zinc-600 dark:text-[#A7B2C5] hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-white'
                     }`}
                   >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#0066FF] dark:bg-[#00A3FF]"
+                      />
+                    )}
                     <Icon className="w-4 h-4 shrink-0" />
                     {item.label}
                   </button>
@@ -180,13 +221,20 @@ function PortalShell() {
                   <button
                     key={item.id}
                     type="button"
+                    aria-current={active ? 'page' : undefined}
                     onClick={() => setCustomerSection(item.id)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-blue-50 dark:bg-[#0066FF]/12 text-[#0066FF] dark:text-[#00A3FF]'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-zinc-100'
+                        ? 'bg-blue-50 dark:bg-[#0066FF]/15 text-[#0066FF] dark:text-[#00A3FF]'
+                        : 'text-zinc-600 dark:text-[#A7B2C5] hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-white'
                     }`}
                   >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#0066FF] dark:bg-[#00A3FF]"
+                      />
+                    )}
                     <Icon className="w-4 h-4 shrink-0" />
                     {item.label}
                   </button>
@@ -194,10 +242,13 @@ function PortalShell() {
               })}
 
           <div className="pt-4 mt-4 border-t border-zinc-100 dark:border-[#1C2B45] space-y-1">
+            <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-[#A7B2C5]/65">
+              Account
+            </p>
             <button
               type="button"
               onClick={() => setSelectedPlan(currentPlan)}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#0066FF] dark:text-[#00A3FF] bg-blue-50/80 dark:bg-[#0066FF]/8 hover:dark:bg-[#0066FF]/15 transition-colors whitespace-nowrap"
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#0066FF] dark:text-[#00A3FF] bg-blue-50/80 dark:bg-[#0066FF]/10 hover:bg-blue-100/80 dark:hover:bg-[#0066FF]/18 border border-blue-200/60 dark:border-[#00A3FF]/20 transition-colors whitespace-nowrap"
             >
               <CreditCard className="w-4 h-4 shrink-0" />
               Plan · ₹199
@@ -205,7 +256,7 @@ function PortalShell() {
             <button
               type="button"
               onClick={() => setAdminOpen(true)}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-white transition-colors whitespace-nowrap"
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-600 dark:text-[#A7B2C5] hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-white transition-colors whitespace-nowrap"
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
               Super Admin
@@ -293,9 +344,15 @@ function PortalShell() {
             <div className="lg:hidden">
               <BrandLogo size="sm" />
             </div>
-            <span className="hidden lg:inline text-sm font-medium text-zinc-500 dark:text-zinc-400 truncate">
-              {portalRole === 'owner' ? 'Gym Owner Portal' : 'Member Portal'}
-            </span>
+            <div className="hidden lg:flex items-center gap-2 min-w-0 text-sm">
+              <span className="text-zinc-500 dark:text-[#A7B2C5] whitespace-nowrap">
+                {portalRole === 'owner' ? 'Gym Owner Portal' : 'Member Portal'}
+              </span>
+              <span className="text-zinc-300 dark:text-[#1C2B45]">/</span>
+              <span className="font-semibold text-zinc-900 dark:text-white truncate">
+                {activeNavLabel}
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -338,7 +395,7 @@ function PortalShell() {
                   <img
                     src={profile.photoUrl}
                     alt={profile.displayName}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                 ) : (
                   <User className="w-4 h-4" />
@@ -429,7 +486,7 @@ function PortalShell() {
           )}
         </main>
 
-        <footer className="border-t border-zinc-200/80 dark:border-white/8 px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-5 text-center space-y-1.5">
+        <footer className="border-t border-zinc-200/80 dark:border-[#1C2B45] px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-5 text-center space-y-1.5">
           <p className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
             © 2026 MAX FITNESS. All Rights Reserved.
           </p>
@@ -469,7 +526,7 @@ function PortalShell() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0C0F0E]/95 backdrop-blur-md border-t border-zinc-200 dark:border-[#1C2B45] grid grid-cols-5 h-16 pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0B1020]/95 backdrop-blur-md border-t border-zinc-200 dark:border-[#1C2B45] grid grid-cols-5 h-16 pb-safe"
       >
         {mobileTabs.map((tab) => {
           const Icon = tab.icon;
@@ -479,6 +536,7 @@ function PortalShell() {
             <button
               key={tab.id}
               type="button"
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => {
                 if (portalRole === 'owner') {
                   setOwnerSection(tab.id as OwnerSection);
@@ -486,10 +544,16 @@ function PortalShell() {
                   setCustomerSection(tab.id as CustomerSection);
                 }
               }}
-              className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
-                isActive ? 'text-[#0066FF] dark:text-[#00A3FF]' : 'text-zinc-500 dark:text-zinc-400'
+              className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
+                isActive ? 'text-[#0066FF] dark:text-[#00A3FF]' : 'text-zinc-500 dark:text-[#A7B2C5]'
               }`}
             >
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-b-full bg-[#0066FF] dark:bg-[#00A3FF]"
+                />
+              )}
               <Icon className="w-5 h-5" />
               <span className="text-[10px] font-medium leading-none">{tab.short}</span>
             </button>
@@ -519,12 +583,20 @@ function PortalShell() {
       />
 
       {deleteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] overflow-hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-[#1C2B45]">
               <div className="flex items-center gap-2.5 text-red-600 dark:text-red-400">
                 <Trash2 className="w-4 h-4" />
-                <h3 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                <h3
+                  id="delete-account-title"
+                  className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100"
+                >
                   Delete {portalRole === 'owner' ? 'owner' : 'member'} account
                 </h3>
               </div>
@@ -609,21 +681,30 @@ function PortalShell() {
       )}
 
       {toasts.length > 0 && (
-        <div className="fixed bottom-20 lg:bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm">
+        <div
+          aria-live="polite"
+          className="fixed bottom-20 lg:bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm"
+        >
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`rounded-xl border px-4 py-3 text-xs font-medium shadow-lg flex items-center justify-between gap-3 ${
+              role="status"
+              className={`rounded-xl border px-4 py-3 text-xs font-medium shadow-xl backdrop-blur-md flex items-center gap-2.5 ${
                 toast.tone === 'error'
                   ? 'bg-red-950/95 border-red-500/45 text-red-100'
-                  : 'bg-[#10182A]/95 border-[#00A3FF]/40 text-[#F2F7F3] shadow-lg'
+                  : 'bg-[#10182A]/95 border-[#00A3FF]/40 text-white'
               }`}
             >
-              <span>{toast.text}</span>
+              {toast.tone === 'error' ? (
+                <AlertCircle className="w-4 h-4 text-red-300 shrink-0" />
+              ) : (
+                <Check className="w-4 h-4 text-[#00A3FF] shrink-0" />
+              )}
+              <span className="flex-1 leading-snug">{toast.text}</span>
               <button
                 type="button"
                 onClick={() => dismissToast(toast.id)}
-                className="opacity-70 hover:opacity-100"
+                className="opacity-70 hover:opacity-100 transition-opacity shrink-0"
                 aria-label="Dismiss notification"
               >
                 <X className="w-3.5 h-3.5" />

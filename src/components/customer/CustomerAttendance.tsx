@@ -210,7 +210,7 @@ export function CustomerAttendance() {
         <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Current streak</p>
           <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1 tabular-nums flex items-center gap-2">
-            <Flame className="w-5 h-5 text-emerald-700 dark:text-[#00A3FF]" />
+            <Flame className="w-5 h-5 text-[#0066FF] dark:text-[#00A3FF]" />
             {streak} days
           </p>
           <p className="text-xs text-zinc-500 mt-1">
@@ -345,7 +345,7 @@ export function CustomerAttendance() {
 
               {!cameraActive && !scanResult && (
                 <div className="text-center p-5 space-y-3">
-                  <QrCode className="w-12 h-12 text-emerald-700 dark:text-[#00A3FF] mx-auto" />
+                  <QrCode className="w-12 h-12 text-[#0066FF] dark:text-[#00A3FF] mx-auto" />
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">
                     Start your camera to scan the gym owner’s QR code automatically.
                   </p>

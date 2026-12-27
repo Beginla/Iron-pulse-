@@ -167,14 +167,15 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
           {/* Slot Switcher */}
           {gym && (
             <div className="pt-4 border-t border-zinc-100 dark:border-[#1C2B45]">
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+              <label className="block text-xs font-medium text-zinc-600 dark:text-[#A7B2C5] mb-2">
                 Preferred daily batch slot
               </label>
               <div className="flex flex-col sm:flex-row gap-2.5">
                 <select
                   value={customerMembership.slotId}
+                  disabled={customerMembership.status === 'expired'}
                   onChange={(e) => void switchMemberSlot(customerMembership.id, e.target.value)}
-                  className="flex-1 h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
+                  className="flex-1 h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {gym.slots.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -185,38 +186,43 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
                 <button
                   type="button"
                   onClick={onBrowseGyms}
-                  className="h-10 px-4 rounded-lg border border-zinc-200 dark:border-zinc-700 text-sm font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 whitespace-nowrap"
+                  className="h-10 px-4 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-sm font-medium text-zinc-800 dark:text-white hover:bg-zinc-50 dark:hover:bg-[#142038] hover:border-[#00A3FF]/45 whitespace-nowrap transition-colors cursor-pointer"
                 >
                   Explore gyms
                 </button>
               </div>
+              {customerMembership.status === 'expired' && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1.5">
+                  Renew your membership to change your daily batch slot.
+                </p>
+              )}
             </div>
           )}
         </div>
 
         {/* Real QR Check-in Pass */}
         <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-6 flex flex-col items-center justify-center text-center">
-          <div className="p-3.5 rounded-xl bg-white border border-zinc-200">
+          <div className="p-3.5 rounded-xl bg-white border border-zinc-200 shadow-sm">
             <QRCodeSVG value={customerMembership.membershipCode} size={136} />
           </div>
-          <p className="font-mono text-base font-semibold text-zinc-900 dark:text-zinc-100 mt-4 tracking-wider">
+          <p className="font-mono text-base font-semibold text-zinc-900 dark:text-white mt-4 tracking-wider">
             {customerMembership.membershipCode}
           </p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 flex items-center gap-1">
+          <p className="text-xs text-zinc-500 dark:text-[#A7B2C5] mt-1 flex items-center gap-1">
             <Clock className="w-3.5 h-3.5" />
             Show at reception to check in
           </p>
-          <div className="w-full mt-4 pt-4 border-t border-zinc-100 dark:border-white/8 space-y-1.5">
+          <div className="w-full mt-4 pt-4 border-t border-zinc-100 dark:border-[#1C2B45] space-y-1.5">
             <div className="flex justify-between text-[11px] font-mono">
-              <span className="text-zinc-500">Validity countdown</span>
-              <span className={daysLeft <= 5 ? 'text-amber-500 font-semibold' : 'text-emerald-700 dark:text-[#00A3FF] font-semibold'}>
+              <span className="text-zinc-500 dark:text-[#A7B2C5]">Validity countdown</span>
+              <span className={daysLeft <= 5 ? 'text-amber-500 font-semibold' : 'text-[#0066FF] dark:text-[#00A3FF] font-semibold'}>
                 {daysLeft > 0 ? `${daysLeft}d left` : 'Expired'}
               </span>
             </div>
-            <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-white/10 overflow-hidden">
+            <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-[#0B1020] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
-                  daysLeft <= 0 ? 'bg-red-500' : daysLeft <= 5 ? 'bg-amber-400' : 'bg-[#0066FF]'
+                  daysLeft <= 0 ? 'bg-red-500' : daysLeft <= 5 ? 'bg-amber-400' : 'bg-gradient-to-r from-[#0066FF] to-[#00A3FF]'
                 }`}
                 style={{ width: `${Math.max(4, Math.min(100, (daysLeft / 30) * 100))}%` }}
               />
@@ -227,31 +233,31 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
 
       {/* Workout Progress & Assigned Coach */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] flex items-center justify-center shrink-0">
+        <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-[#0066FF]/15 text-[#0066FF] dark:text-[#00A3FF] flex items-center justify-center shrink-0">
             <Award className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">Total workouts logged</p>
+            <p className="text-xs text-zinc-500 dark:text-[#A7B2C5]">Total workouts logged</p>
             <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-white tabular-nums mt-0.5">
               {customerMembership.attendanceCount}
             </p>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] flex items-center justify-center shrink-0">
+        <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-[#0066FF]/15 text-[#0066FF] dark:text-[#00A3FF] flex items-center justify-center shrink-0">
             <Flame className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">Active streak</p>
+            <p className="text-xs text-zinc-500 dark:text-[#A7B2C5]">Active streak</p>
             <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-white tabular-nums mt-0.5">
-              {customerMembership.streakDays} <span className="text-xs font-normal text-zinc-500">days</span>
+              {customerMembership.streakDays} <span className="text-xs font-normal text-zinc-500 dark:text-[#A7B2C5]">days</span>
             </p>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 p-5 flex items-center gap-3.5">
+        <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5 flex items-center gap-3.5">
           {gym?.trainerPhotoUrl ? (
             <img
               src={gym.trainerPhotoUrl}
@@ -264,7 +270,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
             </div>
           )}
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-700 dark:text-[#00A3FF]">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-[#0066FF] dark:text-[#00A3FF]">
               Head Coach
             </p>
             <p className="font-display text-base font-semibold text-zinc-900 dark:text-white mt-0.5 truncate">
@@ -276,7 +282,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
             {gym?.trainerPhone && (
               <a
                 href={`tel:${gym.trainerPhone.replace(/[^\d+]/g, '')}`}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-[#00A3FF] hover:underline mt-1"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0066FF] dark:text-[#00A3FF] hover:underline mt-1"
               >
                 <Phone className="w-3 h-3" />
                 <span className="font-mono tabular-nums">{gym.trainerPhone}</span>
@@ -297,7 +303,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1.5">
-              <Bell className="w-3.5 h-3.5 text-emerald-700 dark:text-[#00A3FF]" />
+              <Bell className="w-3.5 h-3.5 text-[#0066FF] dark:text-[#00A3FF]" />
               {latestReminder ? 'Payment reminder received' : 'Fee payment & renewal options'}
             </p>
             <h2 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
@@ -341,7 +347,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
                         void navigator.clipboard?.writeText(payUpiId);
                         notify(`Copied UPI ID: ${payUpiId}`);
                       }}
-                      className="text-xs font-medium text-emerald-700 dark:text-[#00A3FF] hover:underline inline-flex items-center gap-1 shrink-0"
+                      className="text-xs font-medium text-[#0066FF] dark:text-[#00A3FF] hover:underline inline-flex items-center gap-1 shrink-0"
                     >
                       <Copy className="w-3.5 h-3.5" />
                       Copy
@@ -491,7 +497,7 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
                           status: p.status,
                         })
                       }
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-[#00A3FF] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0066FF] dark:text-[#00A3FF] hover:underline"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Receipt
