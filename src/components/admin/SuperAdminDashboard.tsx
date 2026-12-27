@@ -93,9 +93,9 @@ export function SuperAdminDashboard({ open, onClose }: { open: boolean; onClose:
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#070908]/95 backdrop-blur-xl p-4 sm:p-8">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#05070D]/95 backdrop-blur-xl p-4 sm:p-8">
       <div className="max-w-6xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1C2B45] pb-5">
           <div>
             <Badge variant="neon">
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -154,7 +154,7 @@ export function SuperAdminDashboard({ open, onClose }: { open: boolean; onClose:
                 <CardContent className="p-5 flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs text-zinc-400 flex items-center gap-1.5">
-                      <Icon className="w-3.5 h-3.5 text-[#A3E635]" />
+                      <Icon className="w-3.5 h-3.5 text-[#00A3FF]" />
                       {item.label}
                     </p>
                     <p className="text-xs font-mono text-zinc-300 mt-2">{item.detail}</p>
@@ -177,7 +177,7 @@ export function SuperAdminDashboard({ open, onClose }: { open: boolean; onClose:
                 <p className="text-amber-200/80">{overviewError}</p>
                 <p className="text-xs text-zinc-400">
                   Live database metrics and audit logs load strictly after authenticating via Supabase with{' '}
-                  <code className="font-mono text-[#A3E635]">profiles.role = &apos;super_admin&apos;</code>.
+                  <code className="font-mono text-[#00A3FF]">profiles.role = &apos;super_admin&apos;</code>.
                 </p>
               </div>
             </CardContent>
@@ -202,7 +202,7 @@ export function SuperAdminDashboard({ open, onClose }: { open: boolean; onClose:
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between text-zinc-400 text-xs">
                     <span>{kpi.label}</span>
-                    <Icon className="w-4 h-4 text-[#A3E635]" />
+                    <Icon className="w-4 h-4 text-[#00A3FF]" />
                   </div>
                   <p className="font-mono text-2xl font-bold text-white mt-2 tabular-nums">
                     {kpi.value}
@@ -229,7 +229,7 @@ export function SuperAdminDashboard({ open, onClose }: { open: boolean; onClose:
           </CardHeader>
           {schedulerMsg && (
             <CardContent className="pt-0">
-              <p className="text-xs font-mono text-[#A3E635]">{schedulerMsg}</p>
+              <p className="text-xs font-mono text-[#00A3FF]">{schedulerMsg}</p>
             </CardContent>
           )}
         </Card>
@@ -244,7 +244,7 @@ export function SuperAdminDashboard({ open, onClose }: { open: boolean; onClose:
               {overview && overview.recentPayments.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
-                    <thead className="text-zinc-400 border-b border-white/10">
+                    <thead className="text-zinc-400 border-b border-[#1C2B45]">
                       <tr>
                         <th className="text-left pb-2 font-medium">Order</th>
                         <th className="text-left pb-2 font-medium">Plan</th>
@@ -286,10 +286,10 @@ export function SuperAdminDashboard({ open, onClose }: { open: boolean; onClose:
                   {overview.auditLogs.map((log) => (
                     <div
                       key={log.id}
-                      className="rounded-xl bg-[#0A0D0C] border border-white/8 p-3 flex items-center justify-between gap-3 text-xs"
+                      className="rounded-xl bg-[#0B1020] border border-white/8 p-3 flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0">
-                        <p className="font-mono text-[#A3E635] truncate">{log.action}</p>
+                        <p className="font-mono text-[#00A3FF] truncate">{log.action}</p>
                         <p className="text-zinc-500 mt-0.5">
                           {log.resource_type} · {log.actor_role || 'system'}
                         </p>

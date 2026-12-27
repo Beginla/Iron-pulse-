@@ -50,7 +50,7 @@ function MemberAvatar({ name, photoUrl, size = 'md' }: { name: string; photoUrl?
   }
   return (
     <div
-      className={`${dim} rounded-full bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] border border-emerald-200/70 dark:border-[#A3E635]/25 font-display font-semibold flex items-center justify-center shrink-0`}
+      className={`${dim} rounded-full bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] border border-emerald-200/70 dark:border-[#00A3FF]/25 font-display font-semibold flex items-center justify-center shrink-0`}
     >
       {memberInitials(name)}
     </div>
@@ -83,7 +83,7 @@ function statusBadgeMeta(status: MemberStatus) {
     case 'active':
       return {
         label: 'Active',
-        cls: 'bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] border-emerald-200 dark:border-[#A3E635]/25',
+        cls: 'bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] border-emerald-200 dark:border-[#00A3FF]/25',
       };
     case 'expiring':
       return {
@@ -98,7 +98,7 @@ function statusBadgeMeta(status: MemberStatus) {
     default:
       return {
         label: 'Pending',
-        cls: 'bg-zinc-100 dark:bg-white/8 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-white/12',
+        cls: 'bg-zinc-100 dark:bg-white/8 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-[#1C2B45]',
       };
   }
 }
@@ -180,8 +180,8 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
 
   if (!activeOwnerGym) {
     return (
-      <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-white/10 p-10 sm:p-14 text-center max-w-2xl mx-auto">
-        <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] flex items-center justify-center mx-auto mb-4">
+      <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-10 sm:p-14 text-center max-w-2xl mx-auto">
+        <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] flex items-center justify-center mx-auto mb-4">
           <Users className="w-6 h-6" />
         </div>
         <h1 className="font-display text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
@@ -195,7 +195,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
           <button
             type="button"
             onClick={() => onNavigate('onboarding')}
-            className="mt-6 h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="mt-6 h-10 px-5 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Create gym profile
@@ -415,7 +415,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
           <button
             type="button"
             onClick={handleExportCsv}
-            className="h-10 px-3.5 rounded-lg border border-zinc-200 dark:border-white/12 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-10 px-3.5 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/5 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Export CSV
@@ -423,7 +423,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
           <button
             type="button"
             onClick={openAddModal}
-            className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-10 px-4 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             Add member
@@ -433,25 +433,25 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Total members</p>
           <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1.5 tabular-nums">
             {counts.total}
           </p>
         </div>
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Active</p>
-          <p className="font-mono text-2xl font-semibold text-emerald-700 dark:text-[#A3E635] mt-1.5 tabular-nums">
+          <p className="font-mono text-2xl font-semibold text-emerald-700 dark:text-[#00A3FF] mt-1.5 tabular-nums">
             {counts.active}
           </p>
         </div>
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Due soon (≤5d)</p>
           <p className="font-mono text-2xl font-semibold text-amber-600 dark:text-amber-300 mt-1.5 tabular-nums">
             {counts.expiring}
           </p>
         </div>
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 p-4 sm:p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Expired / Overdue</p>
           <p className="font-mono text-2xl font-semibold text-red-600 dark:text-red-400 mt-1.5 tabular-nums">
             {counts.expired}
@@ -460,7 +460,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
       </div>
 
       {/* Filters & Directory */}
-      <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-white/8 overflow-hidden">
+      <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-white/8 overflow-hidden">
         <div className="p-4 border-b border-zinc-100 dark:border-white/8 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-sm">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -469,7 +469,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, mobile, plan, or code..."
-              className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/10 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/30"
+              className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/30"
             />
           </div>
 
@@ -489,7 +489,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                 onClick={() => setStatusFilter(pill.id)}
                 className={`h-8 px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   statusFilter === pill.id
-                    ? 'bg-[#A3E635] text-[#070908] font-semibold'
+                    ? 'bg-[#0066FF] text-white font-semibold'
                     : 'bg-zinc-100 dark:bg-white/6 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-white/10'
                 }`}
               >
@@ -514,7 +514,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
               <button
                 type="button"
                 onClick={openAddModal}
-                className="h-9 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-4 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add first member
@@ -565,7 +565,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                           {member.phone ? (
                             <a
                               href={`tel:${member.phone}`}
-                              className="inline-flex items-center gap-1.5 font-mono text-xs text-zinc-800 dark:text-zinc-200 hover:text-emerald-700 dark:hover:text-[#A3E635]"
+                              className="inline-flex items-center gap-1.5 font-mono text-xs text-zinc-800 dark:text-zinc-200 hover:text-emerald-700 dark:hover:text-[#00A3FF]"
                             >
                               <Phone className="w-3 h-3 text-zinc-400" />
                               {member.phone}
@@ -617,7 +617,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                             <button
                               type="button"
                               onClick={() => openEditModal(member)}
-                              className="h-8 w-8 rounded-lg border border-zinc-200 dark:border-white/12 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 inline-flex items-center justify-center cursor-pointer"
+                              className="h-8 w-8 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 inline-flex items-center justify-center cursor-pointer"
                               aria-label={`Edit ${member.name}`}
                               title="Edit details"
                             >
@@ -626,7 +626,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                             <button
                               type="button"
                               onClick={() => void sendFeeReminder(member)}
-                              className="h-8 w-8 rounded-lg border border-zinc-200 dark:border-white/12 text-zinc-600 dark:text-zinc-300 hover:text-emerald-700 dark:hover:text-[#A3E635] hover:bg-zinc-100 dark:hover:bg-white/8 inline-flex items-center justify-center cursor-pointer"
+                              className="h-8 w-8 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-zinc-600 dark:text-zinc-300 hover:text-emerald-700 dark:hover:text-[#00A3FF] hover:bg-zinc-100 dark:hover:bg-white/8 inline-flex items-center justify-center cursor-pointer"
                               aria-label={`Remind ${member.name}`}
                               title="Send due reminder"
                             >
@@ -729,7 +729,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                       <button
                         type="button"
                         onClick={() => openEditModal(member)}
-                        className="flex-1 h-9 rounded-lg border border-zinc-200 dark:border-white/12 text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5"
+                        className="flex-1 h-9 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                         Edit
@@ -737,7 +737,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                       <button
                         type="button"
                         onClick={() => void sendFeeReminder(member)}
-                        className="flex-1 h-9 rounded-lg border border-zinc-200 dark:border-white/12 text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5"
+                        className="flex-1 h-9 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center justify-center gap-1.5"
                       >
                         <Bell className="w-3.5 h-3.5" />
                         Remind
@@ -762,7 +762,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
       {/* Add / Edit Member Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-white/12 p-6 shadow-2xl my-auto">
+          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-6 shadow-2xl my-auto">
             <div className="flex items-center justify-between mb-5">
               <div>
                 <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
@@ -784,14 +784,14 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
 
             <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
               {/* Member Photo Upload */}
-              <div className="flex items-center gap-4 p-3 rounded-xl bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/10">
+              <div className="flex items-center gap-4 p-3 rounded-xl bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45]">
                 <MemberAvatar name={name || 'M'} photoUrl={photoUrl} size="lg" />
                 <div className="flex-1 min-w-0 space-y-1.5">
                   <p className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
                     Member photo
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <label className="h-8 px-3 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                    <label className="h-8 px-3 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
                       <Camera className="w-3.5 h-3.5" />
                       {uploadingPhoto ? 'Uploading…' : photoUrl ? 'Change pic' : 'Upload pic'}
                       <input
@@ -806,7 +806,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                       <button
                         type="button"
                         onClick={() => setPhotoUrl('')}
-                        className="h-8 px-2.5 rounded-lg border border-zinc-200 dark:border-white/12 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer"
+                        className="h-8 px-2.5 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/8 cursor-pointer"
                       >
                         Remove
                       </button>
@@ -829,7 +829,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Enter member name"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/12 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/30"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/30"
                   />
                 </div>
                 <div>
@@ -843,7 +843,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
                     placeholder="e.g. 24"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/12 text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/30"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/30"
                   />
                 </div>
               </div>
@@ -859,7 +859,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/12 text-sm font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/30"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/30"
                   />
                 </div>
                 <div>
@@ -871,7 +871,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter email address"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/12 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/30"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/30"
                   />
                 </div>
               </div>
@@ -884,7 +884,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                   <select
                     value={planId}
                     onChange={(e) => handlePlanChange(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/12 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/30"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/30"
                   >
                     {activeOwnerGym.plans.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -900,7 +900,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                   <select
                     value={slotId}
                     onChange={(e) => setSlotId(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/12 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/30"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/30"
                   >
                     {activeOwnerGym.slots.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -922,7 +922,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                     required
                     value={startDate}
                     onChange={(e) => handleStartDateChange(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/12 text-sm font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/30"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/30"
                   />
                 </div>
                 <div>
@@ -935,7 +935,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                     required
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/12 text-sm font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/30"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/30"
                   />
                 </div>
                 <div>
@@ -945,7 +945,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                   <select
                     value={paymentStatus}
                     onChange={(e) => setPaymentStatus(e.target.value as MemberPaymentStatus)}
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/12 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/30"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/30"
                   >
                     <option value="paid">Paid</option>
                     <option value="pending">Pending</option>
@@ -962,14 +962,14 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="h-10 px-4 rounded-lg border border-zinc-200 dark:border-white/12 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
+                  className="h-10 px-4 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] text-sm font-semibold disabled:opacity-50 cursor-pointer"
+                  className="h-10 px-5 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
                 >
                   {saving ? 'Saving…' : editingMember ? 'Save changes' : 'Add member'}
                 </button>
@@ -982,7 +982,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-white/12 p-6 space-y-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-6 space-y-4">
             <h3 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
               Remove {deleteTarget.name}?
             </h3>
@@ -994,7 +994,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="h-9 px-4 rounded-lg border border-zinc-200 dark:border-white/12 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
+                className="h-9 px-4 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
               >
                 Cancel
               </button>

@@ -104,7 +104,7 @@ export function OwnerNutrition() {
 
   if (!activeOwnerGym) {
     return (
-      <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
+      <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-12 text-center">
         <h2 className="font-display text-xl font-semibold text-zinc-900 dark:text-zinc-100">
           List your gym first
         </h2>
@@ -129,7 +129,7 @@ export function OwnerNutrition() {
         <button
           type="button"
           onClick={openCreate}
-          className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Create diet plan
@@ -137,7 +137,7 @@ export function OwnerNutrition() {
       </div>
 
       {gymPlans.length === 0 ? (
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-10 text-center">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-10 text-center">
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
             No nutrition plans created for this gym yet.
           </p>
@@ -154,7 +154,7 @@ export function OwnerNutrition() {
           {gymPlans.map((plan) => (
             <div
               key={plan.id}
-              className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5 flex flex-col justify-between"
+              className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -190,7 +190,7 @@ export function OwnerNutrition() {
                 </div>
 
                 {/* Macro summary */}
-                <div className="grid grid-cols-4 gap-2 py-4 my-4 border-y border-zinc-100 dark:border-zinc-800 text-center">
+                <div className="grid grid-cols-4 gap-2 py-4 my-4 border-y border-zinc-100 dark:border-[#1C2B45] text-center">
                   <div>
                     <p className="font-mono text-base font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
                       {plan.dailyCalories}
@@ -240,7 +240,7 @@ export function OwnerNutrition() {
               </div>
 
               {plan.notes && (
-                <p className="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                <p className="mt-4 pt-3 border-t border-zinc-100 dark:border-[#1C2B45] text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                   Note: {plan.notes}
                 </p>
               )}
@@ -252,8 +252,8 @@ export function OwnerNutrition() {
       {/* Editor Modal */}
       {editorOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800">
-            <div className="sticky top-0 bg-white dark:bg-[#0E1110] flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-zinc-800 z-10">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45]">
+            <div className="sticky top-0 bg-white dark:bg-[#10182A] flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-[#1C2B45] z-10">
               <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
                 {editingId ? 'Edit nutrition plan' : 'Create nutrition plan'}
               </h3>
@@ -276,7 +276,7 @@ export function OwnerNutrition() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Fat Loss & Retention"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -285,7 +285,7 @@ export function OwnerNutrition() {
                     type="text"
                     value={goal}
                     onChange={(e) => setGoal(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -293,7 +293,7 @@ export function OwnerNutrition() {
                   <select
                     value={targetScope}
                     onChange={(e) => setTargetScope(e.target.value as 'individual' | 'tier')}
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                   >
                     <option value="individual">Individual member</option>
                     <option value="tier">Membership tier</option>
@@ -307,7 +307,7 @@ export function OwnerNutrition() {
                     <select
                       value={memberId}
                       onChange={(e) => setMemberId(e.target.value)}
-                      className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                      className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                     >
                       {gymMembers.map((m) => (
                         <option key={m.id} value={m.id}>{m.name} ({m.membershipCode})</option>
@@ -317,7 +317,7 @@ export function OwnerNutrition() {
                     <select
                       value={tierName}
                       onChange={(e) => setTierName(e.target.value)}
-                      className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                      className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                     >
                       {(activeOwnerGym?.plans || []).map((p) => (
                         <option key={p.id} value={p.name}>{p.name}</option>
@@ -342,7 +342,7 @@ export function OwnerNutrition() {
                       step={f.label.includes('Water') ? '0.1' : '1'}
                       value={f.val}
                       onChange={(e) => f.set(Number(e.target.value))}
-                      className="w-full h-9 px-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
+                      className="w-full h-9 px-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                 ))}
@@ -354,7 +354,7 @@ export function OwnerNutrition() {
                   <button
                     type="button"
                     onClick={addMealRow}
-                    className="text-xs font-medium text-emerald-700 dark:text-[#A3E635] hover:underline"
+                    className="text-xs font-medium text-emerald-700 dark:text-[#00A3FF] hover:underline"
                   >
                     + Add meal
                   </button>
@@ -366,28 +366,28 @@ export function OwnerNutrition() {
                       value={meal.name}
                       onChange={(e) => updateMeal(meal.id, { name: e.target.value })}
                       placeholder="Meal"
-                      className="col-span-3 h-9 px-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100"
+                      className="col-span-3 h-9 px-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-900 dark:text-zinc-100"
                     />
                     <input
                       type="text"
                       value={meal.time}
                       onChange={(e) => updateMeal(meal.id, { time: e.target.value })}
                       placeholder="08:00 AM"
-                      className="col-span-2 h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-900 dark:text-zinc-100"
+                      className="col-span-2 h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs font-mono text-zinc-900 dark:text-zinc-100"
                     />
                     <input
                       type="text"
                       value={meal.foods}
                       onChange={(e) => updateMeal(meal.id, { foods: e.target.value })}
                       placeholder="Foods list"
-                      className="col-span-5 h-9 px-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100"
+                      className="col-span-5 h-9 px-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-900 dark:text-zinc-100"
                     />
                     <input
                       type="number"
                       value={meal.calories}
                       onChange={(e) => updateMeal(meal.id, { calories: Number(e.target.value) })}
                       placeholder="kcal"
-                      className="col-span-2 h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
+                      className="col-span-2 h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                 ))}
@@ -400,7 +400,7 @@ export function OwnerNutrition() {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Hydration timing, rest-day notes, substitutions..."
-                  className="w-full p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                  className="w-full p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                 />
               </div>
 
@@ -414,7 +414,7 @@ export function OwnerNutrition() {
                 </button>
                 <button
                   type="submit"
-                  className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors"
+                  className="h-10 px-5 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm transition-colors"
                 >
                   {editingId ? 'Save changes' : 'Assign plan'}
                 </button>

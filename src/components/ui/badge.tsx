@@ -7,8 +7,8 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        neon: 'border-[#A3E635]/30 bg-[#A3E635]/10 text-[#BEF264]',
-        subtle: 'border-white/10 bg-white/[0.04] text-zinc-300',
+        neon: 'border-[#00A3FF]/35 bg-[#0066FF]/15 text-[#7CC4FF]',
+        subtle: 'border-[#1C2B45] bg-[#10182A]/80 text-[#A7B2C5]',
         warning: 'border-amber-400/30 bg-amber-400/10 text-amber-300',
         danger: 'border-red-400/30 bg-red-500/10 text-red-300',
       },

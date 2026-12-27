@@ -63,7 +63,7 @@ export function OwnerAttendance() {
 
   if (!activeOwnerGym) {
     return (
-      <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-12 text-center text-sm text-zinc-500 dark:text-zinc-400">
+      <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-12 text-center text-sm text-zinc-500 dark:text-zinc-400">
         List your gym first to generate your Desk Check-In QR code and track attendance.
       </div>
     );
@@ -254,7 +254,7 @@ export function OwnerAttendance() {
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm inline-flex items-center gap-1.5 self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Add member
@@ -262,14 +262,14 @@ export function OwnerAttendance() {
       </div>
 
       {/* Prominent Gym Desk Check-In QR Card */}
-      <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 flex flex-col md:flex-row items-center gap-6">
+      <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5 sm:p-6 flex flex-col md:flex-row items-center gap-6">
         <div className="p-4 rounded-xl bg-white border border-zinc-200 shrink-0">
           <QRCodeSVG value={qrPayload} size={160} level="M" />
         </div>
 
         <div className="flex-1 text-center md:text-left space-y-3 min-w-0">
           <div>
-            <p className="text-xs font-medium text-emerald-700 dark:text-[#A3E635]">Front Desk Attendance QR</p>
+            <p className="text-xs font-medium text-emerald-700 dark:text-[#00A3FF]">Front Desk Attendance QR</p>
             <h2 className="font-display text-xl font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
               {activeOwnerGym.name}
             </h2>
@@ -335,8 +335,8 @@ export function OwnerAttendance() {
               onClick={() => setSlotFilter(isSelected ? 'all' : slot.id)}
               className={`text-left rounded-xl p-3.5 border transition-colors ${
                 isSelected
-                  ? 'border-[#A3E635] bg-emerald-50/50 dark:bg-[#A3E635]/10'
-                  : 'border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-[#0E1110] hover:border-zinc-300 dark:hover:border-zinc-700'
+                  ? 'border-[#00A3FF] bg-emerald-50/50 dark:bg-[#0066FF]/10'
+                  : 'border-zinc-200/80 dark:border-[#1C2B45] bg-white dark:bg-[#10182A] hover:border-zinc-300 dark:hover:border-zinc-700'
               }`}
             >
               <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
@@ -358,8 +358,8 @@ export function OwnerAttendance() {
 
       {/* Search & Roster */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
-          <div className="p-4 border-b border-zinc-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div className="lg:col-span-2 rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] overflow-hidden">
+          <div className="p-4 border-b border-zinc-100 dark:border-[#1C2B45] flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
             <div className="relative flex-1 max-w-sm">
               <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -367,14 +367,14 @@ export function OwnerAttendance() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search name, code, or phone..."
-                className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
               />
             </div>
             {slotFilter !== 'all' && (
               <button
                 type="button"
                 onClick={() => setSlotFilter('all')}
-                className="text-xs font-medium text-emerald-700 dark:text-[#A3E635] hover:underline self-start sm:self-center"
+                className="text-xs font-medium text-emerald-700 dark:text-[#00A3FF] hover:underline self-start sm:self-center"
               >
                 Show all slots
               </button>
@@ -400,7 +400,7 @@ export function OwnerAttendance() {
                         className="w-10 h-10 rounded-full object-cover border border-zinc-200 dark:border-white/15 shrink-0"
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] border border-emerald-200/70 dark:border-[#A3E635]/25 font-display font-semibold text-xs flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] border border-emerald-200/70 dark:border-[#00A3FF]/25 font-display font-semibold text-xs flex items-center justify-center shrink-0">
                         {member.name.trim().slice(0, 2).toUpperCase()}
                       </div>
                     )}
@@ -465,7 +465,7 @@ export function OwnerAttendance() {
         </div>
 
         {/* Today's Live Log */}
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
               Today’s log
@@ -483,7 +483,7 @@ export function OwnerAttendance() {
               todayLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="pb-3 border-b border-zinc-100 dark:border-zinc-800/70 last:border-0 last:pb-0"
+                  className="pb-3 border-b border-zinc-100 dark:border-[#1C2B45]/70 last:border-0 last:pb-0"
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
@@ -512,8 +512,8 @@ export function OwnerAttendance() {
       </div>
 
       {/* Complete Member Attendance Records */}
-      <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden">
-        <div className="p-5 border-b border-zinc-100 dark:border-zinc-800 space-y-4">
+      <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] overflow-hidden">
+        <div className="p-5 border-b border-zinc-100 dark:border-[#1C2B45] space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
@@ -535,27 +535,27 @@ export function OwnerAttendance() {
 
           {/* Summary KPI strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-zinc-800 p-3">
+            <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-[#1C2B45] p-3">
               <p className="text-[11px] text-zinc-500">Total records</p>
               <p className="font-mono text-lg font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5 tabular-nums">
                 {gymAttendance.length}
               </p>
             </div>
-            <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-zinc-800 p-3">
+            <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-[#1C2B45] p-3">
               <p className="text-[11px] text-zinc-500">Today’s check-ins</p>
               <p className="font-mono text-lg font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5 tabular-nums">
                 {todayLogs.length}
               </p>
             </div>
-            <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-zinc-800 p-3">
+            <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-[#1C2B45] p-3">
               <p className="text-[11px] text-zinc-500">Inside now</p>
               <p className="font-mono text-lg font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5 tabular-nums">
                 {currentlyInsideCount}
               </p>
             </div>
-            <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-zinc-800 p-3">
+            <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200/70 dark:border-[#1C2B45] p-3">
               <p className="text-[11px] text-zinc-500">QR check-ins</p>
-              <p className="font-mono text-lg font-semibold text-emerald-700 dark:text-[#A3E635] mt-0.5 tabular-nums">
+              <p className="font-mono text-lg font-semibold text-emerald-700 dark:text-[#00A3FF] mt-0.5 tabular-nums">
                 {qrCheckInsCount}
               </p>
             </div>
@@ -570,7 +570,7 @@ export function OwnerAttendance() {
                 value={recordSearch}
                 onChange={(e) => setRecordSearch(e.target.value)}
                 placeholder="Search member or slot..."
-                className="w-full h-9 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                className="w-full h-9 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
               />
             </div>
             <input
@@ -578,13 +578,13 @@ export function OwnerAttendance() {
               value={recordDate}
               onChange={(e) => setRecordDate(e.target.value)}
               aria-label="Filter by date"
-              className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-900 dark:text-zinc-100"
+              className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs font-mono text-zinc-900 dark:text-zinc-100"
             />
             <select
               value={recordSlot}
               onChange={(e) => setRecordSlot(e.target.value)}
               aria-label="Filter by slot"
-              className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100"
+              className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-900 dark:text-zinc-100"
             >
               <option value="all">All time slots</option>
               {activeOwnerGym.slots.map((slot) => (
@@ -598,7 +598,7 @@ export function OwnerAttendance() {
                 value={recordMethod}
                 onChange={(e) => setRecordMethod(e.target.value as 'all' | 'qr' | 'toggle' | 'search')}
                 aria-label="Filter by method"
-                className="flex-1 h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100"
+                className="flex-1 h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-900 dark:text-zinc-100"
               >
                 <option value="all">All methods</option>
                 <option value="qr">QR Scan</option>
@@ -613,7 +613,7 @@ export function OwnerAttendance() {
                     setRecordSlot('all');
                     setRecordMethod('all');
                   }}
-                  className="h-9 px-2.5 rounded-lg text-xs font-medium text-emerald-700 dark:text-[#A3E635] hover:underline whitespace-nowrap"
+                  className="h-9 px-2.5 rounded-lg text-xs font-medium text-emerald-700 dark:text-[#00A3FF] hover:underline whitespace-nowrap"
                 >
                   Clear
                 </button>
@@ -625,7 +625,7 @@ export function OwnerAttendance() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-zinc-100 dark:border-zinc-800 text-left text-xs text-zinc-500 dark:text-zinc-400">
+              <tr className="border-b border-zinc-100 dark:border-[#1C2B45] text-left text-xs text-zinc-500 dark:text-zinc-400">
                 <th className="py-3 px-5 font-medium">Date</th>
                 <th className="py-3 px-4 font-medium">Member</th>
                 <th className="py-3 px-4 font-medium">Time slot</th>
@@ -657,7 +657,7 @@ export function OwnerAttendance() {
                           <button
                             type="button"
                             onClick={() => setHistoryMember(matchedMember)}
-                            className="font-medium text-zinc-900 dark:text-zinc-100 hover:text-emerald-700 dark:text-[#A3E635] hover:underline"
+                            className="font-medium text-zinc-900 dark:text-zinc-100 hover:text-emerald-700 dark:text-[#00A3FF] hover:underline"
                           >
                             {log.memberName}
                           </button>
@@ -702,7 +702,7 @@ export function OwnerAttendance() {
       {/* Fullscreen Desk QR Modal */}
       {deskQrModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-8 text-center relative">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-8 text-center relative">
             <button
               type="button"
               onClick={() => setDeskQrModalOpen(false)}
@@ -711,7 +711,7 @@ export function OwnerAttendance() {
             >
               <X className="w-5 h-5" />
             </button>
-            <p className="text-xs font-medium text-emerald-700 dark:text-[#A3E635]">Scan to Mark Attendance</p>
+            <p className="text-xs font-medium text-emerald-700 dark:text-[#00A3FF]">Scan to Mark Attendance</p>
             <h3 className="font-display text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
               {activeOwnerGym.name}
             </h3>
@@ -731,8 +731,8 @@ export function OwnerAttendance() {
       {/* Member History Drawer */}
       {historyMember && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
-          <div className="w-full max-w-sm bg-white dark:bg-[#0E1110] h-full border-l border-zinc-200 dark:border-zinc-800 flex flex-col">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
+          <div className="w-full max-w-sm bg-white dark:bg-[#10182A] h-full border-l border-zinc-200 dark:border-[#1C2B45] flex flex-col">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-[#1C2B45]">
               <div>
                 <h3 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
                   {historyMember.name}
@@ -779,7 +779,7 @@ export function OwnerAttendance() {
       {/* Add Member Modal */}
       {addOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-6">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
                 Add walk-in member
@@ -793,7 +793,7 @@ export function OwnerAttendance() {
               </button>
             </div>
             <form onSubmit={(e) => void handleAddMember(e)} className="space-y-3">
-              <div className="flex items-center gap-3 p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0A0D0C] border border-zinc-200 dark:border-white/10">
+              <div className="flex items-center gap-3 p-2.5 rounded-xl bg-zinc-50 dark:bg-[#0B1020] border border-zinc-200 dark:border-[#1C2B45]">
                 {newPhotoUrl ? (
                   <img
                     src={newPhotoUrl}
@@ -801,13 +801,13 @@ export function OwnerAttendance() {
                     className="w-12 h-12 rounded-full object-cover border border-zinc-200 dark:border-white/15 shrink-0"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635] border border-emerald-200/70 dark:border-[#A3E635]/25 font-display font-semibold text-sm flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-[#0066FF]/12 text-emerald-700 dark:text-[#00A3FF] border border-emerald-200/70 dark:border-[#00A3FF]/25 font-display font-semibold text-sm flex items-center justify-center shrink-0">
                     {(newName.trim() || 'M').slice(0, 2).toUpperCase()}
                   </div>
                 )}
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <label className="h-8 px-3 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
+                    <label className="h-8 px-3 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
                       <Camera className="w-3.5 h-3.5" />
                       {uploadingPhoto ? 'Uploading…' : newPhotoUrl ? 'Change pic' : 'Upload pic'}
                       <input
@@ -822,7 +822,7 @@ export function OwnerAttendance() {
                       <button
                         type="button"
                         onClick={() => setNewPhotoUrl('')}
-                        className="h-8 px-2.5 rounded-lg border border-zinc-200 dark:border-white/12 text-xs text-zinc-600 dark:text-zinc-300 cursor-pointer"
+                        className="h-8 px-2.5 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-600 dark:text-zinc-300 cursor-pointer"
                       >
                         Remove
                       </button>
@@ -840,7 +840,7 @@ export function OwnerAttendance() {
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="Enter member name"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -852,7 +852,7 @@ export function OwnerAttendance() {
                     value={newAge}
                     onChange={(e) => setNewAge(e.target.value)}
                     placeholder="24"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -865,7 +865,7 @@ export function OwnerAttendance() {
                     value={newPhone}
                     onChange={(e) => setNewPhone(e.target.value)}
                     placeholder="+91 ..."
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -875,7 +875,7 @@ export function OwnerAttendance() {
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     placeholder="Enter email"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -889,7 +889,7 @@ export function OwnerAttendance() {
                     const p = activeOwnerGym.plans.find((pl) => pl.id === pid);
                     if (p) setNewEndDate(addDaysFromDate(newStartDate || TODAY_STR, p.durationDays));
                   }}
-                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                 >
                   {activeOwnerGym.plans.map((p) => (
                     <option key={p.id} value={p.id}>{p.name}</option>
@@ -909,7 +909,7 @@ export function OwnerAttendance() {
                       const p = activeOwnerGym.plans.find((pl) => pl.id === newPlanId);
                       if (s && p) setNewEndDate(addDaysFromDate(s, p.durationDays));
                     }}
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -919,7 +919,7 @@ export function OwnerAttendance() {
                     required
                     value={newEndDate}
                     onChange={(e) => setNewEndDate(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -928,7 +928,7 @@ export function OwnerAttendance() {
                 <select
                   value={newSlotId}
                   onChange={(e) => setNewSlotId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                 >
                   {activeOwnerGym.slots.map((s) => (
                     <option key={s.id} value={s.id}>{s.label} ({s.startTime}–{s.endTime})</option>
@@ -937,7 +937,7 @@ export function OwnerAttendance() {
               </div>
               <button
                 type="submit"
-                className="w-full h-10 mt-2 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors"
+                className="w-full h-10 mt-2 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm transition-colors"
               >
                 Enroll member
               </button>

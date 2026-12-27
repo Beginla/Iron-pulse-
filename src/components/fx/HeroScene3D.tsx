@@ -55,47 +55,47 @@ export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) 
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
     camera.position.set(0, 0.35, 6.2);
 
-    // Studio product lighting (soft overhead key + subtle athletic-lime rim)
-    scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+    // Studio product lighting (soft overhead key + electric-blue rim)
+    scene.add(new THREE.AmbientLight(0xcbe2ff, 0.42));
 
-    const keyLight = new THREE.DirectionalLight(0xf8fafc, 2.1);
+    const keyLight = new THREE.DirectionalLight(0xf8fafc, 2.2);
     keyLight.position.set(4, 5, 5);
     scene.add(keyLight);
 
-    const backRim = new THREE.DirectionalLight(0xd9f99d, 1.2);
+    const backRim = new THREE.DirectionalLight(0x00a3ff, 1.5);
     backRim.position.set(-4, 2, -3);
     scene.add(backRim);
 
-    const limeRim = new THREE.PointLight(0xa3e635, 8, 16);
-    limeRim.position.set(-3.2, 2.2, 3);
-    scene.add(limeRim);
+    const blueRim = new THREE.PointLight(0x0066ff, 11, 18);
+    blueRim.position.set(-3.2, 2.2, 3);
+    scene.add(blueRim);
 
-    const softFill = new THREE.PointLight(0xe4e4e7, 5, 16);
+    const softFill = new THREE.PointLight(0x168bff, 6, 16);
     softFill.position.set(3.5, -2.5, 3);
     scene.add(softFill);
 
     // Luxury brushed-titanium & matte-carbon materials
     const titaniumMat = new THREE.MeshStandardMaterial({
-      color: 0xd4d4d8,
+      color: 0xdbe5f4,
       metalness: 0.94,
-      roughness: 0.24,
+      roughness: 0.22,
     });
     const matteCarbonMat = new THREE.MeshStandardMaterial({
-      color: 0x161a18,
-      metalness: 0.6,
-      roughness: 0.42,
+      color: 0x0d1526,
+      metalness: 0.65,
+      roughness: 0.38,
     });
     const accentTrimMat = new THREE.MeshStandardMaterial({
-      color: 0xa3e635,
-      emissive: 0x65a30d,
-      emissiveIntensity: 0.45,
+      color: 0x00a3ff,
+      emissive: 0x0066ff,
+      emissiveIntensity: 0.72,
       metalness: 0.45,
-      roughness: 0.28,
+      roughness: 0.24,
     });
     const subtleRingMat = new THREE.MeshBasicMaterial({
-      color: 0xa3e635,
+      color: 0x168bff,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.3,
     });
 
     // Sculpted studio dumbbell assembly
@@ -191,8 +191,8 @@ export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) 
 
       outerHalo.rotation.z = t * 0.1;
       innerHalo.rotation.z = -t * 0.14;
-      limeRim.position.x = -3.2 + pointer.x * 1.8;
-      limeRim.position.y = 2.2 + pointer.y * 1.2;
+      blueRim.position.x = -3.2 + pointer.x * 1.8;
+      blueRim.position.y = 2.2 + pointer.y * 1.2;
       particles.rotation.y = t * 0.015;
 
       renderer?.render(scene, camera);
@@ -221,16 +221,16 @@ export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) 
 
   if (!webglReady) {
     return (
-      <div className="relative w-full h-[320px] sm:h-[400px] lg:h-[470px] rounded-2xl overflow-hidden border border-white/10 bg-[#0E1110]">
+      <div className="relative w-full h-[320px] sm:h-[400px] lg:h-[470px] rounded-2xl overflow-hidden border border-[#1C2B45] bg-[#10182A]">
         <SmartImage
           src={fallbackImageUrl}
           alt="MAX FITNESS training arena"
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#070908]/85 via-[#070908]/15 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#05070D]/90 via-[#05070D]/20 to-transparent" />
         <div className="absolute bottom-4 left-4 right-4 glass-panel rounded-xl px-4 py-3 flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-medium text-[#A3E635]">Flagship Training Arena</p>
+            <p className="text-[11px] font-medium text-[#00A3FF]">Flagship Training Arena</p>
             <p className="text-sm font-semibold text-white">Modern Strength &amp; Recovery</p>
           </div>
         </div>
@@ -239,13 +239,15 @@ export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) 
   }
 
   return (
-    <div className="relative w-full h-[360px] sm:h-[420px] lg:h-[480px] rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-b from-[#111614] via-[#0B0E0D] to-[#070908]">
-      <div className="absolute inset-0 bg-cyber-grid opacity-50 pointer-events-none" />
+    <div className="relative w-full h-[360px] sm:h-[420px] lg:h-[480px] rounded-2xl overflow-hidden border border-[#1C2B45] bg-gradient-to-b from-[#10182A] via-[#0B1020] to-[#05070D] shadow-[0_24px_70px_-30px_rgba(0,102,255,0.4)]">
+      <div className="absolute inset-0 bg-cyber-grid opacity-60 pointer-events-none" />
+      <div className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full bg-[#0066FF]/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-[#00A3FF]/15 blur-3xl" />
       <div ref={containerRef} className="relative w-full h-full" />
       <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3">
         <div className="glass-panel rounded-lg px-3 py-1.5 flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#A3E635]" />
-          <span className="text-[11px] font-medium text-zinc-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#00A3FF] shadow-[0_0_8px_#00A3FF]" />
+          <span className="text-[11px] font-medium text-[#A7B2C5]">
             Interactive 3D · Drag or move cursor
           </span>
         </div>

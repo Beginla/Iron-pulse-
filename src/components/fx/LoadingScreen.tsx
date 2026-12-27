@@ -57,12 +57,15 @@ export function LoadingScreen({ onComplete }: { onComplete?: () => void }) {
     <div
       ref={overlayRef}
       aria-hidden="true"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#070908] text-zinc-100 pointer-events-none"
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#05070D] text-white pointer-events-none"
     >
       <div ref={logoRef} className="relative flex flex-col items-center gap-4">
         <BrandLogo size="lg" />
-        <div className="w-40 h-[2px] rounded-full bg-white/10 overflow-hidden">
-          <div ref={barRef} className="h-full w-full bg-[#A3E635]" />
+        <div className="w-44 h-[2px] rounded-full bg-[#1C2B45] overflow-hidden">
+          <div
+            ref={barRef}
+            className="h-full w-full bg-gradient-to-r from-[#0066FF] via-[#168BFF] to-[#00A3FF]"
+          />
         </div>
       </div>
     </div>

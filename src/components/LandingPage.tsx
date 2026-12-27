@@ -1,20 +1,32 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
+  Activity,
   ArrowRight,
   ArrowUpRight,
+  Award,
   BarChart3,
   Bell,
   Building2,
   Check,
   ChevronDown,
+  Clock,
   CreditCard,
+  Dumbbell,
+  Flame,
+  HeartPulse,
   Lock,
+  Mail,
+  MapPin,
   Menu,
+  Phone,
   QrCode,
   Quote,
+  Send,
   ShieldCheck,
   Star,
+  Target,
+  Trophy,
   User,
   Utensils,
   X,
@@ -30,14 +42,103 @@ import { AnimatedCounter } from './fx/AnimatedCounter';
 import { HeroScene3D } from './fx/HeroScene3D';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 const TRAINING_SPACES = [
-  { label: 'Performance Arena', tag: 'Strength', url: '/src/assets/images/gym_apex_arena_1798098703085.jpg' },
-  { label: 'Strength & Free Weights', tag: 'Hypertrophy', url: '/src/assets/images/gym_iron_forge_1798098702582.jpg' },
-  { label: 'Cardio & Rowing Floor', tag: 'Endurance', url: '/src/assets/images/gym_cardio_zone_1798138412952.jpg' },
-  { label: 'Functional & Boxing Zone', tag: 'Conditioning', url: '/src/assets/images/gym_functional_box_1798138411226.jpg' },
-  { label: 'Sunlit Turf Studio', tag: 'Mobility', url: '/src/assets/images/gym_pulse_studio_1798098704430.jpg' },
-  { label: 'Recovery & Zen Suite', tag: 'Recovery', url: '/src/assets/images/gym_zen_recovery_1798098704032.jpg' },
+  {
+    label: 'Performance Arena',
+    tag: 'Strength',
+    desc: 'Competition racks, calibrated plates, and spacious lifting lanes built for progressive overload.',
+    url: '/src/assets/images/gym_apex_arena_1798098703085.jpg',
+  },
+  {
+    label: 'Strength & Free Weights',
+    tag: 'Hypertrophy',
+    desc: 'Complete dumbbell range, specialty bars, and biomechanical plate-loaded machines.',
+    url: '/src/assets/images/gym_iron_forge_1798098702582.jpg',
+  },
+  {
+    label: 'Cardio & Rowing Floor',
+    tag: 'Endurance',
+    desc: 'Curved treadmills, ergometers, and zone-based conditioning decks for metabolic capacity.',
+    url: '/src/assets/images/gym_cardio_zone_1798138412952.jpg',
+  },
+  {
+    label: 'Functional & Boxing Zone',
+    tag: 'Conditioning',
+    desc: 'High-output sled lanes, rigs, kettlebells, and combat conditioning stations.',
+    url: '/src/assets/images/gym_functional_box_1798138411226.jpg',
+  },
+  {
+    label: 'Sunlit Turf Studio',
+    tag: 'Mobility',
+    desc: 'Open turf floor dedicated to athletic warm-ups, core work, and guided movement sessions.',
+    url: '/src/assets/images/gym_pulse_studio_1798098704430.jpg',
+  },
+  {
+    label: 'Recovery & Zen Suite',
+    tag: 'Recovery',
+    desc: 'Quiet decompression space engineered to restore range of motion and sustain consistency.',
+    url: '/src/assets/images/gym_zen_recovery_1798098704032.jpg',
+  },
+];
+
+const PERSONAL_TRAINING_SERVICES = [
+  {
+    title: '1-on-1 Strength Coaching',
+    icon: Dumbbell,
+    desc: 'Structured barbell & hypertrophy programming tailored to your lifting mechanics and weekly schedule.',
+    points: ['Form & technique audits', 'Progressive overload tracking', 'Weekly check-ins'],
+  },
+  {
+    title: 'Body Recomposition & Macros',
+    icon: Utensils,
+    desc: 'Data-backed nutrition blueprints with daily calorie, protein, and hydration targets inside the member app.',
+    points: ['Custom meal structures', 'Protein & macro targets', 'Adherence monitoring'],
+  },
+  {
+    title: 'Athletic Conditioning',
+    icon: Flame,
+    desc: 'Energy-system development combining interval work, sled conditioning, and measurable stamina goals.',
+    points: ['Heart-rate zone blocks', 'Speed & agility drills', 'Performance benchmarks'],
+  },
+  {
+    title: 'Mobility & Recovery',
+    icon: HeartPulse,
+    desc: 'Joint health, posture restoration, and active recovery sessions to keep you training pain-free.',
+    points: ['Movement screening', 'Mobility flows', 'Recovery load pacing'],
+  },
+];
+
+const COACHING_DISCIPLINES = [
+  {
+    role: 'Head Strength Coach',
+    specialty: 'Powerbuilding & Hypertrophy',
+    experience: 'Verified Gym Upload',
+    desc: 'Partner gyms upload their real head coach photo, experience, and direct mobile number so enrolled members stay connected.',
+    icon: Dumbbell,
+  },
+  {
+    role: 'Conditioning Specialist',
+    specialty: 'Endurance & HIIT Programming',
+    experience: 'Direct Call Support',
+    desc: 'Structured morning and evening batch leadership with instant QR attendance tracking and progress check-ins.',
+    icon: Activity,
+  },
+  {
+    role: 'Nutrition & Recovery Lead',
+    specialty: 'Macros & Mobility Plans',
+    experience: 'In-App Blueprints',
+    desc: 'Assign individualized diet plans and hydration goals directly to member passes for measurable transformation.',
+    icon: Target,
+  },
+];
+
+const ACHIEVEMENTS = [
+  { label: 'Free trial for both roles', val: 15, prefix: '', suffix: ' Days', icon: Award },
+  { label: 'Owner & Member after trial', val: 199, prefix: '₹', suffix: '/mo', icon: Trophy },
+  { label: 'Role-isolated portals', val: 3, prefix: '', suffix: '', icon: ShieldCheck },
+  { label: 'Payment encryption standard', val: 256, prefix: '', suffix: '-bit', icon: Lock },
 ];
 
 const TESTIMONIALS = [
@@ -49,7 +150,7 @@ const TESTIMONIALS = [
   },
   {
     quote:
-      'Having my membership pass, renewal countdown, meal targets, and coach guidance inside one clean dark app feels effortless every morning.',
+      'Having my membership pass, renewal countdown, meal targets, and coach guidance inside one clean electric-blue app feels effortless every morning.',
     author: 'Meera Iyer',
     role: 'Strength Member · Mumbai',
   },
@@ -79,11 +180,17 @@ export function LandingPage({
   onSelectPlan: (plan: SubscriptionPlan) => void;
   onOpenAdmin: () => void;
 }) {
-  const { signInWithGoogleAccount, setAuthModalOpen } = useApp();
+  const { gyms, signInWithGoogleAccount, setAuthModalOpen, notify } = useApp();
   const rootRef = useRef<HTMLDivElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [config, setConfig] = useState<ConfigStatus | null>(null);
   const [legalTab, setLegalTab] = useState<LegalTab>(null);
+
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+  const [contactSent, setContactSent] = useState(false);
 
   useGsapReveal(rootRef);
 
@@ -91,32 +198,73 @@ export function LandingPage({
     void fetchConfigStatus().then(setConfig);
   }, []);
 
+  const realTrainers = useMemo(() => {
+    return gyms
+      .filter((g) => g.published && (g.trainerName?.trim() || g.trainerPhotoUrl?.trim()))
+      .slice(0, 6)
+      .map((g) => ({
+        gymId: g.id,
+        gymName: g.name,
+        city: g.city,
+        name: g.trainerName?.trim() || `${g.name} Head Coach`,
+        photoUrl: g.trainerPhotoUrl || '',
+        phone: g.trainerPhone || '',
+        experience: g.trainerExperience || 'Certified Coach',
+        bio: g.trainerBio || 'Dedicated coaching, batch supervision, and personalized progress tracking.',
+      }));
+  }, [gyms]);
+
   const navLinks = [
-    { href: '#platform', label: 'Platform' },
-    { href: '#spaces', label: 'Facilities' },
+    { href: '#about', label: 'About' },
+    { href: '#facilities', label: 'Facilities' },
+    { href: '#training', label: 'Training' },
+    { href: '#trainers', label: 'Trainers' },
     { href: '#pricing', label: 'Pricing' },
-    { href: '#security', label: 'Security' },
+    { href: '#contact', label: 'Contact' },
   ];
 
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
+      notify('Please enter your name, email, and message.', 'error');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
+      notify('Please enter a valid email address.', 'error');
+      return;
+    }
+    setContactSent(true);
+    notify('Inquiry received! Our team will reach out shortly.', 'success');
+    setContactName('');
+    setContactEmail('');
+    setContactPhone('');
+    setContactMessage('');
+    window.setTimeout(() => setContactSent(false), 5000);
+  };
+
   return (
-    <div ref={rootRef} className="min-h-screen bg-[#070908] text-zinc-100 overflow-x-clip">
-      {/* Executive Glass Navigation */}
-      <header className="sticky top-0 z-40 h-16 border-b border-white/[0.07] bg-[#070908]/80 backdrop-blur-2xl">
+    <div ref={rootRef} className="min-h-screen bg-[#05070D] text-white overflow-x-clip">
+      {/* Sticky Glass Navigation */}
+      <header className="sticky top-0 z-40 h-16 border-b border-[#1C2B45]/90 bg-[#05070D]/85 backdrop-blur-2xl">
         <div className="max-w-7xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-4">
           <a href="#top" className="shrink-0">
             <BrandLogo size="md" showSubtitle />
           </a>
 
-          <nav className="hidden md:flex items-center gap-8 text-[13px] font-medium text-zinc-400">
+          <nav className="hidden lg:flex items-center gap-7 text-[13px] font-medium text-[#A7B2C5]">
             {navLinks.map((link) => (
-              <a key={link.href} href={link.href} className="hover:text-white transition-colors">
+              <a
+                key={link.href}
+                href={link.href}
+                className="hover:text-[#00A3FF] transition-colors"
+              >
                 {link.label}
               </a>
             ))}
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="hover:text-white transition-colors cursor-pointer"
+              className="hover:text-[#00A3FF] transition-colors cursor-pointer"
             >
               Admin
             </button>
@@ -127,7 +275,7 @@ export function LandingPage({
               Sign in
             </Button>
             <Button size="sm" onClick={() => setAuthModalOpen(true)}>
-              Get started
+              Join Now
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>
           </div>
@@ -135,7 +283,7 @@ export function LandingPage({
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="md:hidden h-10 w-10 rounded-lg border border-white/12 bg-[#0E1110] flex items-center justify-center text-zinc-200 cursor-pointer"
+            className="md:hidden h-10 w-10 rounded-lg border border-[#1C2B45] bg-[#0B1020] flex items-center justify-center text-white cursor-pointer"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -148,14 +296,14 @@ export function LandingPage({
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18 }}
-            className="md:hidden absolute top-16 inset-x-0 bg-[#0A0D0C]/98 backdrop-blur-2xl border-b border-white/10 p-5 space-y-2.5"
+            className="md:hidden absolute top-16 inset-x-0 bg-[#0B1020]/98 backdrop-blur-2xl border-b border-[#1C2B45] p-5 space-y-2.5 shadow-2xl"
           >
             {navLinks.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block py-2 text-sm font-medium text-zinc-200 hover:text-white"
+                className="block py-2 text-sm font-medium text-[#A7B2C5] hover:text-white"
               >
                 {link.label}
               </a>
@@ -166,7 +314,7 @@ export function LandingPage({
                 setMobileMenuOpen(false);
                 onOpenAdmin();
               }}
-              className="block py-2 text-sm font-medium text-zinc-200 hover:text-white"
+              className="block py-2 text-sm font-medium text-[#A7B2C5] hover:text-white"
             >
               Super Admin
             </button>
@@ -177,65 +325,81 @@ export function LandingPage({
                 setAuthModalOpen(true);
               }}
             >
-              Sign in / Register
+              Join Now / Sign in
             </Button>
           </motion.div>
         )}
       </header>
 
       <main id="top" className="relative">
-        {/* FULL-SCREEN CINEMATIC HERO — Photography Backdrop + Bold Typography + Studio 3D */}
+        {/* 1. PREMIUM ANIMATED HERO SECTION */}
         <section className="relative min-h-[calc(100svh-4rem)] flex items-center overflow-hidden">
-          {/* Cinematic dark gym photography background */}
           <div className="pointer-events-none absolute inset-0">
             <img
               src={TRAINING_SPACES[0].url}
               alt=""
               aria-hidden="true"
-              className="w-full h-full object-cover opacity-[0.18] scale-105"
+              className="w-full h-full object-cover opacity-[0.22] scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#070908] via-[#070908]/92 to-[#070908]/75" />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#070908]/60 via-transparent to-[#070908]" />
-            <div className="absolute inset-0 bg-radial-neon opacity-80" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#05070D] via-[#05070D]/90 to-[#05070D]/72" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#05070D]/55 via-transparent to-[#05070D]" />
+            <div className="absolute inset-0 bg-radial-blue" />
+            <div className="absolute top-1/4 -left-32 h-96 w-96 rounded-full bg-[#0066FF]/16 blur-[120px]" />
           </div>
 
           <div className="relative max-w-7xl mx-auto w-full px-5 sm:px-8 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div className="lg:col-span-6 space-y-7">
               <div data-gsap="hero">
                 <Badge variant="neon">
-                  Premium Fitness Technology Platform
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#00A3FF]" />
+                  Next-Gen Fitness &amp; Gym Platform
                 </Badge>
               </div>
 
               <div data-gsap="hero" className="space-y-5">
                 <h1
-                  className="font-display text-4xl sm:text-5xl lg:text-[64px] font-semibold tracking-[-0.035em] leading-[1.03] text-white"
+                  className="font-display text-4xl sm:text-5xl lg:text-[62px] font-semibold tracking-[-0.035em] leading-[1.03] text-white"
                   style={{ textWrap: 'balance' }}
                 >
-                  Elevate every rep.{' '}
-                  <span className="text-[#A3E635]">Command every club.</span>
+                  Train beyond limits.{' '}
+                  <span className="gradient-text-blue">Command every club.</span>
                 </h1>
-                <p className="text-base sm:text-[17px] text-zinc-300/85 leading-relaxed max-w-xl">
-                  Built for elite gym owners and committed athletes. Track member profiles, photos,
-                  due dates, live QR attendance, coaching plans, and verified Razorpay memberships
-                  inside one calm, luxury dark platform.
+                <p className="text-base sm:text-[17px] text-[#A7B2C5] leading-relaxed max-w-xl">
+                  Built for ambitious gym owners and dedicated athletes. Manage member photos,
+                  start &amp; due dates, QR check-ins, coaching plans, and verified Razorpay
+                  memberships inside one futuristic dark-blue workspace.
                 </p>
               </div>
 
-              <div data-gsap="hero" className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+              {/* Primary Join Now & Explore Membership CTAs */}
+              <div data-gsap="hero" className="flex flex-wrap items-center gap-3">
+                <Button size="lg" onClick={() => setAuthModalOpen(true)} className="px-7">
+                  Join Now
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+                <a
+                  href="#pricing"
+                  className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-lg text-sm font-semibold border border-[#1C2B45] bg-[#10182A]/80 text-white hover:border-[#00A3FF]/55 hover:bg-[#142038] transition-all"
+                >
+                  Explore Membership
+                </a>
+              </div>
+
+              {/* Direct Role Portal Quick-Entry Cards */}
+              <div data-gsap="hero" className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl pt-1">
                 <motion.button
                   whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.99 }}
                   type="button"
                   onClick={() => void signInWithGoogleAccount('owner')}
-                  className="group rounded-xl bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] p-4 text-left transition-colors shadow-lg shadow-[#A3E635]/10 cursor-pointer"
+                  className="group rounded-xl bg-gradient-to-br from-[#0066FF] to-[#0050CC] hover:from-[#168BFF] hover:to-[#0066FF] text-white p-4 text-left transition-all shadow-[0_14px_34px_-14px_rgba(0,102,255,0.65)] border border-[#168BFF]/40 cursor-pointer"
                 >
                   <div className="flex items-center justify-between mb-2">
                     <Building2 className="w-4 h-4" />
-                    <ArrowUpRight className="w-4 h-4 opacity-70 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                    <ArrowUpRight className="w-4 h-4 opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                   </div>
                   <p className="text-sm font-semibold">Gym Owner Portal</p>
-                  <p className="text-xs opacity-75 mt-0.5">15 days free, then ₹199/mo</p>
+                  <p className="text-xs text-white/80 mt-0.5">15 days free, then ₹199/mo</p>
                 </motion.button>
 
                 <motion.button
@@ -243,29 +407,15 @@ export function LandingPage({
                   whileTap={{ scale: 0.99 }}
                   type="button"
                   onClick={() => void signInWithGoogleAccount('customer')}
-                  className="group rounded-xl glass-card p-4 text-left transition-colors cursor-pointer"
+                  className="group rounded-xl glass-card p-4 text-left cursor-pointer"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <User className="w-4 h-4 text-[#A3E635]" />
-                    <ArrowUpRight className="w-4 h-4 text-zinc-500 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                    <User className="w-4 h-4 text-[#00A3FF]" />
+                    <ArrowUpRight className="w-4 h-4 text-[#A7B2C5] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </div>
                   <p className="text-sm font-semibold text-white">Member Portal</p>
-                  <p className="text-xs text-zinc-400 mt-0.5">15 days free, then ₹199/mo</p>
+                  <p className="text-xs text-[#A7B2C5] mt-0.5">15 days free, then ₹199/mo</p>
                 </motion.button>
-              </div>
-
-              <div data-gsap="hero" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-zinc-400 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setAuthModalOpen(true)}
-                  className="text-zinc-200 underline decoration-white/25 underline-offset-4 hover:text-white hover:decoration-[#A3E635] transition-colors cursor-pointer"
-                >
-                  Continue with email
-                </button>
-                <a href="#pricing" className="hover:text-white transition-colors inline-flex items-center gap-1">
-                  Explore membership plans
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </a>
               </div>
             </div>
 
@@ -275,94 +425,149 @@ export function LandingPage({
           </div>
 
           <a
-            href="#platform"
-            aria-label="Scroll to platform"
-            className="hidden lg:flex absolute bottom-6 left-1/2 -translate-x-1/2 h-9 w-9 rounded-full border border-white/15 bg-[#0E1110]/70 backdrop-blur-md items-center justify-center text-zinc-400 hover:text-white hover:border-[#A3E635]/50 transition-colors animate-bounce"
+            href="#achievements"
+            aria-label="Scroll to achievements"
+            className="hidden lg:flex absolute bottom-6 left-1/2 -translate-x-1/2 h-9 w-9 rounded-full border border-[#1C2B45] bg-[#0B1020]/80 backdrop-blur-md items-center justify-center text-[#A7B2C5] hover:text-white hover:border-[#00A3FF]/60 transition-colors animate-bounce"
           >
             <ChevronDown className="w-4 h-4" />
           </a>
         </section>
 
         {/* Subtle Capability Marquee */}
-        <div className="border-y border-white/[0.06] bg-[#0B0E0D]/80 py-3.5 overflow-hidden select-none">
+        <div className="border-y border-[#1C2B45]/80 bg-[#0B1020]/90 py-3.5 overflow-hidden select-none">
           <div className="brand-marquee-track items-center gap-10 pr-10">
             {[...CAPABILITY_ITEMS, ...CAPABILITY_ITEMS].map((item, idx) => (
               <span
                 key={`${item}-${idx}`}
-                className="inline-flex items-center gap-3 text-xs font-medium tracking-wide text-zinc-400 whitespace-nowrap"
+                className="inline-flex items-center gap-3 text-xs font-medium tracking-wide text-[#A7B2C5] whitespace-nowrap"
               >
-                <span className="h-1 w-1 rounded-full bg-[#A3E635]/70" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#00A3FF]" />
                 {item}
               </span>
             ))}
           </div>
         </div>
 
-        {/* Modern Gym Statistics */}
-        <section className="border-b border-white/[0.06]">
+        {/* 2. FITNESS ACHIEVEMENTS & STATS */}
+        <section id="achievements" className="bg-[#0B1020]/50 border-b border-[#1C2B45]/70">
           <div
             data-gsap="stagger-group"
-            className="max-w-7xl mx-auto px-5 sm:px-8 py-12 grid grid-cols-2 lg:grid-cols-4 gap-8"
+            className="max-w-7xl mx-auto px-5 sm:px-8 py-14 grid grid-cols-2 lg:grid-cols-4 gap-6"
           >
-            {[
-              { label: 'Free trial for both roles', val: 15, prefix: '', suffix: ' Days' },
-              { label: 'Owner & Member after trial', val: 199, prefix: '₹', suffix: '/mo' },
-              { label: 'Role-isolated portals', val: 3, prefix: '', suffix: '' },
-              { label: 'Payment encryption standard', val: 256, prefix: '', suffix: '-bit' },
-            ].map((stat) => (
-              <div key={stat.label} data-gsap="stagger-item" className="space-y-1.5">
-                <p className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight">
-                  <AnimatedCounter value={stat.val} prefix={stat.prefix} suffix={stat.suffix} />
-                </p>
-                <p className="text-xs sm:text-[13px] text-zinc-400">{stat.label}</p>
-              </div>
-            ))}
+            {ACHIEVEMENTS.map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div
+                  key={stat.label}
+                  data-gsap="stagger-item"
+                  className="glass-card rounded-2xl p-5 sm:p-6 space-y-3"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-[#0066FF]/15 border border-[#00A3FF]/25 flex items-center justify-center text-[#00A3FF]">
+                    <Icon className="w-4.5 h-4.5" />
+                  </div>
+                  <p className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight tabular-nums">
+                    <AnimatedCounter value={stat.val} prefix={stat.prefix} suffix={stat.suffix} />
+                  </p>
+                  <p className="text-xs sm:text-[13px] text-[#A7B2C5]">{stat.label}</p>
+                </div>
+              );
+            })}
           </div>
         </section>
 
-        {/* PLATFORM — Executive Bento Showcase */}
-        <section id="platform" className="max-w-7xl mx-auto px-5 sm:px-8 py-24 space-y-14">
-          <div data-gsap="reveal" className="max-w-2xl space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A3E635]">
-              Platform
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white leading-tight">
-              Every detail engineered for clarity, speed, and retention.
-            </h2>
-            <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-              Three purpose-built workspaces unify member tracking, attendance analytics, nutrition
-              coaching, and secure billing under one consistent system.
-            </p>
+        {/* 3. ABOUT THE GYM & PLATFORM */}
+        <section id="about" className="max-w-7xl mx-auto px-5 sm:px-8 py-24 space-y-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <div data-gsap="reveal" className="lg:col-span-6 relative">
+              <div className="relative rounded-2xl overflow-hidden border border-[#1C2B45] bg-[#10182A] aspect-[4/3] shadow-[0_24px_60px_-30px_rgba(0,102,255,0.35)]">
+                <SmartImage
+                  src={TRAINING_SPACES[1].url}
+                  alt="MAX FITNESS strength and free weights floor"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#05070D]/85 via-transparent to-transparent" />
+                <div className="absolute bottom-5 left-5 right-5 glass-panel rounded-xl p-4 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] font-mono uppercase tracking-wider text-[#00A3FF]">
+                      Performance Standard
+                    </p>
+                    <p className="font-display text-base font-semibold text-white mt-0.5">
+                      Built for consistency, strength &amp; longevity
+                    </p>
+                  </div>
+                  <div className="w-10 h-10 rounded-lg bg-[#0066FF]/20 border border-[#00A3FF]/30 flex items-center justify-center text-[#00A3FF] shrink-0">
+                    <Trophy className="w-5 h-5" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div data-gsap="reveal" className="lg:col-span-6 space-y-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00A3FF]">
+                About MAX FITNESS
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white leading-tight">
+                Where architectural training spaces meet precision technology.
+              </h2>
+              <p className="text-sm sm:text-base text-[#A7B2C5] leading-relaxed">
+                MAX FITNESS brings elite strength conditioning together with a unified digital
+                operating system. Members get effortless access passes, trainer contact details,
+                workout streaks, and nutrition blueprints—while gym owners manage photos, plans,
+                due dates, and Razorpay billing with zero spreadsheets.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                {[
+                  { title: 'Verified Security', desc: 'Row-level data isolation & encrypted billing' },
+                  { title: 'Real-Time QR Entry', desc: 'Rotating desk codes with instant check-in logs' },
+                  { title: 'Member CRM & Photos', desc: 'Track age, mobile, start date & due date' },
+                  { title: 'Coach Accountability', desc: 'Direct trainer profiles & macro planning' },
+                ].map((item) => (
+                  <div
+                    key={item.title}
+                    className="rounded-xl border border-[#1C2B45] bg-[#10182A]/75 p-4"
+                  >
+                    <p className="text-sm font-semibold text-white flex items-center gap-2">
+                      <Check className="w-4 h-4 text-[#00A3FF] shrink-0" />
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-[#A7B2C5] mt-1">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
+          {/* Platform Bento Overview */}
           <div data-gsap="stagger-group" className="grid grid-cols-1 md:grid-cols-12 gap-5">
             <div
               data-gsap="stagger-item"
               className="md:col-span-7 glass-card rounded-2xl p-7 flex flex-col justify-between gap-7"
             >
               <div className="space-y-2.5 max-w-lg">
-                <div className="w-9 h-9 rounded-lg bg-[#A3E635]/10 border border-[#A3E635]/20 flex items-center justify-center text-[#A3E635]">
+                <div className="w-9 h-9 rounded-lg bg-[#0066FF]/15 border border-[#00A3FF]/25 flex items-center justify-center text-[#00A3FF]">
                   <BarChart3 className="w-4.5 h-4.5" />
                 </div>
                 <h3 className="font-display text-xl font-semibold text-white">
                   Revenue analytics &amp; member due-date tracking
                 </h3>
-                <p className="text-sm text-zinc-400 leading-relaxed">
+                <p className="text-sm text-[#A7B2C5] leading-relaxed">
                   Monitor collected fees, pending renewals, member photos, ages, mobile numbers,
                   start dates, and due dates — with automated 5-day and 1-day alerts.
                 </p>
               </div>
-              <div className="rounded-xl bg-[#090C0B] border border-white/[0.06] p-5 space-y-3">
+              <div className="rounded-xl bg-[#05070D]/90 border border-[#1C2B45] p-5 space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-zinc-400 font-medium">Monthly Collection Trend</span>
-                  <span className="text-[#A3E635] font-mono">Razorpay Verified</span>
+                  <span className="text-[#A7B2C5] font-medium">Monthly Collection Trend</span>
+                  <span className="text-[#00A3FF] font-mono">Razorpay Verified</span>
                 </div>
                 <div className="grid grid-cols-6 items-end gap-2.5 h-20 pt-2">
                   {[38, 52, 46, 68, 79, 94].map((h, i) => (
                     <div
                       key={i}
                       className={`rounded-t-md transition-all ${
-                        i === 5 ? 'bg-[#A3E635]' : 'bg-white/12 hover:bg-white/20'
+                        i === 5
+                          ? 'bg-gradient-to-t from-[#0066FF] to-[#00A3FF] shadow-[0_0_16px_rgba(0,163,255,0.4)]'
+                          : 'bg-[#1C2B45] hover:bg-[#168BFF]/55'
                       }`}
                       style={{ height: `${h}%` }}
                     />
@@ -376,18 +581,18 @@ export function LandingPage({
               className="md:col-span-5 glass-card rounded-2xl p-7 flex flex-col justify-between gap-7"
             >
               <div className="space-y-2.5">
-                <div className="w-9 h-9 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center text-zinc-200">
+                <div className="w-9 h-9 rounded-lg bg-[#0066FF]/15 border border-[#00A3FF]/25 flex items-center justify-center text-[#00A3FF]">
                   <Utensils className="w-4.5 h-4.5" />
                 </div>
                 <h3 className="font-display text-xl font-semibold text-white">
                   Nutrition &amp; coaching blueprints
                 </h3>
-                <p className="text-sm text-zinc-400 leading-relaxed">
+                <p className="text-sm text-[#A7B2C5] leading-relaxed">
                   Assign personalized macro targets, hydration goals, and meal schedules directly to
                   members or plan tiers.
                 </p>
               </div>
-              <div className="space-y-3 rounded-xl bg-[#090C0B] border border-white/[0.06] p-4">
+              <div className="space-y-3 rounded-xl bg-[#05070D]/90 border border-[#1C2B45] p-4">
                 {[
                   { label: 'Protein Target', pct: '82%' },
                   { label: 'Hydration Goal', pct: '74%' },
@@ -395,56 +600,111 @@ export function LandingPage({
                 ].map((row) => (
                   <div key={row.label} className="space-y-1.5">
                     <div className="flex justify-between text-xs">
-                      <span className="text-zinc-400">{row.label}</span>
-                      <span className="font-mono text-zinc-200">{row.pct}</span>
+                      <span className="text-[#A7B2C5]">{row.label}</span>
+                      <span className="font-mono text-white">{row.pct}</span>
                     </div>
-                    <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-                      <div className="h-full rounded-full bg-[#A3E635]" style={{ width: row.pct }} />
+                    <div className="h-1.5 rounded-full bg-[#1C2B45] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#0066FF] to-[#00A3FF]"
+                        style={{ width: row.pct }}
+                      />
                     </div>
                   </div>
                 ))}
               </div>
             </div>
+          </div>
+        </section>
 
-            {[
-              {
-                title: 'Super Admin',
-                icon: ShieldCheck,
-                desc: 'Platform-wide analytics, security audit trails, webhook monitoring, and scheduled notification controls.',
-                bullets: ['Role-enforced APIs', 'Append-only audit log', 'Integration health view'],
-              },
-              {
-                title: 'Gym Owner',
-                icon: Building2,
-                desc: 'Manage member directory with photos, age, mobile, start & due dates, QR check-ins, and revenue charts.',
-                bullets: ['Own-gym data isolation', 'CSV member export', 'Instant fee reminders'],
-              },
-              {
-                title: 'Gym Member',
-                icon: QrCode,
-                desc: 'Discover verified gyms, start with 15 days free, scan QR for fast entry, and track streaks & nutrition.',
-                bullets: ['Digital pass & countdown', 'Coach info & workouts', 'One-click renewal'],
-              },
-            ].map((role) => {
-              const Icon = role.icon;
+        {/* 4. GYM FACILITIES SHOWCASE */}
+        <section id="facilities" className="bg-[#0B1020]/45 border-y border-[#1C2B45]/70 py-24">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
+            <div
+              data-gsap="reveal"
+              className="flex flex-col sm:flex-row sm:items-end justify-between gap-4"
+            >
+              <div className="space-y-3 max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00A3FF]">
+                  Gym Facilities
+                </p>
+                <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
+                  Six disciplines. One architectural standard.
+                </h2>
+              </div>
+              <p className="text-sm text-[#A7B2C5]">Strength, conditioning, turf &amp; recovery</p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {TRAINING_SPACES.map((space) => (
+                <figure
+                  key={space.url}
+                  data-gsap="reveal"
+                  className="group relative rounded-2xl overflow-hidden border border-[#1C2B45] hover:border-[#00A3FF]/50 bg-[#10182A] aspect-[4/3] transition-colors"
+                >
+                  <div data-gsap="parallax" className="w-full h-full">
+                    <SmartImage
+                      src={space.url}
+                      alt={space.label}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                    />
+                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#05070D]/95 via-[#05070D]/30 to-transparent" />
+                  <figcaption className="absolute bottom-4 left-4 right-4 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00A3FF]">
+                      {space.tag}
+                    </p>
+                    <p className="font-display text-base font-semibold text-white">{space.label}</p>
+                    <p className="text-xs text-[#A7B2C5] line-clamp-2">{space.desc}</p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 5. PERSONAL TRAINING SERVICES */}
+        <section id="training" className="max-w-7xl mx-auto px-5 sm:px-8 py-24 space-y-12">
+          <div data-gsap="reveal" className="max-w-2xl space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00A3FF]">
+              Personal Training
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
+              Precision coaching built around your goals.
+            </h2>
+            <p className="text-sm sm:text-base text-[#A7B2C5] leading-relaxed">
+              Structured strength, conditioning, nutrition, and recovery programs designed for
+              steady, sustainable results.
+            </p>
+          </div>
+
+          <div
+            data-gsap="stagger-group"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+          >
+            {PERSONAL_TRAINING_SERVICES.map((service) => {
+              const Icon = service.icon;
               return (
                 <div
-                  key={role.title}
+                  key={service.title}
                   data-gsap="stagger-item"
-                  className="md:col-span-4 glass-card rounded-2xl p-6 flex flex-col justify-between gap-6 transition-transform duration-300 hover:-translate-y-0.5"
+                  className="glass-card rounded-2xl p-6 flex flex-col justify-between gap-6 hover:-translate-y-1"
                 >
-                  <div className="space-y-3">
-                    <div className="w-9 h-9 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center text-[#A3E635]">
-                      <Icon className="w-4.5 h-4.5" />
+                  <div className="space-y-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#0066FF]/15 border border-[#00A3FF]/30 flex items-center justify-center text-[#00A3FF]">
+                      <Icon className="w-5 h-5" />
                     </div>
-                    <h3 className="font-display text-lg font-semibold text-white">{role.title}</h3>
-                    <p className="text-sm text-zinc-400 leading-relaxed">{role.desc}</p>
+                    <h3 className="font-display text-lg font-semibold text-white">
+                      {service.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#A7B2C5] leading-relaxed">
+                      {service.desc}
+                    </p>
                   </div>
-                  <ul className="space-y-2 border-t border-white/[0.06] pt-4">
-                    {role.bullets.map((b) => (
-                      <li key={b} className="text-xs text-zinc-300 flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-[#A3E635] shrink-0" />
-                        {b}
+                  <ul className="space-y-2 border-t border-[#1C2B45] pt-4">
+                    {service.points.map((pt) => (
+                      <li key={pt} className="text-xs text-white/90 flex items-center gap-2">
+                        <Check className="w-3.5 h-3.5 text-[#00A3FF] shrink-0" />
+                        {pt}
                       </li>
                     ))}
                   </ul>
@@ -454,67 +714,159 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* FACILITIES SHOWCASE */}
-        <section id="spaces" className="max-w-7xl mx-auto px-5 sm:px-8 py-20 space-y-10">
-          <div data-gsap="reveal" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A3E635]">
-                Facilities
-              </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
-                Six disciplines. One architectural standard.
-              </h2>
+        {/* 6. PROFESSIONAL TRAINER PROFILES (Real Uploaded Trainers — No Fake Stock Headshots) */}
+        <section id="trainers" className="bg-[#0B1020]/50 border-y border-[#1C2B45]/70 py-24">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
+            <div
+              data-gsap="reveal"
+              className="flex flex-col md:flex-row md:items-end justify-between gap-4"
+            >
+              <div className="space-y-3 max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00A3FF]">
+                  Trainer Profiles
+                </p>
+                <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
+                  {realTrainers.length > 0
+                    ? 'Meet the verified coaches leading our clubs.'
+                    : 'Real coaches, uploaded directly by gym owners.'}
+                </h2>
+                <p className="text-sm text-[#A7B2C5]">
+                  {realTrainers.length > 0
+                    ? 'Direct coach profiles published by gym owners inside MAX FITNESS.'
+                    : 'No stock photos—every club publishes its real trainer portrait, credentials, and click-to-call mobile number for members.'}
+                </p>
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => setAuthModalOpen(true)}>
+                <Building2 className="w-4 h-4 text-[#00A3FF]" />
+                {realTrainers.length > 0 ? 'Add Your Gym Coach' : 'Upload Trainer Profile'}
+              </Button>
             </div>
-            <p className="text-sm text-zinc-400">Strength, conditioning, turf &amp; recovery</p>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {TRAINING_SPACES.map((space) => (
-              <figure
-                key={space.url}
-                data-gsap="reveal"
-                className="group relative rounded-2xl overflow-hidden border border-white/[0.08] bg-[#0E1110] aspect-[4/3]"
-              >
-                <div data-gsap="parallax" className="w-full h-full">
-                  <SmartImage
-                    src={space.url}
-                    alt={space.label}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                  />
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-[#070908]/92 via-[#070908]/18 to-transparent" />
-                <figcaption className="absolute bottom-4 left-4 right-4">
-                  <p className="text-[11px] font-medium text-[#A3E635]">{space.tag}</p>
-                  <p className="font-display text-base font-semibold text-white mt-0.5">
-                    {space.label}
-                  </p>
-                </figcaption>
-              </figure>
-            ))}
+            {realTrainers.length > 0 ? (
+              <div data-gsap="stagger-group" className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {realTrainers.map((trainer) => (
+                  <div
+                    key={trainer.gymId}
+                    data-gsap="stagger-item"
+                    className="glass-card rounded-2xl overflow-hidden flex flex-col"
+                  >
+                    <div className="relative h-64 bg-[#0B1020] flex items-center justify-center border-b border-[#1C2B45]">
+                      {trainer.photoUrl ? (
+                        <img
+                          src={trainer.photoUrl}
+                          alt={trainer.name}
+                          className="w-full h-full object-cover object-top"
+                        />
+                      ) : (
+                        <div className="w-20 h-20 rounded-2xl bg-[#0066FF]/20 border border-[#00A3FF]/35 flex items-center justify-center text-[#00A3FF]">
+                          <User className="w-9 h-9" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#05070D]/80 via-transparent to-transparent" />
+                      <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2">
+                        <Badge variant="neon">{trainer.experience}</Badge>
+                        <span className="text-[11px] font-medium text-white/90 truncate">
+                          {trainer.gymName}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                      <div className="space-y-2">
+                        <h3 className="font-display text-lg font-semibold text-white">
+                          {trainer.name}
+                        </h3>
+                        <p className="text-xs text-[#00A3FF] font-medium">{trainer.city}</p>
+                        <p className="text-sm text-[#A7B2C5] leading-relaxed line-clamp-3">
+                          {trainer.bio}
+                        </p>
+                      </div>
+                      {trainer.phone ? (
+                        <a
+                          href={`tel:${trainer.phone.replace(/[^\d+]/g, '')}`}
+                          className="inline-flex items-center justify-center gap-2 h-10 rounded-lg border border-[#1C2B45] bg-[#0B1020] text-xs font-semibold text-white hover:border-[#00A3FF]/60 hover:text-[#00A3FF] transition-colors"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span className="font-mono tabular-nums">{trainer.phone}</span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setAuthModalOpen(true)}
+                          className="inline-flex items-center justify-center gap-2 h-10 rounded-lg border border-[#1C2B45] bg-[#0B1020] text-xs font-medium text-[#A7B2C5] hover:border-[#00A3FF]/50 hover:text-white transition-colors cursor-pointer"
+                        >
+                          Sign in to view coach contact
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div data-gsap="stagger-group" className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {COACHING_DISCIPLINES.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.role}
+                      data-gsap="stagger-item"
+                      className="glass-card rounded-2xl p-7 flex flex-col justify-between gap-6"
+                    >
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0066FF]/25 to-[#00A3FF]/10 border border-[#00A3FF]/35 flex items-center justify-center text-[#00A3FF]">
+                            <Icon className="w-6 h-6" />
+                          </div>
+                          <Badge variant="subtle">{item.experience}</Badge>
+                        </div>
+                        <div>
+                          <h3 className="font-display text-lg font-semibold text-white">
+                            {item.role}
+                          </h3>
+                          <p className="text-xs font-medium text-[#00A3FF] mt-0.5">
+                            {item.specialty}
+                          </p>
+                        </div>
+                        <p className="text-sm text-[#A7B2C5] leading-relaxed">{item.desc}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void signInWithGoogleAccount('owner')}
+                        className="inline-flex items-center justify-between text-xs font-semibold text-white border-t border-[#1C2B45] pt-4 hover:text-[#00A3FF] transition-colors cursor-pointer"
+                      >
+                        <span>Publish your real trainer profile</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </section>
 
-        {/* PRICING — Clean Executive Plans (Preserving Existing Logic) */}
+        {/* 7. MEMBERSHIP PRICING */}
         <section id="pricing" className="max-w-7xl mx-auto px-5 sm:px-8 py-24 space-y-12">
           <div data-gsap="reveal" className="text-center max-w-2xl mx-auto space-y-3.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A3E635]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00A3FF]">
               Membership Pricing
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
               Start free for 15 days. Scale transparently.
             </h2>
-            <p className="text-sm sm:text-base text-zinc-400">
+            <p className="text-sm sm:text-base text-[#A7B2C5]">
               All amounts are validated server-side and activated strictly after verified Razorpay
               payment confirmation.
             </p>
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#0E1110] px-3 py-1 text-[11px] text-zinc-400">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#1C2B45] bg-[#10182A] px-3.5 py-1.5 text-[11px] text-[#A7B2C5]">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  config?.razorpayConfigured ? 'bg-[#A3E635]' : 'bg-amber-400'
+                  config?.razorpayConfigured
+                    ? 'bg-[#00A3FF] shadow-[0_0_8px_#00A3FF]'
+                    : 'bg-amber-400'
                 }`}
               />
               Razorpay Gateway:{' '}
-              <span className="text-zinc-200 font-medium">
+              <span className="text-white font-medium">
                 {config?.mode === 'live'
                   ? 'Live'
                   : config?.mode === 'test'
@@ -534,11 +886,11 @@ export function LandingPage({
                 <motion.div
                   key={plan.code}
                   data-gsap="stagger-item"
-                  whileHover={{ y: -3 }}
+                  whileHover={{ y: -4 }}
                   transition={{ duration: 0.22 }}
-                  className={`rounded-2xl p-8 flex flex-col justify-between gap-8 transition-colors ${
+                  className={`rounded-2xl p-8 flex flex-col justify-between gap-8 transition-all ${
                     isOwner
-                      ? 'bg-[#101513] border border-[#A3E635]/40 shadow-[0_20px_60px_-24px_rgba(163,230,53,0.22)]'
+                      ? 'bg-gradient-to-b from-[#13203A] to-[#0B1020] border border-[#00A3FF]/55 shadow-[0_24px_65px_-22px_rgba(0,102,255,0.42)]'
                       : 'glass-card'
                   }`}
                 >
@@ -547,13 +899,13 @@ export function LandingPage({
                       <Badge variant={isOwner ? 'neon' : 'subtle'}>
                         {isOwner ? 'Gym Owners' : 'Members'}
                       </Badge>
-                      <span className="text-xs font-mono text-[#A3E635]">
+                      <span className="text-xs font-mono text-[#00A3FF]">
                         {plan.trialDays} days free
                       </span>
                     </div>
                     <div>
                       <h3 className="font-display text-2xl font-semibold text-white">{plan.name}</h3>
-                      <p className="text-sm text-zinc-400 mt-1.5 leading-relaxed">
+                      <p className="text-sm text-[#A7B2C5] mt-1.5 leading-relaxed">
                         {plan.description}
                       </p>
                     </div>
@@ -561,12 +913,12 @@ export function LandingPage({
                       <span className="font-display text-5xl font-semibold tracking-tight text-white tabular-nums">
                         ₹{plan.priceInr}
                       </span>
-                      <span className="text-sm text-zinc-400">{plan.intervalLabel}</span>
+                      <span className="text-sm text-[#A7B2C5]">{plan.intervalLabel}</span>
                     </div>
-                    <ul className="space-y-3 border-t border-white/[0.08] pt-6">
+                    <ul className="space-y-3 border-t border-[#1C2B45] pt-6">
                       {plan.features.map((feat) => (
-                        <li key={feat} className="text-sm text-zinc-300 flex items-center gap-2.5">
-                          <Check className="w-4 h-4 text-[#A3E635] shrink-0" />
+                        <li key={feat} className="text-sm text-white/90 flex items-center gap-2.5">
+                          <Check className="w-4 h-4 text-[#00A3FF] shrink-0" />
                           {feat}
                         </li>
                       ))}
@@ -587,144 +939,241 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* TESTIMONIALS — Restrained Community Voices */}
-        <section id="stories" className="max-w-7xl mx-auto px-5 sm:px-8 py-20 space-y-12">
-          <div data-gsap="reveal" className="text-center max-w-2xl mx-auto space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A3E635]">
-              Community Voices
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
-              Built for owners who care about craft.
-            </h2>
-          </div>
+        {/* 8. TESTIMONIALS */}
+        <section id="testimonials" className="bg-[#0B1020]/45 border-y border-[#1C2B45]/70 py-24">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
+            <div data-gsap="reveal" className="text-center max-w-2xl mx-auto space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00A3FF]">
+                Testimonials
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
+                Trusted by clubs and athletes who demand craft.
+              </h2>
+            </div>
 
-          <div data-gsap="stagger-group" className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {TESTIMONIALS.map((item) => (
-              <figure
-                key={item.author}
-                data-gsap="stagger-item"
-                className="glass-card rounded-2xl p-7 flex flex-col justify-between gap-6"
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <Quote className="w-5 h-5 text-[#A3E635]/70" />
-                    <div className="flex gap-0.5 text-[#A3E635]" aria-label="5 out of 5 stars">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5 fill-current" />
-                      ))}
+            <div data-gsap="stagger-group" className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {TESTIMONIALS.map((item) => (
+                <figure
+                  key={item.author}
+                  data-gsap="stagger-item"
+                  className="glass-card rounded-2xl p-7 flex flex-col justify-between gap-6"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <Quote className="w-5 h-5 text-[#00A3FF]/80" />
+                      <div className="flex gap-0.5 text-[#00A3FF]" aria-label="5 out of 5 stars">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                        ))}
+                      </div>
                     </div>
+                    <blockquote className="text-sm text-white/90 leading-relaxed">
+                      “{item.quote}”
+                    </blockquote>
                   </div>
-                  <blockquote className="text-sm text-zinc-300 leading-relaxed">
-                    “{item.quote}”
-                  </blockquote>
-                </div>
-                <figcaption className="border-t border-white/[0.07] pt-4">
-                  <p className="text-sm font-semibold text-white">{item.author}</p>
-                  <p className="text-xs text-zinc-500 mt-0.5">{item.role}</p>
-                </figcaption>
-              </figure>
-            ))}
+                  <figcaption className="border-t border-[#1C2B45] pt-4">
+                    <p className="text-sm font-semibold text-white">{item.author}</p>
+                    <p className="text-xs text-[#A7B2C5] mt-0.5">{item.role}</p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* SECURITY & RELIABILITY */}
-        <section id="security" className="max-w-7xl mx-auto px-5 sm:px-8 pb-24">
+        {/* SECURITY & RELIABILITY STRIP */}
+        <section className="max-w-7xl mx-auto px-5 sm:px-8 pt-24">
           <div
             data-gsap="reveal"
             className="glass-card rounded-2xl p-8 sm:p-10 grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10"
           >
-            <div className="space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center text-[#A3E635]">
-                <Lock className="w-4.5 h-4.5" />
+            {[
+              {
+                icon: Lock,
+                title: 'Strict data isolation',
+                desc: 'Row Level Security keeps every gym owner, member, and admin strictly scoped to authorized records with rate limiting and audit logs.',
+              },
+              {
+                icon: QrCode,
+                title: 'Verified payment & QR integrity',
+                desc: 'Server-side signature verification, duplicate-webhook protection, and owner-only QR check-in secrets safeguard every club.',
+              },
+              {
+                icon: Bell,
+                title: 'Automated lifecycle alerts',
+                desc: 'Deduplicated in-app and email notifications cover purchases, activations, 5-day and 1-day reminders, expiries, and renewals.',
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="space-y-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#0066FF]/15 border border-[#00A3FF]/25 flex items-center justify-center text-[#00A3FF]">
+                    <Icon className="w-4.5 h-4.5" />
+                  </div>
+                  <h3 className="font-display text-lg font-semibold text-white">{item.title}</h3>
+                  <p className="text-sm text-[#A7B2C5] leading-relaxed">{item.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 9. CONTACT SECTION */}
+        <section id="contact" className="max-w-7xl mx-auto px-5 sm:px-8 py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div data-gsap="reveal" className="lg:col-span-5 space-y-6">
+              <div className="space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00A3FF]">
+                  Contact Us
+                </p>
+                <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.025em] text-white">
+                  Ready to launch or upgrade your gym?
+                </h2>
+                <p className="text-sm sm:text-base text-[#A7B2C5] leading-relaxed">
+                  Reach out for onboarding support, enterprise multi-branch setup, Razorpay
+                  activation, or membership assistance.
+                </p>
               </div>
-              <h3 className="font-display text-lg font-semibold text-white">
-                Strict data isolation
-              </h3>
-              <p className="text-sm text-zinc-400 leading-relaxed">
-                Row Level Security keeps every gym owner, member, and admin strictly scoped to their
-                authorized records with rate limiting and immutable audit logs.
-              </p>
+
+              <div className="space-y-3">
+                {[
+                  { icon: Mail, label: 'Support Email', value: 'support@maxfitness.in' },
+                  { icon: Phone, label: 'Club Onboarding Desk', value: 'Available via in-app callback' },
+                  { icon: MapPin, label: 'Service Region', value: 'Pan-India · Cloud Platform' },
+                  { icon: Clock, label: 'Response Window', value: 'Mon–Sat · 9:00 AM – 8:00 PM IST' },
+                ].map((info) => {
+                  const Icon = info.icon;
+                  return (
+                    <div
+                      key={info.label}
+                      className="flex items-center gap-3.5 rounded-xl border border-[#1C2B45] bg-[#10182A]/75 px-4 py-3.5"
+                    >
+                      <div className="w-9 h-9 rounded-lg bg-[#0066FF]/15 border border-[#00A3FF]/25 flex items-center justify-center text-[#00A3FF] shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] uppercase tracking-wider text-[#A7B2C5]">
+                          {info.label}
+                        </p>
+                        <p className="text-sm font-medium text-white truncate">{info.value}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center text-[#A3E635]">
-                <CreditCard className="w-4.5 h-4.5" />
-              </div>
-              <h3 className="font-display text-lg font-semibold text-white">
-                Verified payment integrity
-              </h3>
-              <p className="text-sm text-zinc-400 leading-relaxed">
-                Server-side signature verification and duplicate-webhook protection guarantee that
-                memberships activate only after confirmed transactions.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-white/[0.05] border border-white/10 flex items-center justify-center text-[#A3E635]">
-                <Bell className="w-4.5 h-4.5" />
-              </div>
-              <h3 className="font-display text-lg font-semibold text-white">
-                Automated lifecycle alerts
-              </h3>
-              <p className="text-sm text-zinc-400 leading-relaxed">
-                Deduplicated in-app and email notifications cover purchases, activations, 5-day and
-                1-day reminders, expiries, renewals, and failed payments.
-              </p>
+            <div data-gsap="reveal" className="lg:col-span-7 glass-card rounded-2xl p-6 sm:p-8">
+              <form onSubmit={handleContactSubmit} className="space-y-4" noValidate>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-[#A7B2C5]">Full Name</label>
+                    <Input
+                      value={contactName}
+                      onChange={(e) => setContactName(e.target.value)}
+                      placeholder="Your name"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-[#A7B2C5]">Email Address</label>
+                    <Input
+                      type="email"
+                      value={contactEmail}
+                      onChange={(e) => setContactEmail(e.target.value)}
+                      placeholder="you@example.com"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[#A7B2C5]">
+                    Mobile Number (optional)
+                  </label>
+                  <Input
+                    type="tel"
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[#A7B2C5]">Message</label>
+                  <textarea
+                    rows={4}
+                    value={contactMessage}
+                    onChange={(e) => setContactMessage(e.target.value)}
+                    placeholder="Tell us about your gym or membership inquiry..."
+                    className="flex w-full rounded-lg border border-[#1C2B45] bg-[#0B1020] px-3.5 py-2.5 text-sm text-white placeholder:text-[#A7B2C5]/60 transition-colors focus-visible:outline-none focus-visible:border-[#00A3FF] focus-visible:ring-2 focus-visible:ring-[#0066FF]/30 resize-none"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <Button type="submit" size="lg">
+                    <Send className="w-4 h-4" />
+                    Send Inquiry
+                  </Button>
+                  {contactSent && (
+                    <span className="text-xs font-medium text-[#00A3FF] inline-flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5" />
+                      Message recorded
+                    </span>
+                  )}
+                </div>
+              </form>
             </div>
           </div>
         </section>
       </main>
 
-      {/* Executive Footer with Exact Legal Notice */}
-      <footer className="border-t border-white/[0.08] bg-[#070908] py-12 px-5 sm:px-8">
+      {/* Footer with Exact Required Copyright Notice */}
+      <footer className="border-t border-[#1C2B45] bg-[#05070D] py-12 px-5 sm:px-8">
         <div className="max-w-7xl mx-auto space-y-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <BrandLogo size="sm" showSubtitle />
-            <div className="flex flex-wrap items-center justify-center gap-6 text-[13px] font-medium text-zinc-400">
-              <a href="#platform" className="hover:text-white transition-colors">Platform</a>
-              <a href="#spaces" className="hover:text-white transition-colors">Facilities</a>
-              <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
-              <a href="#security" className="hover:text-white transition-colors">Security</a>
+            <div className="flex flex-wrap items-center justify-center gap-6 text-[13px] font-medium text-[#A7B2C5]">
+              {navLinks.map((link) => (
+                <a key={link.href} href={link.href} className="hover:text-[#00A3FF] transition-colors">
+                  {link.label}
+                </a>
+              ))}
               <button
                 type="button"
                 onClick={onOpenAdmin}
-                className="hover:text-white transition-colors cursor-pointer"
+                className="hover:text-[#00A3FF] transition-colors cursor-pointer"
               >
                 Admin
               </button>
             </div>
           </div>
 
-          <div className="border-t border-white/[0.06] pt-6 space-y-2.5 text-center">
-            <p className="text-xs sm:text-[13px] font-medium text-zinc-200">
+          <div className="border-t border-[#1C2B45]/70 pt-6 space-y-2.5 text-center">
+            <p className="text-xs sm:text-[13px] font-medium text-white">
               © 2026 MAX FITNESS. All Rights Reserved.
             </p>
-            <p className="text-[11px] sm:text-xs text-zinc-500 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-[11px] sm:text-xs text-[#A7B2C5]/80 max-w-3xl mx-auto leading-relaxed">
               All content, branding, designs, graphics, logos and website materials are protected by
               applicable intellectual property laws. Unauthorized copying, reproduction, distribution
               or commercial use is prohibited.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-zinc-400 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[#A7B2C5] pt-1">
               <button
                 type="button"
                 onClick={() => setLegalTab('privacy')}
-                className="hover:text-white transition-colors cursor-pointer"
+                className="hover:text-[#00A3FF] transition-colors cursor-pointer"
               >
                 Privacy Policy
               </button>
-              <span className="text-zinc-700">|</span>
+              <span className="text-[#1C2B45]">|</span>
               <button
                 type="button"
                 onClick={() => setLegalTab('terms')}
-                className="hover:text-white transition-colors cursor-pointer"
+                className="hover:text-[#00A3FF] transition-colors cursor-pointer"
               >
                 Terms &amp; Conditions
               </button>
-              <span className="text-zinc-700">|</span>
+              <span className="text-[#1C2B45]">|</span>
               <button
                 type="button"
                 onClick={() => setLegalTab('contact')}
-                className="hover:text-white transition-colors cursor-pointer"
+                className="hover:text-[#00A3FF] transition-colors cursor-pointer"
               >
                 Contact Us
               </button>

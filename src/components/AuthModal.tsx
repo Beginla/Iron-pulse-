@@ -125,8 +125,8 @@ export function AuthModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
-      <div className="w-full max-w-md rounded-2xl glass-card border border-[#A3E635]/25 overflow-hidden shadow-2xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+      <div className="w-full max-w-md rounded-2xl glass-card border border-[#00A3FF]/25 overflow-hidden shadow-2xl">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#1C2B45]">
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-display text-lg font-semibold text-white">
@@ -152,7 +152,7 @@ export function AuthModal() {
 
         <div className="p-6 space-y-5">
           {/* 3-Role Selector */}
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#0A0D0C] border border-white/10">
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#0B1020] border border-[#1C2B45]">
             {[
               { id: 'customer' as const, label: 'Member', icon: User },
               { id: 'owner' as const, label: 'Owner', icon: Building2 },
@@ -170,7 +170,7 @@ export function AuthModal() {
                   }}
                   className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
                     active
-                      ? 'bg-[#A3E635] text-[#070908] shadow-sm'
+                      ? 'bg-[#0066FF] text-white shadow-sm'
                       : 'text-zinc-400 hover:text-white'
                   }`}
                 >
@@ -199,7 +199,7 @@ export function AuthModal() {
           )}
 
           {/* Login / Register Toggle */}
-          <div className="flex gap-4 border-b border-white/10">
+          <div className="flex gap-4 border-b border-[#1C2B45]">
             {(['login', 'register'] as const).map((tab) => (
               <button
                 key={tab}
@@ -211,7 +211,7 @@ export function AuthModal() {
                 }}
                 className={`pb-2.5 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors ${
                   mode === tab
-                    ? 'border-[#A3E635] text-[#A3E635]'
+                    ? 'border-[#00A3FF] text-[#00A3FF]'
                     : 'border-transparent text-zinc-500 hover:text-zinc-200'
                 }`}
               >
@@ -230,7 +230,7 @@ export function AuthModal() {
 
             <div>
               <label className="block text-xs font-medium text-zinc-300 mb-1.5 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-[#A3E635]" />
+                <Mail className="w-3.5 h-3.5 text-[#00A3FF]" />
                 Email address
               </label>
               <Input {...register('email')} type="email" placeholder="Enter your email" />
@@ -241,7 +241,7 @@ export function AuthModal() {
 
             <div>
               <label className="block text-xs font-medium text-zinc-300 mb-1.5 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-[#A3E635]" />
+                <Lock className="w-3.5 h-3.5 text-[#00A3FF]" />
                 Password
               </label>
               <Input {...register('password')} type="password" placeholder="Min 6 characters" />
@@ -256,7 +256,7 @@ export function AuthModal() {
               </div>
             )}
             {infoMessage && (
-              <div className="rounded-xl border border-[#A3E635]/35 bg-[#A3E635]/10 p-3 text-xs text-[#BEF264]">
+              <div className="rounded-xl border border-[#00A3FF]/35 bg-[#0066FF]/10 p-3 text-xs text-[#7CC4FF]">
                 {infoMessage}
               </div>
             )}

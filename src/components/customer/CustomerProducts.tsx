@@ -31,7 +31,7 @@ export function CustomerProducts() {
               onClick={() => setCategory(cat)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium capitalize whitespace-nowrap transition-colors ${
                 category === cat
-                  ? 'bg-white dark:bg-[#141917] text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  ? 'bg-white dark:bg-[#10182A] text-zinc-900 dark:text-zinc-100 shadow-sm'
                   : 'text-zinc-600 dark:text-zinc-400'
               }`}
             >
@@ -42,7 +42,7 @@ export function CustomerProducts() {
       </div>
 
       {activeProducts.length === 0 ? (
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-12 text-center">
           <p className="text-sm text-zinc-600 dark:text-zinc-400">No products in this category yet.</p>
         </div>
       ) : (
@@ -53,7 +53,7 @@ export function CustomerProducts() {
             return (
               <div
                 key={product.id}
-                className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden flex flex-col"
+                className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] overflow-hidden flex flex-col"
               >
                 <div className="aspect-[4/3] bg-zinc-100 dark:bg-zinc-900 overflow-hidden">
                   <SmartImage
@@ -74,7 +74,7 @@ export function CustomerProducts() {
                     <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1.5 leading-relaxed">
                       {product.description}
                     </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-2.5 pt-2.5 border-t border-zinc-100 dark:border-zinc-800">
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-2.5 pt-2.5 border-t border-zinc-100 dark:border-[#1C2B45]">
                       <span className="font-medium text-zinc-700 dark:text-zinc-300">How to use: </span>
                       {product.usageGuide}
                     </p>

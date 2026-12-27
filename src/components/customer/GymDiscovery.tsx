@@ -115,7 +115,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
   return (
     <div className="space-y-6">
       {/* Compact Editorial Hero */}
-      <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch overflow-hidden">
+      <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch overflow-hidden">
         <div className="lg:col-span-7 flex flex-col justify-between space-y-5">
           <div>
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
@@ -137,7 +137,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
                 placeholder="Search by gym name, area, or equipment..."
-                className="w-full h-11 pl-10 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                className="w-full h-11 pl-10 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
               />
             </div>
             <button
@@ -146,7 +146,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
               className={`h-11 px-4 rounded-lg border text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors ${
                 filtersOpen
                   ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900'
-                  : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#0E1110] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                  : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#10182A] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800'
               }`}
             >
               <SlidersHorizontal className="w-4 h-4" />
@@ -183,7 +183,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
               onClick={() => setSlotPeriod(period)}
               className={`px-3.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
                 slotPeriod === period
-                  ? 'bg-white dark:bg-[#141917] text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  ? 'bg-white dark:bg-[#10182A] text-zinc-900 dark:text-zinc-100 shadow-sm'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
@@ -198,13 +198,13 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
       </div>
 
       {filtersOpen && (
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">Location</label>
             <select
               value={areaFilter}
               onChange={(e) => setAreaFilter(e.target.value)}
-              className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+              className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
             >
               <option value="all">All areas</option>
               {areas.map((a) => (
@@ -217,7 +217,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
             <select
               value={selectedAmenity}
               onChange={(e) => setSelectedAmenity(e.target.value)}
-              className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+              className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
             >
               <option value="all">Any amenity</option>
               {ALL_AMENITIES.map((a) => (
@@ -236,7 +236,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
               step={500}
               value={maxPrice}
               onChange={(e) => setMaxPrice(Number(e.target.value))}
-              className="w-full accent-[#A3E635] mt-2"
+              className="w-full accent-[#0066FF] mt-2"
             />
           </div>
           <div>
@@ -244,7 +244,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
             <select
               value={minRating}
               onChange={(e) => setMinRating(Number(e.target.value))}
-              className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+              className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
             >
               <option value={0}>Any rating</option>
               <option value={4}>4.0 and up</option>
@@ -256,7 +256,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
 
       {/* Gym Marketplace Grid */}
       {filteredGyms.length === 0 ? (
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-12 text-center">
           <h2 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
             {gyms.length === 0 ? 'No gyms listed yet' : 'No gyms match your filters'}
           </h2>
@@ -289,7 +289,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
               key={gym.id}
               type="button"
               onClick={() => openGymDetail(gym)}
-              className="group text-left rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors flex flex-col"
+              className="group text-left rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] overflow-hidden hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors flex flex-col"
             >
               <div className="aspect-[16/9] bg-zinc-200 dark:bg-zinc-800 overflow-hidden relative">
                 <SmartImage
@@ -323,14 +323,14 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-3">
+                <div className="mt-4 pt-3.5 border-t border-zinc-100 dark:border-[#1C2B45] flex items-center justify-between gap-3">
                   <div>
                     <span className="font-mono text-base font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
                       {formatCurrency(gym.minMonthlyPrice)}
                     </span>
                     <span className="text-xs text-zinc-500 dark:text-zinc-400"> / month</span>
                   </div>
-                  <span className="text-xs font-medium text-emerald-700 dark:text-[#A3E635]">
+                  <span className="text-xs font-medium text-[#0066FF] dark:text-[#00A3FF]">
                     {gym.slots.length} daily slots →
                   </span>
                 </div>
@@ -343,7 +343,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
       {/* Gym Detail & Checkout Modal */}
       {selectedGym && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-5">
-          <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800">
+          <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45]">
             <div className="relative aspect-[16/8] sm:aspect-[16/7] bg-zinc-200 dark:bg-zinc-900">
               <SmartImage src={activePhotoUrl || selectedGym.imageUrl} alt={selectedGym.name} />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
@@ -376,7 +376,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                       type="button"
                       onClick={() => setActivePhotoUrl(photoUrl)}
                       className={`h-14 w-22 rounded-lg overflow-hidden border-2 shrink-0 transition-colors ${
-                        active ? 'border-[#A3E635]' : 'border-transparent opacity-75 hover:opacity-100'
+                        active ? 'border-[#00A3FF]' : 'border-transparent opacity-75 hover:opacity-100'
                       }`}
                     >
                       <SmartImage src={photoUrl} alt={`${selectedGym.name} photo ${idx + 1}`} />
@@ -388,7 +388,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
 
             <div className="p-5 sm:p-6 space-y-6">
               {receipt ? (
-                <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/20 p-6 text-center space-y-3">
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-blue-50/60 dark:bg-emerald-950/20 p-6 text-center space-y-3">
                   <div className="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto">
                     <Check className="w-6 h-6" />
                   </div>
@@ -418,7 +418,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                           status: receipt.status,
                         })
                       }
-                      className="h-10 px-4 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0E1110] text-sm font-medium text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-2"
+                      className="h-10 px-4 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#10182A] text-sm font-medium text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-2"
                     >
                       <Download className="w-4 h-4" />
                       Download receipt
@@ -429,7 +429,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                         setSelectedGym(null);
                         onEnrolled();
                       }}
-                      className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm"
+                      className="h-10 px-5 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm"
                     >
                       View my membership
                     </button>
@@ -437,7 +437,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                 </div>
               ) : checkoutOpen ? (
                 <form onSubmit={(e) => void handleCheckout(e)} className="space-y-5">
-                  <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
+                  <div className="flex items-center justify-between border-b border-zinc-100 dark:border-[#1C2B45] pb-3">
                     <div>
                       <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
                         Complete membership checkout
@@ -470,8 +470,8 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                           onClick={() => setPaymentMethod(opt.id)}
                           className={`p-3 rounded-xl border text-left transition-colors ${
                             paymentMethod === opt.id
-                              ? 'border-[#A3E635] bg-emerald-50/50 dark:bg-[#A3E635]/10 text-zinc-900 dark:text-zinc-100'
-                              : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
+                              ? 'border-[#00A3FF] bg-blue-50/60 dark:bg-[#0066FF]/10 text-zinc-900 dark:text-zinc-100'
+                              : 'border-zinc-200 dark:border-[#1C2B45] text-zinc-600 dark:text-zinc-400'
                           }`}
                         >
                           <Icon className="w-4 h-4 mb-1.5" />
@@ -491,12 +491,12 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                         value={upiId}
                         onChange={(e) => setUpiId(e.target.value)}
                         placeholder="name@upi"
-                        className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100"
+                        className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono text-zinc-900 dark:text-zinc-100"
                       />
                     </div>
                   )}
 
-                  <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-4">
+                  <div className="pt-3 border-t border-zinc-100 dark:border-[#1C2B45] flex items-center justify-between gap-4">
                     <div>
                       <p className="text-xs text-zinc-500">Total payable</p>
                       <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
@@ -506,7 +506,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                     <button
                       type="submit"
                       disabled={isPaying}
-                      className="h-11 px-6 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors disabled:opacity-60"
+                      className="h-11 px-6 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm transition-colors disabled:opacity-60"
                     >
                       {isPaying ? 'Processing…' : 'Pay & confirm slot'}
                     </button>
@@ -520,17 +520,17 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                     </p>
                   )}
 
-                  <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-zinc-600 dark:text-zinc-400 pb-4 border-b border-zinc-100 dark:border-zinc-800">
+                  <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-zinc-600 dark:text-zinc-400 pb-4 border-b border-zinc-100 dark:border-[#1C2B45]">
                     {selectedGym.amenities.map((a) => (
                       <span key={a} className="inline-flex items-center gap-1">
-                        <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-[#A3E635]" />
+                        <Check className="w-3.5 h-3.5 text-[#0066FF] dark:text-[#00A3FF]" />
                         {a}
                       </span>
                     ))}
                   </div>
 
                   {(selectedGym.trainerName || selectedGym.trainerPhotoUrl || selectedGym.trainerPhone) && (
-                    <div className="flex items-start gap-3.5 pb-4 border-b border-zinc-100 dark:border-zinc-800">
+                    <div className="flex items-start gap-3.5 pb-4 border-b border-zinc-100 dark:border-[#1C2B45]">
                       {selectedGym.trainerPhotoUrl ? (
                         <img
                           src={selectedGym.trainerPhotoUrl}
@@ -543,7 +543,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-700 dark:text-[#A3E635]">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-[#0066FF] dark:text-[#00A3FF]">
                           Head Trainer
                         </p>
                         <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
@@ -562,7 +562,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                         {selectedGym.trainerPhone && (
                           <a
                             href={`tel:${selectedGym.trainerPhone.replace(/[^\d+]/g, '')}`}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-[#A3E635] hover:underline mt-1.5"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0066FF] dark:text-[#00A3FF] hover:underline mt-1.5"
                           >
                             <Phone className="w-3.5 h-3.5" />
                             <span className="font-mono tabular-nums">{selectedGym.trainerPhone}</span>
@@ -586,8 +586,8 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                             onClick={() => setSelectedPlanId(plan.id)}
                             className={`text-left rounded-xl border p-4 transition-colors ${
                               active
-                                ? 'border-[#A3E635] bg-emerald-50/40 dark:bg-[#A3E635]/10'
-                                : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+                                ? 'border-[#00A3FF] bg-blue-50/40 dark:bg-[#0066FF]/10'
+                                : 'border-zinc-200 dark:border-[#1C2B45] hover:border-zinc-300 dark:hover:border-zinc-700'
                             }`}
                           >
                             <p className="text-xs text-zinc-500 capitalize">{plan.billingCycle}</p>
@@ -624,8 +624,8 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                             onClick={() => setSelectedSlotId(slot.id)}
                             className={`text-left rounded-lg border px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors disabled:opacity-45 ${
                               active
-                                ? 'border-[#A3E635] bg-emerald-50/40 dark:bg-[#A3E635]/10'
-                                : 'border-zinc-200 dark:border-zinc-800'
+                                ? 'border-[#00A3FF] bg-blue-50/40 dark:bg-[#0066FF]/10'
+                                : 'border-zinc-200 dark:border-[#1C2B45]'
                             }`}
                           >
                             <div>
@@ -653,20 +653,20 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                     <button
                       type="button"
                       onClick={() => setCheckoutOpen(true)}
-                      className="h-11 px-6 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors"
+                      className="h-11 px-6 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm transition-colors"
                     >
                       Proceed to payment
                     </button>
                   </div>
 
-                  <div className="pt-5 border-t border-zinc-100 dark:border-zinc-800 space-y-4">
+                  <div className="pt-5 border-t border-zinc-100 dark:border-[#1C2B45] space-y-4">
                     <h3 className="font-display text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                       Member reviews ({activeGymReviews.length})
                     </h3>
                     {activeGymReviews.length > 0 && (
                       <div className="space-y-3">
                         {activeGymReviews.map((rev) => (
-                          <div key={rev.id} className="pb-3 border-b border-zinc-100 dark:border-zinc-800/60 last:border-0">
+                          <div key={rev.id} className="pb-3 border-b border-zinc-100 dark:border-[#1C2B45]/60 last:border-0">
                             <div className="flex items-center justify-between gap-2">
                               <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
                                 {rev.authorName} · <span className="text-zinc-400 font-normal">{rev.dateStr}</span>
@@ -687,7 +687,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                       <select
                         value={reviewRating}
                         onChange={(e) => setReviewRating(Number(e.target.value))}
-                        className="h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100"
+                        className="h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-900 dark:text-zinc-100"
                       >
                         <option value={5}>5 stars</option>
                         <option value={4}>4 stars</option>
@@ -698,7 +698,7 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                         value={reviewComment}
                         onChange={(e) => setReviewComment(e.target.value)}
                         placeholder="Share a review..."
-                        className="flex-1 h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100"
+                        className="flex-1 h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-900 dark:text-zinc-100"
                       />
                       <button
                         type="submit"

@@ -75,7 +75,7 @@ export function OwnerProducts() {
 
   if (!activeOwnerGym) {
     return (
-      <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
+      <div className="rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-12 text-center">
         <h2 className="font-display text-xl font-semibold text-zinc-900 dark:text-zinc-100">
           List your gym first
         </h2>
@@ -100,7 +100,7 @@ export function OwnerProducts() {
         <button
           type="button"
           onClick={openCreate}
-          className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           Add product
@@ -108,7 +108,7 @@ export function OwnerProducts() {
       </div>
 
       {gymProducts.length === 0 ? (
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-10 text-center">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-10 text-center">
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
             No recommended products added for this gym yet.
           </p>
@@ -127,7 +127,7 @@ export function OwnerProducts() {
           return (
             <div
               key={product.id}
-              className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden flex flex-col"
+              className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] overflow-hidden flex flex-col"
             >
               <div className="aspect-[4/3] bg-zinc-100 dark:bg-zinc-900 overflow-hidden">
                 <SmartImage
@@ -146,7 +146,7 @@ export function OwnerProducts() {
                     <span
                       className={`text-xs font-medium ${
                         product.stockStatus === 'in_stock'
-                          ? 'text-emerald-700 dark:text-emerald-400'
+                          ? 'text-[#0066FF] dark:text-emerald-400'
                           : product.stockStatus === 'low_stock'
                             ? 'text-amber-700 dark:text-amber-400'
                             : 'text-red-600 dark:text-red-400'
@@ -170,7 +170,7 @@ export function OwnerProducts() {
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-2">
+                <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-[#1C2B45] flex items-center justify-between gap-2">
                   <span className="font-mono text-base font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
                     {formatCurrency(product.price)}
                   </span>
@@ -213,8 +213,8 @@ export function OwnerProducts() {
 
       {editorOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-zinc-800">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45]">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-[#1C2B45]">
               <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
                 {editingId ? 'Edit product' : 'Add recommended product'}
               </h3>
@@ -234,7 +234,7 @@ export function OwnerProducts() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                 />
               </div>
               <div className="grid grid-cols-3 gap-3">
@@ -243,7 +243,7 @@ export function OwnerProducts() {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ProductCategory)}
-                    className="w-full h-10 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                   >
                     <option value="protein">Protein</option>
                     <option value="pre-workout">Pre-workout</option>
@@ -259,7 +259,7 @@ export function OwnerProducts() {
                     min={0}
                     value={price}
                     onChange={(e) => setPrice(Number(e.target.value))}
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -267,7 +267,7 @@ export function OwnerProducts() {
                   <select
                     value={stockStatus}
                     onChange={(e) => setStockStatus(e.target.value as StockStatus)}
-                    className="w-full h-10 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                   >
                     <option value="in_stock">In stock</option>
                     <option value="low_stock">Low stock</option>
@@ -281,7 +281,7 @@ export function OwnerProducts() {
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                  className="w-full p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                 />
               </div>
               <div>
@@ -291,7 +291,7 @@ export function OwnerProducts() {
                   value={usageGuide}
                   onChange={(e) => setUsageGuide(e.target.value)}
                   placeholder="1 scoop in 250ml water post-workout"
-                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                 />
               </div>
               <div>
@@ -301,7 +301,7 @@ export function OwnerProducts() {
                   value={buyLink}
                   onChange={(e) => setBuyLink(e.target.value)}
                   placeholder="https://..."
-                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                  className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                 />
               </div>
               <div>
@@ -314,8 +314,8 @@ export function OwnerProducts() {
                       onClick={() => setImageUrl(preset.url)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                         imageUrl === preset.url
-                          ? 'border-[#A3E635] bg-emerald-50/70 dark:bg-[#A3E635]/12 text-zinc-900 dark:text-zinc-100'
-                          : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
+                          ? 'border-[#00A3FF] bg-blue-50/80 dark:bg-[#0066FF]/12 text-zinc-900 dark:text-zinc-100'
+                          : 'border-zinc-200 dark:border-[#1C2B45] text-zinc-600 dark:text-zinc-400'
                       }`}
                     >
                       {preset.label}
@@ -333,7 +333,7 @@ export function OwnerProducts() {
                 </button>
                 <button
                   type="submit"
-                  className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors"
+                  className="h-10 px-5 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm transition-colors"
                 >
                   {editingId ? 'Save product' : 'Add product'}
                 </button>

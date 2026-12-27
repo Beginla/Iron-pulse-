@@ -172,7 +172,7 @@ export function CustomerAttendance() {
             setCameraError('');
             setScannerOpen(true);
           }}
-          className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
+          className="h-10 px-4 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm inline-flex items-center gap-2 transition-colors self-start sm:self-auto"
         >
           <QrCode className="w-4 h-4" />
           Scan Gym QR
@@ -181,7 +181,7 @@ export function CustomerAttendance() {
 
       {/* Stat Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5 flex items-center justify-between gap-4">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5 flex items-center justify-between gap-4">
           <div>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">Monthly attendance</p>
             <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1 tabular-nums">
@@ -198,7 +198,7 @@ export function CustomerAttendance() {
               cy="36"
               r={radius}
               fill="none"
-              stroke="#A3E635"
+              stroke="#00A3FF"
               strokeWidth="6"
               strokeLinecap="round"
               strokeDasharray={circumference}
@@ -207,10 +207,10 @@ export function CustomerAttendance() {
           </svg>
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Current streak</p>
           <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1 tabular-nums flex items-center gap-2">
-            <Flame className="w-5 h-5 text-emerald-700 dark:text-[#A3E635]" />
+            <Flame className="w-5 h-5 text-emerald-700 dark:text-[#00A3FF]" />
             {streak} days
           </p>
           <p className="text-xs text-zinc-500 mt-1">
@@ -218,7 +218,7 @@ export function CustomerAttendance() {
           </p>
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Latest check-in</p>
           <p className="font-mono text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-1 tabular-nums">
             {myLogs[0]?.checkInTime || '—'}
@@ -231,14 +231,14 @@ export function CustomerAttendance() {
 
       {/* Calendar + Timestamps */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="lg:col-span-2 rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
               {monthLabel}
             </h2>
             <div className="flex items-center gap-4 text-xs text-zinc-500">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#A3E635]" /> Attended
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#0066FF]" /> Attended
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-sm border border-zinc-400" /> Today
@@ -266,7 +266,7 @@ export function CustomerAttendance() {
                   key={day}
                   className={`aspect-square rounded-lg flex items-center justify-center font-mono text-xs tabular-nums transition-colors ${
                     attended
-                      ? 'bg-[#A3E635] text-[#070908] font-semibold'
+                      ? 'bg-[#0066FF] text-white font-semibold'
                       : isToday
                         ? 'border border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-100 font-semibold'
                         : 'bg-zinc-50 dark:bg-zinc-900/70 text-zinc-600 dark:text-zinc-400'
@@ -279,7 +279,7 @@ export function CustomerAttendance() {
           </div>
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5">
+        <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5">
           <h2 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100 mb-4">
             Check-in timestamps
           </h2>
@@ -290,7 +290,7 @@ export function CustomerAttendance() {
               myLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="pb-3 border-b border-zinc-100 dark:border-zinc-800/70 last:border-0"
+                  className="pb-3 border-b border-zinc-100 dark:border-[#1C2B45]/70 last:border-0"
                 >
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="font-mono text-xs font-medium text-zinc-900 dark:text-zinc-100 tabular-nums">
@@ -313,7 +313,7 @@ export function CustomerAttendance() {
       {/* Member QR Scanner Modal */}
       {scannerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-6 space-y-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
@@ -334,7 +334,7 @@ export function CustomerAttendance() {
             </div>
 
             {/* Live Camera Viewport */}
-            <div className="relative aspect-square rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center">
+            <div className="relative aspect-square rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] flex items-center justify-center">
               <video
                 ref={videoRef}
                 playsInline
@@ -345,7 +345,7 @@ export function CustomerAttendance() {
 
               {!cameraActive && !scanResult && (
                 <div className="text-center p-5 space-y-3">
-                  <QrCode className="w-12 h-12 text-emerald-700 dark:text-[#A3E635] mx-auto" />
+                  <QrCode className="w-12 h-12 text-emerald-700 dark:text-[#00A3FF] mx-auto" />
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">
                     Start your camera to scan the gym owner’s QR code automatically.
                   </p>
@@ -361,7 +361,7 @@ export function CustomerAttendance() {
               )}
 
               {cameraActive && (
-                <div className="pointer-events-none absolute inset-8 border-2 border-[#A3E635] rounded-xl" />
+                <div className="pointer-events-none absolute inset-8 border-2 border-[#00A3FF] rounded-xl" />
               )}
 
               {scanResult && (
@@ -399,12 +399,12 @@ export function CustomerAttendance() {
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="e.g. IP-7K9P2M"
-                className="flex-1 h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100"
+                className="flex-1 h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono text-zinc-900 dark:text-zinc-100"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-10 px-4 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs disabled:opacity-60 whitespace-nowrap"
+                className="h-10 px-4 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-xs disabled:opacity-60 whitespace-nowrap"
               >
                 {submitting ? 'Checking…' : 'Mark'}
               </button>

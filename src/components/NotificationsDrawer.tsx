@@ -60,8 +60,8 @@ export function NotificationsDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
-      <div className="w-full max-w-sm bg-white dark:bg-[#0E1110] h-full border-l border-zinc-200 dark:border-zinc-800 flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
+      <div className="w-full max-w-sm bg-white dark:bg-[#10182A] h-full border-l border-zinc-200 dark:border-[#1C2B45] flex flex-col">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-[#1C2B45]">
           <div>
             <h3 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
               Notifications
@@ -123,7 +123,7 @@ export function NotificationsDrawer({
                   key={item.id}
                   onClick={() => markNotificationRead(item.id)}
                   className={`px-5 py-4 flex gap-3 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors ${
-                    !item.read ? 'bg-emerald-50/60 dark:bg-[#A3E635]/8' : ''
+                    !item.read ? 'bg-emerald-50/60 dark:bg-[#0066FF]/8' : ''
                   }`}
                 >
                   <div className="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center shrink-0 mt-0.5">
@@ -144,7 +144,7 @@ export function NotificationsDrawer({
 
                     {isPaymentReminder && (
                       <div
-                        className="mt-3 rounded-xl border border-zinc-200 dark:border-zinc-700/80 bg-white dark:bg-[#070908] p-3 space-y-2.5"
+                        className="mt-3 rounded-xl border border-zinc-200 dark:border-zinc-700/80 bg-white dark:bg-[#05070D] p-3 space-y-2.5"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {typeof item.amountDue === 'number' && item.amountDue > 0 && (
@@ -165,7 +165,7 @@ export function NotificationsDrawer({
                               <button
                                 type="button"
                                 onClick={() => handleCopyUpi(resolvedUpi)}
-                                className="text-[11px] font-medium text-emerald-700 dark:text-[#A3E635] hover:underline inline-flex items-center gap-1 shrink-0"
+                                className="text-[11px] font-medium text-emerald-700 dark:text-[#00A3FF] hover:underline inline-flex items-center gap-1 shrink-0"
                               >
                                 <Copy className="w-3 h-3" />
                                 Copy
@@ -174,7 +174,7 @@ export function NotificationsDrawer({
                             {upiUri && (
                               <a
                                 href={upiUri}
-                                className="w-full h-8 px-3 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
+                                className="w-full h-8 px-3 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
                               >
                                 <Smartphone className="w-3.5 h-3.5" />
                                 Pay via UPI app
@@ -203,7 +203,7 @@ export function NotificationsDrawer({
                               onOpenMembership();
                               onClose();
                             }}
-                            className="w-full text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-emerald-700 dark:text-[#A3E635] underline underline-offset-2 text-center pt-0.5"
+                            className="w-full text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-emerald-700 dark:text-[#00A3FF] underline underline-offset-2 text-center pt-0.5"
                           >
                             View all payment options & receipt
                           </button>
@@ -212,7 +212,7 @@ export function NotificationsDrawer({
                     )}
 
                     {!item.read && (
-                      <span className="inline-block mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-[#A3E635]">
+                      <span className="inline-block mt-1.5 text-[11px] font-medium text-emerald-700 dark:text-[#00A3FF]">
                         Unread
                       </span>
                     )}

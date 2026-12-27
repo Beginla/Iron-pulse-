@@ -298,7 +298,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
               onClick={() => switchMode('edit')}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 mode === 'edit'
-                  ? 'bg-white dark:bg-[#141917] text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  ? 'bg-white dark:bg-[#10182A] text-zinc-900 dark:text-zinc-100 shadow-sm'
                   : 'text-zinc-600 dark:text-zinc-400'
               }`}
             >
@@ -309,7 +309,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
               onClick={() => switchMode('new')}
               className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 mode === 'new'
-                  ? 'bg-white dark:bg-[#141917] text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  ? 'bg-white dark:bg-[#10182A] text-zinc-900 dark:text-zinc-100 shadow-sm'
                   : 'text-zinc-600 dark:text-zinc-400'
               }`}
             >
@@ -331,8 +331,8 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
               }}
               className={`px-3.5 py-2 rounded-lg text-xs font-medium border whitespace-nowrap transition-colors ${
                 draft.id === g.id
-                  ? 'border-[#A3E635] bg-emerald-50/70 dark:bg-[#A3E635]/12 text-zinc-900 dark:text-zinc-100'
-                  : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0E1110] text-zinc-600 dark:text-zinc-400'
+                  ? 'border-[#00A3FF] bg-blue-50/80 dark:bg-[#0066FF]/12 text-zinc-900 dark:text-zinc-100'
+                  : 'border-zinc-200 dark:border-[#1C2B45] bg-white dark:bg-[#10182A] text-zinc-600 dark:text-zinc-400'
               }`}
             >
               {g.name}
@@ -350,9 +350,9 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
             onClick={() => setStep(s.id)}
             className={`text-left px-3.5 py-2.5 rounded-lg border transition-colors ${
               step === s.id
-                ? 'border-[#A3E635] bg-white dark:bg-[#0E1110] text-zinc-900 dark:text-zinc-100'
+                ? 'border-[#00A3FF] bg-white dark:bg-[#10182A] text-zinc-900 dark:text-zinc-100'
                 : step > s.id
-                  ? 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0E1110] text-zinc-700 dark:text-zinc-300'
+                  ? 'border-zinc-200 dark:border-[#1C2B45] bg-white dark:bg-[#10182A] text-zinc-700 dark:text-zinc-300'
                   : 'border-transparent bg-zinc-100 dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400'
             }`}
           >
@@ -360,7 +360,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
               <span
                 className={`w-5 h-5 rounded-full text-[11px] font-mono flex items-center justify-center shrink-0 ${
                   step === s.id
-                    ? 'bg-[#A3E635] text-[#070908] font-semibold'
+                    ? 'bg-[#0066FF] text-white font-semibold'
                     : step > s.id
                       ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900'
                       : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
@@ -375,7 +375,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
       </div>
 
       {/* Form Panel */}
-      <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6">
+      <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200/80 dark:border-[#1C2B45] p-5 sm:p-6">
         {validationError && (
           <p className="mb-4 text-xs text-red-600 dark:text-red-400 font-medium">{validationError}</p>
         )}
@@ -391,7 +391,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 placeholder="Enter your gym name"
-                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
               />
             </div>
             <div className="md:col-span-2">
@@ -403,7 +403,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                 value={draft.tagline}
                 onChange={(e) => setDraft({ ...draft, tagline: e.target.value })}
                 placeholder="Strength, conditioning & recovery"
-                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
               />
             </div>
             <div className="md:col-span-2">
@@ -415,7 +415,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                 value={draft.address}
                 onChange={(e) => setDraft({ ...draft, address: e.target.value })}
                 placeholder="Full street address"
-                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
               />
             </div>
             <div>
@@ -427,7 +427,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                 value={draft.area}
                 onChange={(e) => setDraft({ ...draft, area: e.target.value })}
                 placeholder="Neighborhood or area"
-                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
               />
             </div>
             <div>
@@ -439,7 +439,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                 value={draft.city}
                 onChange={(e) => setDraft({ ...draft, city: e.target.value })}
                 placeholder="City"
-                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
               />
             </div>
             <div>
@@ -451,7 +451,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                 value={draft.phone}
                 onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
                 placeholder="+91 ..."
-                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
               />
             </div>
             <div className="md:col-span-2">
@@ -463,7 +463,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                 value={draft.description}
                 onChange={(e) => setDraft({ ...draft, description: e.target.value })}
                 placeholder="Describe equipment, atmosphere, and coaching style..."
-                className="w-full p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                className="w-full p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
               />
             </div>
           </div>
@@ -494,7 +494,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                     type="button"
                     disabled={uploadingCover}
                     onClick={() => coverInputRef.current?.click()}
-                    className="h-9 px-3.5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 whitespace-nowrap"
+                    className="h-9 px-3.5 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 whitespace-nowrap"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     {uploadingCover ? 'Uploading…' : 'Upload cover'}
@@ -503,7 +503,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-                <div className="md:col-span-5 relative rounded-xl overflow-hidden aspect-[16/10] bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+                <div className="md:col-span-5 relative rounded-xl overflow-hidden aspect-[16/10] bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45]">
                   <SmartImage src={draft.imageUrl} alt={draft.name || 'Gym cover preview'} />
                 </div>
 
@@ -520,14 +520,14 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                           value={photoUrlInput}
                           onChange={(e) => setPhotoUrlInput(e.target.value)}
                           placeholder="https://example.com/gym-photo.jpg"
-                          className="w-full h-9 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                          className="w-full h-9 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
                         />
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => handleApplyPhotoUrl('cover')}
-                          className="h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#141917] text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 whitespace-nowrap"
+                          className="h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#10182A] text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 whitespace-nowrap"
                         >
                           Set as cover
                         </button>
@@ -563,7 +563,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                             }}
                             className={`rounded-lg overflow-hidden border-2 text-left transition-colors ${
                               selected
-                                ? 'border-[#A3E635]'
+                                ? 'border-[#00A3FF]'
                                 : 'border-transparent hover:border-zinc-300 dark:hover:border-zinc-700'
                             }`}
                           >
@@ -583,7 +583,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
             </div>
 
             {/* Additional Gym Gallery Photos */}
-            <div className="pt-5 border-t border-zinc-100 dark:border-zinc-800 space-y-3">
+            <div className="pt-5 border-t border-zinc-100 dark:border-[#1C2B45] space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
@@ -605,7 +605,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                   type="button"
                   disabled={uploadingGallery || (draft.galleryImages || []).length >= 5}
                   onClick={() => galleryInputRef.current?.click()}
-                  className="h-9 px-3.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#141917] text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 disabled:opacity-45 whitespace-nowrap"
+                  className="h-9 px-3.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-[#10182A] text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 disabled:opacity-45 whitespace-nowrap"
                 >
                   <ImagePlus className="w-3.5 h-3.5" />
                   {uploadingGallery ? 'Adding…' : 'Add photos'}
@@ -616,7 +616,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                 <button
                   type="button"
                   onClick={() => galleryInputRef.current?.click()}
-                  className="w-full rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-900/40 py-7 px-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#A3E635]/70 transition-colors"
+                  className="w-full rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-900/40 py-7 px-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#00A3FF]/70 transition-colors"
                 >
                   <ImagePlus className="w-5 h-5 text-zinc-400" />
                   <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
@@ -629,7 +629,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                   {(draft.galleryImages || []).map((imgUrl, idx) => (
                     <div
                       key={`${imgUrl.slice(0, 48)}-${idx}`}
-                      className="rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 flex flex-col"
+                      className="rounded-xl overflow-hidden border border-zinc-200 dark:border-[#1C2B45] bg-zinc-50 dark:bg-zinc-900 flex flex-col"
                     >
                       <div className="relative aspect-[4/3] bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
                         <SmartImage src={imgUrl} alt={`Gym photo ${idx + 1}`} />
@@ -645,7 +645,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                       <button
                         type="button"
                         onClick={() => promoteGalleryToCover(imgUrl)}
-                        className="py-1.5 px-2 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-emerald-700 dark:text-[#A3E635] text-center transition-colors"
+                        className="py-1.5 px-2 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-[#0066FF] dark:text-[#00A3FF] text-center transition-colors"
                       >
                         Set as cover
                       </button>
@@ -656,7 +656,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
             </div>
 
             {/* Facilities & Equipment */}
-            <div className="pt-5 border-t border-zinc-100 dark:border-zinc-800 space-y-3">
+            <div className="pt-5 border-t border-zinc-100 dark:border-[#1C2B45] space-y-3">
               <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                 Facilities & equipment ({draft.amenities.length}/20 selected)
               </p>
@@ -671,7 +671,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                       className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
                         active
                           ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-100'
-                          : 'bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400'
+                          : 'bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-[#1C2B45] hover:border-zinc-400'
                       }`}
                     >
                       {item}
@@ -691,7 +691,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                     }
                   }}
                   placeholder="Add custom facility (e.g. Steam Room)"
-                  className="flex-1 h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
+                  className="flex-1 h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/35"
                 />
                 <button
                   type="button"
@@ -736,7 +736,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                       type="text"
                       value={slot.label}
                       onChange={(e) => updateSlot(slot.id, { label: e.target.value })}
-                      className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                      className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                   <div className="sm:col-span-2">
@@ -744,7 +744,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                     <select
                       value={slot.period}
                       onChange={(e) => updateSlot(slot.id, { period: e.target.value as SlotPeriod })}
-                      className="w-full h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                      className="w-full h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                     >
                       <option value="Morning">Morning</option>
                       <option value="Evening">Evening</option>
@@ -756,7 +756,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                       type="time"
                       value={slot.startTime}
                       onChange={(e) => updateSlot(slot.id, { startTime: e.target.value })}
-                      className="w-full h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
+                      className="w-full h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                   <div className="sm:col-span-2">
@@ -765,7 +765,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                       type="time"
                       value={slot.endTime}
                       onChange={(e) => updateSlot(slot.id, { endTime: e.target.value })}
-                      className="w-full h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
+                      className="w-full h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                   <div className="sm:col-span-1">
@@ -776,7 +776,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                       max={200}
                       value={slot.capacity}
                       onChange={(e) => updateSlot(slot.id, { capacity: Math.max(1, Number(e.target.value)) })}
-                      className="w-full h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
+                      className="w-full h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                   <div className="sm:col-span-1 flex justify-end">
@@ -820,7 +820,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                         type="text"
                         value={plan.name}
                         onChange={(e) => updatePlan(plan.id, { name: e.target.value })}
-                        className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                        className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                       />
                     </div>
                     <div className="sm:col-span-3">
@@ -832,7 +832,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                           const durationDays = billingCycle === 'monthly' ? 30 : billingCycle === 'quarterly' ? 90 : 365;
                           updatePlan(plan.id, { billingCycle, durationDays });
                         }}
-                        className="w-full h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                        className="w-full h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                       >
                         <option value="monthly">Monthly</option>
                         <option value="quarterly">Quarterly</option>
@@ -846,7 +846,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                         min={0}
                         value={plan.price}
                         onChange={(e) => updatePlan(plan.id, { price: Math.max(0, Number(e.target.value)) })}
-                        className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
+                        className="w-full h-9 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
                       />
                     </div>
                     <div className="sm:col-span-1 flex justify-end">
@@ -864,7 +864,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
               </div>
             </div>
 
-            <div className="pt-5 border-t border-zinc-100 dark:border-zinc-800 space-y-4">
+            <div className="pt-5 border-t border-zinc-100 dark:border-[#1C2B45] space-y-4">
               <div>
                 <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   Head trainer details
@@ -874,7 +874,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                 </p>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-[#1C2B45]">
                 <div className="relative w-20 h-20 rounded-full overflow-hidden border border-zinc-200 dark:border-white/15 bg-white dark:bg-zinc-800 flex items-center justify-center shrink-0">
                   {draft.trainerPhotoUrl ? (
                     <img
@@ -900,7 +900,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                       type="button"
                       disabled={uploadingTrainerPhoto}
                       onClick={() => trainerPhotoInputRef.current?.click()}
-                      className="h-9 px-3.5 rounded-lg bg-zinc-900 dark:bg-[#A3E635] text-white dark:text-[#070908] text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                      className="h-9 px-3.5 rounded-lg bg-zinc-900 dark:bg-[#0066FF] text-white dark:text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
                     >
                       <Camera className="w-3.5 h-3.5" />
                       {uploadingTrainerPhoto
@@ -938,7 +938,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                     value={draft.trainerName}
                     onChange={(e) => setDraft({ ...draft, trainerName: e.target.value })}
                     placeholder="Trainer name"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div>
@@ -952,7 +952,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                       value={draft.trainerPhone || ''}
                       onChange={(e) => setDraft({ ...draft, trainerPhone: e.target.value })}
                       placeholder="+91 98765 43210"
-                      className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 font-mono"
+                      className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100 font-mono"
                     />
                   </div>
                 </div>
@@ -965,7 +965,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                     value={draft.trainerExperience}
                     onChange={(e) => setDraft({ ...draft, trainerExperience: e.target.value })}
                     placeholder="e.g. 8 years coaching"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -977,7 +977,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                     value={draft.trainerBio}
                     onChange={(e) => setDraft({ ...draft, trainerBio: e.target.value })}
                     placeholder="Specialties, certifications, and coaching style..."
-                    className="w-full p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100"
+                    className="w-full p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -985,12 +985,12 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
           </div>
         )}
 
-        <div className="mt-6 pt-5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-3">
+        <div className="mt-6 pt-5 border-t border-zinc-100 dark:border-[#1C2B45] flex items-center justify-between gap-3">
           <button
             type="button"
             disabled={step === 1}
             onClick={() => setStep((s) => Math.max(1, s - 1))}
-            className="h-10 px-4 rounded-lg border border-zinc-200 dark:border-zinc-800 text-sm font-medium text-zinc-700 dark:text-zinc-300 disabled:opacity-40 inline-flex items-center gap-1.5"
+            className="h-10 px-4 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-sm font-medium text-zinc-700 dark:text-zinc-300 disabled:opacity-40 inline-flex items-center gap-1.5"
           >
             <ChevronLeft className="w-4 h-4" />
             Previous
@@ -1010,7 +1010,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
               type="button"
               disabled={saving}
               onClick={() => void handleSave()}
-              className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm transition-colors disabled:opacity-60"
+              className="h-10 px-5 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm transition-colors disabled:opacity-60"
             >
               {saving ? 'Saving…' : mode === 'new' || !activeOwnerGym ? 'Publish gym' : 'Save changes'}
             </button>
