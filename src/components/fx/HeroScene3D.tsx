@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { SmartImage } from '../SmartImage';
 
 function detectWebGLSupport(): boolean {
@@ -15,6 +16,84 @@ function detectWebGLSupport(): boolean {
   } catch {
     return false;
   }
+}
+
+function createKnurlTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, size, size);
+    const step = 16;
+    for (let y = 0; y < size; y += step) {
+      for (let x = 0; x < size; x += step) {
+        ctx.fillStyle = '#c8c8c8';
+        ctx.beginPath();
+        ctx.moveTo(x + step / 2, y + 2);
+        ctx.lineTo(x + step - 2, y + step / 2);
+        ctx.lineTo(x + step / 2, y + step - 2);
+        ctx.lineTo(x + 2, y + step / 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#404040';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + step / 2, y + 2);
+        ctx.lineTo(x + 2, y + step / 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 3);
+  return tex;
+}
+
+function createRubberGrainTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const img = ctx.createImageData(size, size);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const n = 112 + Math.floor(Math.random() * 34);
+      img.data[i] = n;
+      img.data[i + 1] = n;
+      img.data[i + 2] = n;
+      img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  return tex;
+}
+
+function createShadowTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(128, 64, 12, 128, 64, 118);
+    grad.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
+    grad.addColorStop(0.55, 'rgba(0, 0, 0, 0.25)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 128);
+  }
+  return new THREE.CanvasTexture(canvas);
 }
 
 export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) {
@@ -44,121 +123,150 @@ export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) 
 
     const width = container.clientWidth || 560;
     const height = container.clientHeight || 440;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.05;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, 0.35, 6.2);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envTarget.texture;
+    scene.environmentIntensity = 0.65;
 
-    // Studio product lighting (soft overhead key + electric-blue rim)
-    scene.add(new THREE.AmbientLight(0xcbe2ff, 0.42));
+    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
+    camera.position.set(0, 0.65, 6.1);
+    camera.lookAt(0, -0.05, 0);
 
-    const keyLight = new THREE.DirectionalLight(0xf8fafc, 2.2);
-    keyLight.position.set(4, 5, 5);
+    // Realistic studio lighting: warm-white softbox key + cool electric-blue rim + subtle fill
+    const keyLight = new THREE.DirectionalLight(0xf6f8fc, 2.4);
+    keyLight.position.set(4.5, 6, 5);
     scene.add(keyLight);
 
-    const backRim = new THREE.DirectionalLight(0x00a3ff, 1.5);
-    backRim.position.set(-4, 2, -3);
-    scene.add(backRim);
-
-    const blueRim = new THREE.PointLight(0x0066ff, 11, 18);
-    blueRim.position.set(-3.2, 2.2, 3);
+    const blueRim = new THREE.DirectionalLight(0x168bff, 2.2);
+    blueRim.position.set(-5, 2.5, -3.5);
     scene.add(blueRim);
 
-    const softFill = new THREE.PointLight(0x168bff, 6, 16);
-    softFill.position.set(3.5, -2.5, 3);
-    scene.add(softFill);
+    const bounceFill = new THREE.PointLight(0x0066ff, 5, 14);
+    bounceFill.position.set(-3, -1.5, 3);
+    scene.add(bounceFill);
 
-    // Luxury brushed-titanium & matte-carbon materials
-    const titaniumMat = new THREE.MeshStandardMaterial({
-      color: 0xdbe5f4,
-      metalness: 0.94,
-      roughness: 0.22,
+    // Procedural PBR textures for real knurled steel & cast urethane
+    const knurlTex = createKnurlTexture();
+    const grainTex = createRubberGrainTexture();
+    const shadowTex = createShadowTexture();
+
+    const chromeMat = new THREE.MeshStandardMaterial({
+      color: 0xd9e1ec,
+      metalness: 0.96,
+      roughness: 0.18,
     });
-    const matteCarbonMat = new THREE.MeshStandardMaterial({
-      color: 0x0d1526,
+    const knurledSteelMat = new THREE.MeshStandardMaterial({
+      color: 0xcad3e0,
+      metalness: 0.92,
+      roughness: 0.36,
+      bumpMap: knurlTex,
+      bumpScale: 0.032,
+    });
+    const urethaneMat = new THREE.MeshStandardMaterial({
+      color: 0x161b26,
+      metalness: 0.18,
+      roughness: 0.62,
+      bumpMap: grainTex,
+      bumpScale: 0.015,
+    });
+    const machinedRimMat = new THREE.MeshStandardMaterial({
+      color: 0x0b6cff,
+      emissive: 0x003c99,
+      emissiveIntensity: 0.25,
+      metalness: 0.78,
+      roughness: 0.26,
+    });
+    const endCapMat = new THREE.MeshStandardMaterial({
+      color: 0x202736,
       metalness: 0.65,
-      roughness: 0.38,
-    });
-    const accentTrimMat = new THREE.MeshStandardMaterial({
-      color: 0x00a3ff,
-      emissive: 0x0066ff,
-      emissiveIntensity: 0.72,
-      metalness: 0.45,
-      roughness: 0.24,
-    });
-    const subtleRingMat = new THREE.MeshBasicMaterial({
-      color: 0x168bff,
-      transparent: true,
-      opacity: 0.3,
+      roughness: 0.34,
     });
 
-    // Sculpted studio dumbbell assembly
+    // Precision-sculpted Olympic commercial dumbbell assembly
     const heroGroup = new THREE.Group();
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 3.25, 32), titaniumMat);
-    bar.rotation.z = Math.PI / 2;
-    heroGroup.add(bar);
 
-    const plateOffsets = [-1.45, -1.16, 1.16, 1.45];
-    const plateRadii = [0.74, 0.96, 0.96, 0.74];
-    plateOffsets.forEach((x, idx) => {
-      const r = plateRadii[idx];
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.19, 48), matteCarbonMat);
-      plate.rotation.z = Math.PI / 2;
-      plate.position.x = x;
-      heroGroup.add(plate);
+    // Knurled center handle with subtle ergonomic contour
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.118, 1.52, 48), knurledSteelMat);
+    grip.rotation.z = Math.PI / 2;
+    heroGroup.add(grip);
 
-      const bevel = new THREE.Mesh(
-        new THREE.TorusGeometry(r * 0.96, 0.018, 12, 64),
-        idx === 1 || idx === 2 ? accentTrimMat : titaniumMat,
-      );
-      bevel.rotation.y = Math.PI / 2;
-      bevel.position.x = x + (x < 0 ? -0.095 : 0.095);
-      heroGroup.add(bevel);
-    });
+    // Smooth chrome inner sleeves
+    const sleeveBar = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.108, 2.32, 40), chromeMat);
+    sleeveBar.rotation.z = Math.PI / 2;
+    heroGroup.add(sleeveBar);
 
-    [-0.94, 0.94].forEach((x) => {
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.13, 32), titaniumMat);
+    // Flanged steel collars
+    [-0.84, 0.84].forEach((x) => {
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.12, 40), chromeMat);
       collar.rotation.z = Math.PI / 2;
       collar.position.x = x;
       heroGroup.add(collar);
     });
 
-    heroGroup.rotation.set(0.26, -0.45, 0.18);
+    // Beveled commercial urethane weight heads (LatheGeometry profile for real chamfers)
+    const buildHead = (side: -1 | 1) => {
+      const head = new THREE.Group();
+      const profile = [
+        new THREE.Vector2(0.0, -0.44),
+        new THREE.Vector2(0.76, -0.44),
+        new THREE.Vector2(0.86, -0.34),
+        new THREE.Vector2(0.86, 0.34),
+        new THREE.Vector2(0.76, 0.44),
+        new THREE.Vector2(0.0, 0.44),
+      ];
+      const bodyGeo = new THREE.LatheGeometry(profile, 64);
+      const body = new THREE.Mesh(bodyGeo, urethaneMat);
+      body.rotation.z = Math.PI / 2;
+      head.add(body);
+
+      // Machined steel outer end-plate insert
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.04, 48), endCapMat);
+      cap.rotation.z = Math.PI / 2;
+      cap.position.x = side * 0.435;
+      head.add(cap);
+
+      // Center stainless bolt recess
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.055, 32), chromeMat);
+      bolt.rotation.z = Math.PI / 2;
+      bolt.position.x = side * 0.445;
+      head.add(bolt);
+
+      // Subtle anodized electric-blue identification band
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.77, 0.017, 16, 64), machinedRimMat);
+      band.rotation.y = Math.PI / 2;
+      band.position.x = side * 0.435;
+      head.add(band);
+
+      const innerBand = new THREE.Mesh(new THREE.TorusGeometry(0.862, 0.012, 12, 64), chromeMat);
+      innerBand.rotation.y = Math.PI / 2;
+      innerBand.position.x = -side * 0.31;
+      head.add(innerBand);
+
+      head.position.x = side * 1.32;
+      return head;
+    };
+
+    heroGroup.add(buildHead(-1));
+    heroGroup.add(buildHead(1));
+    heroGroup.rotation.set(0.24, -0.52, 0.12);
     scene.add(heroGroup);
 
-    // Refined thin orbital halos
-    const outerHalo = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.008, 8, 128), subtleRingMat);
-    outerHalo.rotation.set(1.2, 0.32, 0);
-    scene.add(outerHalo);
-
-    const innerHalo = new THREE.Mesh(
-      new THREE.TorusGeometry(2.08, 0.006, 8, 128),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14 }),
+    // Realistic grounded contact shadow plane underneath
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 2.2),
+      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.72 }),
     );
-    innerHalo.rotation.set(-0.9, 0.65, 0.35);
-    scene.add(innerHalo);
-
-    // Minimalist ambient depth dust
-    const particleCount = 48;
-    const particlePos = new Float32Array(particleCount * 3);
-    for (let i = 0; i < particleCount; i++) {
-      particlePos[i * 3] = (Math.random() - 0.5) * 9;
-      particlePos[i * 3 + 1] = (Math.random() - 0.5) * 6;
-      particlePos[i * 3 + 2] = (Math.random() - 0.5) * 4 - 1.5;
-    }
-    const particleGeo = new THREE.BufferGeometry();
-    particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePos, 3));
-    const particles = new THREE.Points(
-      particleGeo,
-      new THREE.PointsMaterial({ color: 0xd4d4d8, size: 0.032, transparent: true, opacity: 0.35 }),
-    );
-    scene.add(particles);
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = -1.25;
+    scene.add(shadowPlane);
 
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
     const onPointerMove = (e: PointerEvent) => {
@@ -185,15 +293,12 @@ export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) 
       pointer.x += (pointer.targetX - pointer.x) * 0.05;
       pointer.y += (pointer.targetY - pointer.y) * 0.05;
 
-      heroGroup.rotation.y = -0.45 + Math.sin(t * 0.4) * 0.22 + pointer.x * 0.38;
-      heroGroup.rotation.x = 0.26 + Math.cos(t * 0.32) * 0.08 - pointer.y * 0.22;
-      heroGroup.position.y = Math.sin(t * 0.9) * 0.12;
+      heroGroup.rotation.y = -0.52 + Math.sin(t * 0.35) * 0.2 + pointer.x * 0.42;
+      heroGroup.rotation.x = 0.24 + Math.cos(t * 0.28) * 0.06 - pointer.y * 0.2;
+      heroGroup.position.y = Math.sin(t * 0.85) * 0.07;
 
-      outerHalo.rotation.z = t * 0.1;
-      innerHalo.rotation.z = -t * 0.14;
-      blueRim.position.x = -3.2 + pointer.x * 1.8;
-      blueRim.position.y = 2.2 + pointer.y * 1.2;
-      particles.rotation.y = t * 0.015;
+      const s = 1 - heroGroup.position.y * 0.35;
+      shadowPlane.scale.set(s, s, 1);
 
       renderer?.render(scene, camera);
       rafId = requestAnimationFrame(animate);
@@ -204,15 +309,17 @@ export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) 
       cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
+      knurlTex.dispose();
+      grainTex.dispose();
+      shadowTex.dispose();
+      envTarget.dispose();
+      pmrem.dispose();
       scene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
+        if (obj instanceof THREE.Mesh) {
           obj.geometry?.dispose();
           const mat = obj.material;
-          if (Array.isArray(mat)) {
-            mat.forEach((m) => m.dispose());
-          } else {
-            mat?.dispose();
-          }
+          if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+          else mat?.dispose();
         }
       });
       renderer?.dispose();
@@ -221,36 +328,24 @@ export function HeroScene3D({ fallbackImageUrl }: { fallbackImageUrl: string }) 
 
   if (!webglReady) {
     return (
-      <div className="relative w-full h-[320px] sm:h-[400px] lg:h-[470px] rounded-2xl overflow-hidden border border-[#1C2B45] bg-[#10182A]">
+      <div className="relative w-full h-full min-h-[340px] rounded-2xl overflow-hidden bg-[#0B1020]">
         <SmartImage
           src={fallbackImageUrl}
           alt="MAX FITNESS training arena"
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#05070D]/90 via-[#05070D]/20 to-transparent" />
-        <div className="absolute bottom-4 left-4 right-4 glass-panel rounded-xl px-4 py-3 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-medium text-[#00A3FF]">Flagship Training Arena</p>
-            <p className="text-sm font-semibold text-white">Modern Strength &amp; Recovery</p>
-          </div>
-        </div>
       </div>
     );
   }
 
   return (
-    <div className="relative w-full h-[360px] sm:h-[420px] lg:h-[480px] rounded-2xl overflow-hidden border border-[#1C2B45] bg-gradient-to-b from-[#10182A] via-[#0B1020] to-[#05070D] shadow-[0_24px_70px_-30px_rgba(0,102,255,0.4)]">
-      <div className="absolute inset-0 bg-cyber-grid opacity-60 pointer-events-none" />
-      <div className="pointer-events-none absolute -top-24 -left-24 h-64 w-64 rounded-full bg-[#0066FF]/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -right-24 h-64 w-64 rounded-full bg-[#00A3FF]/15 blur-3xl" />
+    <div className="relative w-full h-full min-h-[360px] rounded-2xl overflow-hidden bg-[radial-gradient(ellipse_at_50%_40%,#142038_0%,#0B1020_58%,#05070D_100%)]">
       <div ref={containerRef} className="relative w-full h-full" />
-      <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3">
-        <div className="glass-panel rounded-lg px-3 py-1.5 flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#00A3FF] shadow-[0_0_8px_#00A3FF]" />
-          <span className="text-[11px] font-medium text-[#A7B2C5]">
-            Interactive 3D · Drag or move cursor
-          </span>
-        </div>
+      <div className="pointer-events-none absolute bottom-4 left-4 glass-panel rounded-lg px-3 py-1.5 flex items-center gap-2">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#00A3FF]" />
+        <span className="text-[11px] font-medium text-[#A7B2C5]">
+          3D Studio Equipment · Move cursor to inspect
+        </span>
       </div>
     </div>
   );

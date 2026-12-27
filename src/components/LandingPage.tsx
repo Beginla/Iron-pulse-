@@ -44,18 +44,22 @@ import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 
+const HERO_ARENA_URL = '/src/assets/images/hero_arena_blue.jpg';
+const ABOUT_BARBELL_URL = '/src/assets/images/about_barbell_detail.jpg';
+const TRAINING_TURF_URL = '/src/assets/images/training_turf_bay.jpg';
+
 const TRAINING_SPACES = [
   {
     label: 'Performance Arena',
     tag: 'Strength',
     desc: 'Competition racks, calibrated plates, and spacious lifting lanes built for progressive overload.',
-    url: '/src/assets/images/gym_apex_arena_1798098703085.jpg',
+    url: HERO_ARENA_URL,
   },
   {
     label: 'Strength & Free Weights',
     tag: 'Hypertrophy',
     desc: 'Complete dumbbell range, specialty bars, and biomechanical plate-loaded machines.',
-    url: '/src/assets/images/gym_iron_forge_1798098702582.jpg',
+    url: ABOUT_BARBELL_URL,
   },
   {
     label: 'Cardio & Rowing Floor',
@@ -64,10 +68,10 @@ const TRAINING_SPACES = [
     url: '/src/assets/images/gym_cardio_zone_1798138412952.jpg',
   },
   {
-    label: 'Functional & Boxing Zone',
+    label: 'Functional & Turf Bay',
     tag: 'Conditioning',
-    desc: 'High-output sled lanes, rigs, kettlebells, and combat conditioning stations.',
-    url: '/src/assets/images/gym_functional_box_1798138411226.jpg',
+    desc: 'Black indoor sprint turf, kettlebell racks, pull-up rigs, and sled conditioning lanes.',
+    url: TRAINING_TURF_URL,
   },
   {
     label: 'Sunlit Turf Studio',
@@ -150,7 +154,7 @@ const TESTIMONIALS = [
   },
   {
     quote:
-      'Having my membership pass, renewal countdown, meal targets, and coach guidance inside one clean electric-blue app feels effortless every morning.',
+      'Having my membership pass, renewal countdown, meal targets, and coach phone number in one place makes every morning session effortless.',
     author: 'Meera Iyer',
     role: 'Strength Member · Mumbai',
   },
@@ -183,6 +187,7 @@ export function LandingPage({
   const { gyms, signInWithGoogleAccount, setAuthModalOpen, notify } = useApp();
   const rootRef = useRef<HTMLDivElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [heroView, setHeroView] = useState<'photo' | '3d'>('photo');
   const [config, setConfig] = useState<ConfigStatus | null>(null);
   const [legalTab, setLegalTab] = useState<LegalTab>(null);
 
@@ -334,99 +339,146 @@ export function LandingPage({
       <main id="top" className="relative">
         {/* 1. PREMIUM ANIMATED HERO SECTION */}
         <section className="relative min-h-[calc(100svh-4rem)] flex items-center overflow-hidden">
+          {/* Full-bleed photorealistic architectural gym background */}
           <div className="pointer-events-none absolute inset-0">
             <SmartImage
-              src={TRAINING_SPACES[0].url}
+              src={HERO_ARENA_URL}
               alt=""
-              className="w-full h-full object-cover opacity-[0.22] scale-105"
+              className="w-full h-full object-cover opacity-[0.42] scale-[1.03]"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#05070D] via-[#05070D]/90 to-[#05070D]/72" />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#05070D]/55 via-transparent to-[#05070D]" />
-            <div className="absolute inset-0 bg-radial-blue" />
-            <div className="absolute top-1/4 -left-32 h-96 w-96 rounded-full bg-[#0066FF]/16 blur-[120px]" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#05070D] via-[#05070D]/86 to-[#05070D]/52" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#05070D]/60 via-transparent to-[#05070D]" />
           </div>
 
-          <div className="relative max-w-7xl mx-auto w-full px-5 sm:px-8 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div className="lg:col-span-6 space-y-7">
+          <div className="relative max-w-7xl mx-auto w-full px-5 sm:px-8 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
               <div data-gsap="hero">
                 <Badge variant="neon">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#00A3FF]" />
-                  Next-Gen Fitness &amp; Gym Platform
+                  India&apos;s Connected Gym Platform
                 </Badge>
               </div>
 
-              <div data-gsap="hero" className="space-y-5">
+              <div data-gsap="hero" className="space-y-4">
                 <h1
-                  className="font-display text-4xl sm:text-5xl lg:text-[62px] font-semibold tracking-[-0.035em] leading-[1.03] text-white"
+                  className="font-display text-4xl sm:text-5xl lg:text-[60px] font-semibold tracking-[-0.03em] leading-[1.05] text-white"
                   style={{ textWrap: 'balance' }}
                 >
-                  Train beyond limits.{' '}
-                  <span className="gradient-text-blue">Command every club.</span>
+                  Built for serious training.{' '}
+                  <span className="text-[#00A3FF]">Made simple to run.</span>
                 </h1>
                 <p className="text-base sm:text-[17px] text-[#A7B2C5] leading-relaxed max-w-xl">
-                  Built for ambitious gym owners and dedicated athletes. Manage member photos,
-                  start &amp; due dates, QR check-ins, coaching plans, and verified Razorpay
-                  memberships inside one futuristic dark-blue workspace.
+                  Train across partner clubs with a digital pass, direct coach access, and daily
+                  nutrition targets—or manage your gym with member photos, due-date tracking, QR
+                  check-ins, and Razorpay billing.
                 </p>
               </div>
 
-              {/* Primary Join Now & Explore Membership CTAs */}
-              <div data-gsap="hero" className="flex flex-wrap items-center gap-3">
+              {/* Clean primary CTA hierarchy */}
+              <div data-gsap="hero" className="flex flex-wrap items-center gap-3 pt-1">
                 <Button size="lg" onClick={() => setAuthModalOpen(true)} className="px-7">
                   Join Now
                   <ArrowRight className="w-4 h-4" />
                 </Button>
                 <a
                   href="#pricing"
-                  className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-lg text-sm font-semibold border border-[#1C2B45] bg-[#10182A]/80 text-white hover:border-[#00A3FF]/55 hover:bg-[#142038] transition-all"
+                  className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-lg text-sm font-semibold border border-[#1C2B45] bg-[#10182A]/85 backdrop-blur-md text-white hover:border-[#00A3FF]/55 hover:bg-[#142038] transition-all"
                 >
                   Explore Membership
                 </a>
               </div>
 
-              {/* Direct Role Portal Quick-Entry Cards */}
-              <div data-gsap="hero" className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl pt-1">
-                <motion.button
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.99 }}
-                  type="button"
-                  onClick={() => void signInWithGoogleAccount('owner')}
-                  className="group rounded-xl bg-gradient-to-br from-[#0066FF] to-[#0050CC] hover:from-[#168BFF] hover:to-[#0066FF] text-white p-4 text-left transition-all shadow-[0_14px_34px_-14px_rgba(0,102,255,0.65)] border border-[#168BFF]/40 cursor-pointer"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <Building2 className="w-4 h-4" />
-                    <ArrowUpRight className="w-4 h-4 opacity-80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                  </div>
-                  <p className="text-sm font-semibold">Gym Owner Portal</p>
-                  <p className="text-xs text-white/80 mt-0.5">15 days free, then ₹199/mo</p>
-                </motion.button>
-
-                <motion.button
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.99 }}
-                  type="button"
-                  onClick={() => void signInWithGoogleAccount('customer')}
-                  className="group rounded-xl glass-card p-4 text-left cursor-pointer"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <User className="w-4 h-4 text-[#00A3FF]" />
-                    <ArrowUpRight className="w-4 h-4 text-[#A7B2C5] group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-                  </div>
-                  <p className="text-sm font-semibold text-white">Member Portal</p>
-                  <p className="text-xs text-[#A7B2C5] mt-0.5">15 days free, then ₹199/mo</p>
-                </motion.button>
+              {/* Subtle quick Google portal entry row */}
+              <div data-gsap="hero" className="pt-2 border-t border-white/10 max-w-md space-y-2.5">
+                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#A7B2C5]/80">
+                  Instant Google Sign-In · 15 days free, then ₹199/mo
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void signInWithGoogleAccount('owner')}
+                    className="group inline-flex items-center gap-2 rounded-lg border border-[#1C2B45] bg-[#10182A]/85 hover:border-[#00A3FF]/60 hover:bg-[#142038] px-3.5 py-2 text-xs font-semibold text-white transition-all cursor-pointer"
+                  >
+                    <Building2 className="w-3.5 h-3.5 text-[#00A3FF]" />
+                    Gym Owner Portal
+                    <ArrowUpRight className="w-3.5 h-3.5 text-[#A7B2C5] group-hover:text-white transition-colors" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void signInWithGoogleAccount('customer')}
+                    className="group inline-flex items-center gap-2 rounded-lg border border-[#1C2B45] bg-[#10182A]/85 hover:border-[#00A3FF]/60 hover:bg-[#142038] px-3.5 py-2 text-xs font-semibold text-white transition-all cursor-pointer"
+                  >
+                    <User className="w-3.5 h-3.5 text-[#00A3FF]" />
+                    Member Portal
+                    <ArrowUpRight className="w-3.5 h-3.5 text-[#A7B2C5] group-hover:text-white transition-colors" />
+                  </button>
+                </div>
               </div>
             </div>
 
+            {/* Right Showcase: Photorealistic Gym View (Default) + Interactive PBR 3D Equipment Toggle */}
             <div data-gsap="hero" className="lg:col-span-6">
-              <HeroScene3D fallbackImageUrl={TRAINING_SPACES[0].url} />
+              <div className="relative rounded-2xl overflow-hidden border border-[#1C2B45] bg-[#0B1020] h-[360px] sm:h-[430px] lg:h-[490px] shadow-[0_30px_80px_-34px_rgba(0,0,0,0.9)]">
+                {/* Clean Photo / 3D toggle pill */}
+                <div className="absolute top-4 right-4 z-20 inline-flex items-center rounded-lg border border-[#1C2B45] bg-[#05070D]/80 backdrop-blur-md p-0.5 text-[11px] font-medium">
+                  <button
+                    type="button"
+                    onClick={() => setHeroView('photo')}
+                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                      heroView === 'photo'
+                        ? 'bg-[#0066FF] text-white'
+                        : 'text-[#A7B2C5] hover:text-white'
+                    }`}
+                  >
+                    Studio Photo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeroView('3d')}
+                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                      heroView === '3d'
+                        ? 'bg-[#0066FF] text-white'
+                        : 'text-[#A7B2C5] hover:text-white'
+                    }`}
+                  >
+                    3D Equipment
+                  </button>
+                </div>
+
+                {heroView === 'photo' ? (
+                  <div className="relative w-full h-full">
+                    <SmartImage
+                      src={ABOUT_BARBELL_URL}
+                      alt="Calibrated barbell and matte bumper plates inside MAX FITNESS strength floor"
+                      className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.03]"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#05070D]/92 via-[#05070D]/15 to-transparent" />
+                    <div className="absolute bottom-4 left-4 right-4 glass-panel rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-[11px] font-mono uppercase tracking-wider text-[#00A3FF]">
+                          Flagship Floor · Calibrated Steel
+                        </p>
+                        <p className="text-sm font-semibold text-white mt-0.5">
+                          Morning &amp; Evening Batches · Instant QR Check-In
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00A3FF]/30 bg-[#0066FF]/15 px-2.5 py-1 text-[11px] font-medium text-[#7CC4FF]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#00A3FF]" />
+                        Open Daily
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <HeroScene3D fallbackImageUrl={ABOUT_BARBELL_URL} />
+                )}
+              </div>
             </div>
           </div>
 
           <a
             href="#achievements"
             aria-label="Scroll to achievements"
-            className="hidden lg:flex absolute bottom-6 left-1/2 -translate-x-1/2 h-9 w-9 rounded-full border border-[#1C2B45] bg-[#0B1020]/80 backdrop-blur-md items-center justify-center text-[#A7B2C5] hover:text-white hover:border-[#00A3FF]/60 transition-colors animate-bounce"
+            className="hidden lg:flex absolute bottom-6 left-1/2 -translate-x-1/2 h-8 w-8 rounded-full border border-[#1C2B45] bg-[#0B1020]/70 backdrop-blur-md items-center justify-center text-[#A7B2C5] hover:text-white hover:border-[#00A3FF]/60 transition-colors"
           >
             <ChevronDown className="w-4 h-4" />
           </a>
@@ -480,8 +532,8 @@ export function LandingPage({
             <div data-gsap="reveal" className="lg:col-span-6 relative">
               <div className="relative rounded-2xl overflow-hidden border border-[#1C2B45] bg-[#10182A] aspect-[4/3] shadow-[0_24px_60px_-30px_rgba(0,102,255,0.35)]">
                 <SmartImage
-                  src={TRAINING_SPACES[1].url}
-                  alt="MAX FITNESS strength and free weights floor"
+                  src={TRAINING_TURF_URL}
+                  alt="MAX FITNESS indoor sprint turf, kettlebell racks, and pull-up rig"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#05070D]/85 via-transparent to-transparent" />
@@ -861,16 +913,16 @@ export function LandingPage({
                 className={`h-1.5 w-1.5 rounded-full ${
                   config?.razorpayConfigured
                     ? 'bg-[#00A3FF] shadow-[0_0_8px_#00A3FF]'
-                    : 'bg-amber-400'
+                    : 'bg-[#168BFF]'
                 }`}
               />
-              Razorpay Gateway:{' '}
+              Secured by Razorpay ·{' '}
               <span className="text-white font-medium">
                 {config?.mode === 'live'
-                  ? 'Live'
+                  ? 'Live Checkout'
                   : config?.mode === 'test'
-                    ? 'Test mode'
-                    : 'Awaiting credentials'}
+                    ? 'Test Mode Active'
+                    : 'Server-Verified Billing'}
               </span>
             </div>
           </div>
