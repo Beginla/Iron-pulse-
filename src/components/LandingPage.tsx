@@ -335,10 +335,9 @@ export function LandingPage({
         {/* 1. PREMIUM ANIMATED HERO SECTION */}
         <section className="relative min-h-[calc(100svh-4rem)] flex items-center overflow-hidden">
           <div className="pointer-events-none absolute inset-0">
-            <img
+            <SmartImage
               src={TRAINING_SPACES[0].url}
               alt=""
-              aria-hidden="true"
               className="w-full h-full object-cover opacity-[0.22] scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-[#05070D] via-[#05070D]/90 to-[#05070D]/72" />
