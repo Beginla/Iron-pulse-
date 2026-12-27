@@ -225,7 +225,7 @@ function PortalShell() {
                   <img
                     src={profile.photoUrl}
                     alt={profile.displayName}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                 ) : (
                   <User className="w-4 h-4" />
@@ -247,7 +247,7 @@ function PortalShell() {
                   <img
                     src={profile.photoUrl}
                     alt={profile.displayName}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                 ) : (
                   <User className="w-4 h-4" />

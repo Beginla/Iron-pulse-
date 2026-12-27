@@ -83,7 +83,7 @@ export function AuthModal() {
           return;
         }
         let resolvedRole: UserRole = portalRole;
-        let resolvedName = values.fullName?.trim() || values.email.split('@')[0];
+        let resolvedName = values.fullName?.trim() || '';
         if (signInData.user) {
           const { data: supaProfile } = await supabase
             .from('profiles')
@@ -99,7 +99,7 @@ export function AuthModal() {
           if (supaProfile?.role === 'gym_owner') resolvedRole = 'owner';
           else if (supaProfile?.role === 'gym_member') resolvedRole = 'customer';
         }
-        signInLocalAccount(resolvedRole, resolvedName, values.email.trim());
+        await signInLocalAccount(resolvedRole, resolvedName, values.email.trim());
         setAuthModalOpen(false);
         return;
       }
@@ -111,9 +111,9 @@ export function AuthModal() {
         );
         return;
       }
-      signInLocalAccount(
+      await signInLocalAccount(
         portalRole,
-        values.fullName?.trim() || values.email.split('@')[0],
+        values.fullName?.trim() || '',
         values.email.trim(),
       );
       notify('Signed into local preview workspace. Connect Supabase env vars for production RBAC.', 'info');

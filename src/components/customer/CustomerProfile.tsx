@@ -123,7 +123,7 @@ export function CustomerProfile({
         displayName: displayName.trim(),
         phone: phone.trim(),
         emergencyContact: emergencyContact.trim(),
-        age: ageNum && ageNum >= 10 && ageNum <= 110 ? ageNum : undefined,
+        age: ageNum && ageNum >= 10 && ageNum <= 110 ? Math.round(ageNum) : undefined,
         heightCm: heightNum && heightNum >= 80 && heightNum <= 260 ? heightNum : undefined,
         weightKg: weightNum && weightNum >= 20 && weightNum <= 300 ? weightNum : undefined,
         fitnessGoal,
@@ -154,7 +154,7 @@ export function CustomerProfile({
           <div className="relative shrink-0">
             <div className="w-20 h-20 rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center">
               {photoUrl ? (
-                <img src={photoUrl} alt={displayName || 'Member'} className="w-full h-full object-cover" />
+                <img src={photoUrl} alt={displayName || 'Member'} className="w-full h-full object-cover object-top" />
               ) : (
                 <span className="font-display text-xl font-semibold text-zinc-600 dark:text-zinc-300">
                   {initials || <User className="w-7 h-7" />}

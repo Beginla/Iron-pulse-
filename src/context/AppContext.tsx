@@ -57,6 +57,12 @@ import {
   parseGymQrPayload,
   safeExternalUrl,
 } from '../utils/format';
+import {
+  loadLocalProfileCacheSync,
+  loadProfileFromStore,
+  removeProfileFromStore,
+  saveProfileToStore,
+} from '../utils/profileStore';
 
 interface ToastMessage {
   id: string;
@@ -83,7 +89,7 @@ interface AppContextValue {
   isAuthModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
   signInWithGoogleAccount: (role: UserRole) => Promise<void>;
-  signInLocalAccount: (role: UserRole, name: string, contact: string) => void;
+  signInLocalAccount: (role: UserRole, name: string, contact: string) => Promise<void>;
   logOut: () => Promise<void>;
   deleteAccount: () => Promise<{ ok: boolean; error?: string }>;
   updateUserProfile: (
@@ -150,42 +156,6 @@ interface AppContextValue {
 
 const STORAGE_KEY = 'ironpulse_live_state_v2';
 const PROFILE_STORAGE_KEY = 'ironpulse_profile_v2';
-const LOCAL_PROFILES_KEY = 'maxfitness_local_profiles_v1';
-
-function loadLocalProfileCache(): Record<string, UserProfile> {
-  try {
-    const raw = localStorage.getItem(LOCAL_PROFILES_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Record<string, UserProfile>;
-      if (parsed && typeof parsed === 'object') return parsed;
-    }
-  } catch {
-    // ignore
-  }
-  return {};
-}
-
-function saveLocalProfileToCache(profile: UserProfile): void {
-  try {
-    const cache = loadLocalProfileCache();
-    cache[profile.uid] = profile;
-    localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(cache));
-  } catch {
-    // storage full or unavailable
-  }
-}
-
-function removeLocalProfileFromCache(uid: string): void {
-  try {
-    const cache = loadLocalProfileCache();
-    if (uid in cache) {
-      delete cache[uid];
-      localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(cache));
-    }
-  } catch {
-    // ignore
-  }
-}
 
 interface PersistedState {
   gyms: Gym[];
@@ -341,10 +311,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      if (profile && !firebaseUser) {
-        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-        saveLocalProfileToCache(profile);
-      } else if (!profile) {
+      if (profile) {
+        void saveProfileToStore(profile);
+        if (!firebaseUser) {
+          localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+        }
+      } else {
         localStorage.removeItem(PROFILE_STORAGE_KEY);
       }
     } catch {
@@ -624,27 +596,42 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (user) {
         try {
           const userRef = doc(db, 'users', user.uid);
-          const snap = await getDoc(userRef);
+          const [snap, cached] = await Promise.all([
+            getDoc(userRef),
+            loadProfileFromStore(user.uid),
+          ]);
           if (snap.exists()) {
             const data = snap.data() as UserProfile;
-            setProfile({
+            const resolvedPhoto = data.photoUrl || cached?.photoUrl || '';
+            const mergedProfile: UserProfile = {
               uid: user.uid,
-              displayName: data.displayName || user.displayName || 'Member',
-              email: data.email || user.email || '',
-              phone: data.phone || '',
+              displayName: data.displayName || cached?.displayName || user.displayName || 'Member',
+              email: data.email || cached?.email || user.email || '',
+              phone: data.phone || cached?.phone || '',
               role: data.role === 'owner' ? 'owner' : 'customer',
-              activeGymId: data.activeGymId,
-              photoUrl: data.photoUrl || '',
-              age: typeof data.age === 'number' ? data.age : undefined,
-              heightCm: typeof data.heightCm === 'number' ? data.heightCm : undefined,
-              weightKg: typeof data.weightKg === 'number' ? data.weightKg : undefined,
-              fitnessGoal: data.fitnessGoal || '',
+              activeGymId: data.activeGymId || cached?.activeGymId,
+              photoUrl: resolvedPhoto,
+              age: typeof data.age === 'number' ? data.age : cached?.age,
+              heightCm: typeof data.heightCm === 'number' ? data.heightCm : cached?.heightCm,
+              weightKg: typeof data.weightKg === 'number' ? data.weightKg : cached?.weightKg,
+              fitnessGoal: data.fitnessGoal || cached?.fitnessGoal || '',
               preferredSlot:
                 data.preferredSlot === 'Morning' || data.preferredSlot === 'Evening'
                   ? data.preferredSlot
-                  : undefined,
-              emergencyContact: data.emergencyContact || '',
-            });
+                  : cached?.preferredSlot,
+              emergencyContact: data.emergencyContact || cached?.emergencyContact || '',
+            };
+            setProfile(mergedProfile);
+            void saveProfileToStore(mergedProfile);
+            // Backfill photoUrl to Firestore if an earlier upload only made it to local cache
+            if (user.emailVerified && !data.photoUrl && cached?.photoUrl) {
+              void updateDoc(userRef, {
+                photoUrl: cached.photoUrl,
+                updatedAt: serverTimestamp(),
+              }).catch(() => {
+                // ignore offline backfill error
+              });
+            }
           }
           await hydrateFromFirestore(user);
         } catch (error) {
@@ -664,14 +651,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const result = await signInWithPopup(auth, googleProvider);
         const user = result.user;
         const userRef = doc(db, 'users', user.uid);
-        const snap = await getDoc(userRef);
+        const [snap, cached] = await Promise.all([
+          getDoc(userRef),
+          loadProfileFromStore(user.uid),
+        ]);
         let assignedRole: UserRole = role;
         let existingData: UserProfile | null = null;
+        const googlePhoto =
+          user.photoURL && user.photoURL.startsWith('https://') && user.photoURL.length <= 160000
+            ? user.photoURL
+            : '';
         if (!snap.exists()) {
+          const initialPhoto = cached?.photoUrl || googlePhoto;
           await setDoc(userRef, {
             uid: user.uid,
-            displayName: (user.displayName || user.email?.split('@')[0] || 'MAX FITNESS User').slice(0, 100),
+            displayName: (cached?.displayName || user.displayName || user.email?.split('@')[0] || 'MAX FITNESS User').slice(0, 100),
             email: (user.email || '').slice(0, 160),
+            ...(initialPhoto ? { photoUrl: initialPhoto } : {}),
             role,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
@@ -679,25 +675,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         } else {
           existingData = snap.data() as UserProfile;
           assignedRole = existingData.role === 'owner' ? 'owner' : 'customer';
+          if (user.emailVerified && !existingData.photoUrl && cached?.photoUrl) {
+            void updateDoc(userRef, {
+              photoUrl: cached.photoUrl,
+              updatedAt: serverTimestamp(),
+            }).catch(() => {
+              // ignore offline backfill error
+            });
+          }
         }
-        setProfile({
+        const resolvedPhoto = existingData?.photoUrl || cached?.photoUrl || (!snap.exists() ? googlePhoto : '');
+        const nextProfile: UserProfile = {
           uid: user.uid,
-          displayName: existingData?.displayName || user.displayName || user.email?.split('@')[0] || 'MAX FITNESS User',
+          displayName: existingData?.displayName || cached?.displayName || user.displayName || user.email?.split('@')[0] || 'MAX FITNESS User',
           email: existingData?.email || user.email || '',
-          phone: existingData?.phone || user.phoneNumber || '',
+          phone: existingData?.phone || cached?.phone || user.phoneNumber || '',
           role: assignedRole,
-          activeGymId: existingData?.activeGymId,
-          photoUrl: existingData?.photoUrl || '',
-          age: typeof existingData?.age === 'number' ? existingData.age : undefined,
-          heightCm: typeof existingData?.heightCm === 'number' ? existingData.heightCm : undefined,
-          weightKg: typeof existingData?.weightKg === 'number' ? existingData.weightKg : undefined,
-          fitnessGoal: existingData?.fitnessGoal || '',
+          activeGymId: existingData?.activeGymId || cached?.activeGymId,
+          photoUrl: resolvedPhoto,
+          age: typeof existingData?.age === 'number' ? existingData.age : cached?.age,
+          heightCm: typeof existingData?.heightCm === 'number' ? existingData.heightCm : cached?.heightCm,
+          weightKg: typeof existingData?.weightKg === 'number' ? existingData.weightKg : cached?.weightKg,
+          fitnessGoal: existingData?.fitnessGoal || cached?.fitnessGoal || '',
           preferredSlot:
             existingData?.preferredSlot === 'Morning' || existingData?.preferredSlot === 'Evening'
               ? existingData.preferredSlot
-              : undefined,
-          emergencyContact: existingData?.emergencyContact || '',
-        });
+              : cached?.preferredSlot,
+          emergencyContact: existingData?.emergencyContact || cached?.emergencyContact || '',
+        };
+        setProfile(nextProfile);
+        await saveProfileToStore(nextProfile);
         await hydrateFromFirestore(user);
         setAuthModalOpen(false);
         notify(`Signed in as ${assignedRole === 'owner' ? 'Gym Owner' : 'Customer'}.`);
@@ -710,34 +717,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signInLocalAccount = useCallback(
-    (role: UserRole, name: string, contact: string) => {
+    async (role: UserRole, name: string, contact: string) => {
       const normalized = contact.trim().toLowerCase().replace(/[^a-z0-9]/g, '') || role;
       const uid = `${role}-${normalized}`.slice(0, 48);
-      const cached = loadLocalProfileCache()[uid];
+      const cached = (await loadProfileFromStore(uid)) || loadLocalProfileCacheSync()[uid];
+      const existingMember = members.find((m) => m.userId === uid);
       const nextProfile: UserProfile = {
         ...cached,
         uid,
-        displayName: name.trim() || cached?.displayName || (role === 'owner' ? 'Gym Owner' : 'Member'),
+        displayName:
+          name.trim() ||
+          cached?.displayName ||
+          existingMember?.name ||
+          (contact.includes('@') ? contact.split('@')[0] : '') ||
+          (role === 'owner' ? 'Gym Owner' : 'Member'),
         email: contact.includes('@') ? contact.trim() : cached?.email || `${normalized}@local.ironpulse`,
-        phone: !contact.includes('@') ? contact.trim() : cached?.phone,
+        phone: !contact.includes('@') ? contact.trim() : cached?.phone || existingMember?.phone || '',
+        photoUrl: cached?.photoUrl !== undefined ? cached.photoUrl : existingMember?.photoUrl || '',
+        age: cached?.age ?? existingMember?.age,
         role,
       };
       setProfile(nextProfile);
-      saveLocalProfileToCache(nextProfile);
+      await saveProfileToStore(nextProfile);
       setAuthModalOpen(false);
       notify(`Signed in as ${role === 'owner' ? 'Gym Owner' : 'Customer'}.`);
     },
-    [notify],
+    [members, notify],
   );
 
   const logOut = useCallback(async () => {
+    // Always flush the current profile & avatar into durable storage before ending the session
+    if (profile) {
+      await saveProfileToStore(profile);
+    }
     if (firebaseUser) {
       await signOut(auth);
     }
     setProfile(null);
     localStorage.removeItem(PROFILE_STORAGE_KEY);
-    notify('Signed out.', 'info');
-  }, [firebaseUser, notify]);
+    notify('Signed out. Your profile and photo remain saved.', 'info');
+  }, [firebaseUser, profile, notify]);
 
   const deleteAccount = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     if (!profile) return { ok: false, error: 'No active account.' };
@@ -841,7 +860,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setNotifications((prev) => prev.filter((n) => n.userId !== uid));
       setProfile(null);
       localStorage.removeItem(PROFILE_STORAGE_KEY);
-      removeLocalProfileFromCache(uid);
+      await removeProfileFromStore(uid);
       notify('Account deleted permanently.', 'info');
       return { ok: true };
     } catch (err) {
@@ -881,8 +900,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ? (patch.activeGymId || '').trim().slice(0, 128)
         : profile.activeGymId;
       const nextAge = hasKey('age')
-        ? typeof patch.age === 'number' && patch.age >= 10 && patch.age <= 110
-          ? patch.age
+        ? typeof patch.age === 'number' && Number.isFinite(patch.age) && patch.age >= 10 && patch.age <= 110
+          ? Math.round(patch.age)
           : undefined
         : profile.age;
       const nextHeightCm = hasKey('heightCm')
@@ -911,9 +930,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
 
       setProfile(updated);
-      if (!firebaseUser) {
-        saveLocalProfileToCache(updated);
-      }
+      await saveProfileToStore(updated);
 
       const memberPhotoChanged = hasKey('photoUrl') && nextPhotoUrl !== profile.photoUrl;
       const nameChanged = nextDisplayName !== profile.displayName;
@@ -932,7 +949,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (firebaseUser?.emailVerified) {
-        const path = `users/${firebaseUser.uid}`;
         try {
           const payload: Record<string, unknown> = {
             updatedAt: serverTimestamp(),
@@ -970,7 +986,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             );
           }
         } catch (err) {
-          handleFirestoreError(err, OperationType.UPDATE, path);
+          console.warn('Cloud profile sync warning:', err);
+          notify('Saved locally on this device; cloud sync failed. Check your connection and try again.', 'error');
+          return;
         }
       }
 
@@ -991,10 +1009,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const customerMembership = useMemo(() => {
     if (!profile) return undefined;
-    return members.find(
-      (m) =>
-        m.userId === profile.uid &&
-        (m.joinedByMember === true || (Boolean(profile.activeGymId) && m.gymId === profile.activeGymId)),
+    const mine = members.filter((m) => m.userId === profile.uid);
+    return (
+      mine.find((m) => m.joinedByMember === true) ||
+      (profile.activeGymId ? mine.find((m) => m.gymId === profile.activeGymId) : undefined) ||
+      mine.find((m) => m.id === profile.uid)
     );
   }, [members, profile]);
 
