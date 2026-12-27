@@ -88,7 +88,7 @@ export function CustomerProfile({
     if (!file) return;
     setUploadingPhoto(true);
     try {
-      const compressed = await compressImageFile(file, 140000);
+      const compressed = await compressImageFile(file, 90000);
       setPhotoUrl(compressed);
       await updateUserProfile(
         { photoUrl: compressed },
@@ -123,7 +123,7 @@ export function CustomerProfile({
         displayName: displayName.trim(),
         phone: phone.trim(),
         emergencyContact: emergencyContact.trim(),
-        age: ageNum && ageNum >= 10 && ageNum <= 110 ? ageNum : undefined,
+        age: ageNum && ageNum >= 10 && ageNum <= 110 ? Math.round(ageNum) : undefined,
         heightCm: heightNum && heightNum >= 80 && heightNum <= 260 ? heightNum : undefined,
         weightKg: weightNum && weightNum >= 20 && weightNum <= 300 ? weightNum : undefined,
         fitnessGoal,
@@ -149,12 +149,12 @@ export function CustomerProfile({
       </div>
 
       {/* Header Card with Avatar + Quick Summary */}
-      <div className="rounded-2xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-4 min-w-0">
           <div className="relative shrink-0">
             <div className="w-20 h-20 rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center">
               {photoUrl ? (
-                <img src={photoUrl} alt={displayName || 'Member'} className="w-full h-full object-cover" />
+                <img src={photoUrl} alt={displayName || 'Member'} className="w-full h-full object-cover object-top" />
               ) : (
                 <span className="font-display text-xl font-semibold text-zinc-600 dark:text-zinc-300">
                   {initials || <User className="w-7 h-7" />}
@@ -173,7 +173,7 @@ export function CustomerProfile({
               disabled={uploadingPhoto}
               onClick={() => fileInputRef.current?.click()}
               aria-label={photoUrl ? 'Change profile photo' : 'Add profile photo'}
-              className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#E85D04] hover:bg-[#DC2F02] text-white flex items-center justify-center shadow-sm transition-colors disabled:opacity-60"
+              className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold flex items-center justify-center shadow-sm transition-colors disabled:opacity-60"
             >
               <Camera className="w-3.5 h-3.5" />
             </button>
@@ -191,7 +191,7 @@ export function CustomerProfile({
                 type="button"
                 disabled={uploadingPhoto}
                 onClick={() => fileInputRef.current?.click()}
-                className="h-8 px-3 rounded-lg bg-[#E85D04] hover:bg-[#DC2F02] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                className="h-8 px-3 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-xs inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
               >
                 <Camera className="w-3.5 h-3.5" />
                 {uploadingPhoto ? 'Uploading…' : photoUrl ? 'Change photo' : 'Add photo'}
@@ -239,7 +239,7 @@ export function CustomerProfile({
       {/* Editable Profile Form */}
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="rounded-2xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 space-y-6"
+        className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 space-y-6"
       >
         {/* Personal & Contact */}
         <div className="space-y-4">
@@ -259,7 +259,7 @@ export function CustomerProfile({
                   maxLength={100}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
+                  className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
                 />
               </div>
             </div>
@@ -291,7 +291,7 @@ export function CustomerProfile({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+91 98765 43210"
-                  className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
+                  className="w-full h-10 pl-9 pr-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
                 />
               </div>
             </div>
@@ -306,7 +306,7 @@ export function CustomerProfile({
                 value={emergencyContact}
                 onChange={(e) => setEmergencyContact(e.target.value)}
                 placeholder="Name & phone for gym front desk"
-                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
+                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/35"
               />
             </div>
           </div>
@@ -409,7 +409,7 @@ export function CustomerProfile({
           <button
             type="submit"
             disabled={saving}
-            className="h-10 px-5 rounded-lg bg-[#E85D04] hover:bg-[#DC2F02] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors disabled:opacity-60"
+            className="h-10 px-5 rounded-lg bg-[#A3E635] hover:bg-[#BEF264] text-[#070908] font-semibold text-sm inline-flex items-center gap-2 transition-colors disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
             {saving ? 'Saving…' : 'Save profile'}
@@ -418,7 +418,7 @@ export function CustomerProfile({
       </form>
 
       {/* Account Controls */}
-      <div className="rounded-2xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h3 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
             Account & session

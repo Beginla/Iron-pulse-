@@ -1,68 +1,149 @@
 import { useState } from 'react';
-import { Building2, Mail, Phone, User, X } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Building2, Lock, Mail, Shield, User, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { UserRole } from '../types';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+
+const authSchema = z.object({
+  fullName: z.string().max(80).optional(),
+  email: z.string().email('Enter a valid email address.'),
+  password: z.string().min(6, 'Password must be at least 6 characters.'),
+});
+
+type AuthFormValues = z.infer<typeof authSchema>;
 
 export function AuthModal() {
-  const { isAuthModalOpen, setAuthModalOpen, signInWithGoogleAccount, signInLocalAccount } = useApp();
-  const [role, setRole] = useState<UserRole>('customer');
-  const [mode, setMode] = useState<'email' | 'phone'>('email');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [phone, setPhone] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState('');
-  const [formError, setFormError] = useState('');
+  const { isAuthModalOpen, setAuthModalOpen, signInWithGoogleAccount, signInLocalAccount, notify } =
+    useApp();
+  const [role, setRole] = useState<'customer' | 'owner' | 'admin'>('customer');
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [authError, setAuthError] = useState('');
+  const [infoMessage, setInfoMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm<AuthFormValues>({
+    resolver: zodResolver(authSchema),
+    defaultValues: { fullName: '', email: '', password: '' },
+  });
 
   if (!isAuthModalOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError('');
-    if (mode === 'email') {
-      if (!email.trim() || !email.includes('@')) {
-        setFormError('Enter a valid email address.');
-        return;
-      }
-      if (password.length < 4) {
-        setFormError('Enter a password of at least 4 characters.');
-        return;
-      }
-      signInLocalAccount(role, name || email.split('@')[0], email);
-    } else {
-      if (!otpSent) {
-        if (phone.replace(/\D/g, '').length < 8) {
-          setFormError('Enter a valid phone number.');
+  const portalRole: UserRole = role === 'owner' ? 'owner' : 'customer';
+
+  const onSubmit = async (values: AuthFormValues) => {
+    setAuthError('');
+    setInfoMessage('');
+    setSubmitting(true);
+
+    try {
+      // Use real Supabase Auth when configured
+      if (isSupabaseConfigured && supabase) {
+        if (mode === 'register') {
+          if (role === 'admin') {
+            setAuthError('Super Admin accounts cannot self-register. Contact your platform administrator.');
+            return;
+          }
+          const { error } = await supabase.auth.signUp({
+            email: values.email.trim(),
+            password: values.password,
+            options: {
+              data: {
+                full_name: values.fullName?.trim() || values.email.split('@')[0],
+                requested_role: role === 'owner' ? 'gym_owner' : 'gym_member',
+              },
+            },
+          });
+          if (error) {
+            setAuthError(error.message);
+            return;
+          }
+          setInfoMessage('Account created! Check your email to verify your Supabase session.');
+          notify('Supabase account registered — please check email verification.', 'success');
+          reset();
           return;
         }
-        setOtpSent(true);
+
+        const { data: signInData, error } = await supabase.auth.signInWithPassword({
+          email: values.email.trim(),
+          password: values.password,
+        });
+        if (error) {
+          setAuthError(error.message);
+          return;
+        }
+        let resolvedRole: UserRole = portalRole;
+        let resolvedName = values.fullName?.trim() || '';
+        if (signInData.user) {
+          const { data: supaProfile } = await supabase
+            .from('profiles')
+            .select('role, full_name')
+            .eq('id', signInData.user.id)
+            .maybeSingle();
+          if (supaProfile?.full_name) resolvedName = supaProfile.full_name;
+          if (role === 'admin' && supaProfile?.role !== 'super_admin') {
+            setAuthError('This account does not have Super Admin privileges.');
+            await supabase.auth.signOut();
+            return;
+          }
+          if (supaProfile?.role === 'gym_owner') resolvedRole = 'owner';
+          else if (supaProfile?.role === 'gym_member') resolvedRole = 'customer';
+        }
+        await signInLocalAccount(resolvedRole, resolvedName, values.email.trim());
+        setAuthModalOpen(false);
         return;
       }
-      if (otp.trim().length < 4) {
-        setFormError('Enter the verification code sent to your phone.');
+
+      // Honest local portal preview fallback when Supabase env vars are not attached yet
+      if (role === 'admin') {
+        setAuthError(
+          'Super Admin portal requires configured Supabase Auth + profiles.role = super_admin.',
+        );
         return;
       }
-      signInLocalAccount(role, name || (role === 'owner' ? 'Gym Owner' : 'Member'), phone);
+      await signInLocalAccount(
+        portalRole,
+        values.fullName?.trim() || '',
+        values.email.trim(),
+      );
+      notify('Signed into local preview workspace. Connect Supabase env vars for production RBAC.', 'info');
+      setAuthModalOpen(false);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#13161A] border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-zinc-800/80">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+      <div className="w-full max-w-md rounded-2xl glass-card border border-[#A3E635]/25 overflow-hidden shadow-2xl">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
           <div>
-            <h2 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-              Sign in to IronPulse
-            </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Select your account role to continue
+            <div className="flex items-center gap-2">
+              <h2 className="font-display text-lg font-semibold text-white">
+                {mode === 'login' ? 'Sign in to MAX FITNESS' : 'Create your account'}
+              </h2>
+              <Badge variant={isSupabaseConfigured ? 'neon' : 'subtle'}>
+                {isSupabaseConfigured ? 'Supabase Live' : 'Hybrid Auth'}
+              </Badge>
+            </div>
+            <p className="text-xs text-zinc-400 mt-1">
+              Role-based access control powered by Zod validation
             </p>
           </div>
           <button
             type="button"
             onClick={() => setAuthModalOpen(false)}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="h-9 w-9 flex items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white transition-colors"
             aria-label="Close sign in dialog"
           >
             <X className="w-5 h-5" />
@@ -70,166 +151,127 @@ export function AuthModal() {
         </div>
 
         <div className="p-6 space-y-5">
-          {/* Role Selector */}
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900">
-            <button
-              type="button"
-              onClick={() => setRole('customer')}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-                role === 'customer'
-                  ? 'bg-white dark:bg-[#1A1E24] text-zinc-900 dark:text-zinc-100 shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
-            >
-              <User className="w-4 h-4" />
-              Customer
-            </button>
-            <button
-              type="button"
-              onClick={() => setRole('owner')}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-                role === 'owner'
-                  ? 'bg-white dark:bg-[#1A1E24] text-zinc-900 dark:text-zinc-100 shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
-            >
-              <Building2 className="w-4 h-4" />
-              Gym Owner
-            </button>
+          {/* 3-Role Selector */}
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#0A0D0C] border border-white/10">
+            {[
+              { id: 'customer' as const, label: 'Member', icon: User },
+              { id: 'owner' as const, label: 'Owner', icon: Building2 },
+              { id: 'admin' as const, label: 'Admin', icon: Shield },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = role === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setRole(item.id);
+                    setAuthError('');
+                  }}
+                  className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                    active
+                      ? 'bg-[#A3E635] text-[#070908] shadow-sm'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
 
-          <button
-            type="button"
-            onClick={() => void signInWithGoogleAccount(role)}
-            className="w-full h-11 rounded-lg bg-[#E85D04] hover:bg-[#DC2F02] text-white text-sm font-medium transition-colors flex items-center justify-center gap-2.5"
-          >
-            Continue with Google ({role === 'owner' ? 'Owner' : 'Customer'})
-          </button>
+          {role !== 'admin' && (
+            <>
+              <Button
+                type="button"
+                onClick={() => void signInWithGoogleAccount(portalRole)}
+                className="w-full h-11"
+              >
+                Continue with Google ({role === 'owner' ? 'Gym Owner' : 'Member'})
+              </Button>
+              <div className="flex items-center gap-3">
+                <div className="h-px flex-1 bg-white/10" />
+                <span className="text-[11px] font-mono text-zinc-500 uppercase">or email</span>
+                <div className="h-px flex-1 bg-white/10" />
+              </div>
+            </>
+          )}
 
-          <div className="flex items-center gap-3">
-            <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">or sign in with email / phone</span>
-            <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+          {/* Login / Register Toggle */}
+          <div className="flex gap-4 border-b border-white/10">
+            {(['login', 'register'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => {
+                  setMode(tab);
+                  setAuthError('');
+                  setInfoMessage('');
+                }}
+                className={`pb-2.5 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors ${
+                  mode === tab
+                    ? 'border-[#A3E635] text-[#A3E635]'
+                    : 'border-transparent text-zinc-500 hover:text-zinc-200'
+                }`}
+              >
+                {tab === 'login' ? 'Sign In' : 'Register'}
+              </button>
+            ))}
           </div>
 
-          <div className="flex gap-4 border-b border-zinc-200 dark:border-zinc-800">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('email');
-                setFormError('');
-              }}
-              className={`pb-2.5 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
-                mode === 'email'
-                  ? 'border-[#E85D04] text-zinc-900 dark:text-zinc-100'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300'
-              }`}
-            >
-              <Mail className="w-4 h-4" />
-              Email & Password
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('phone');
-                setFormError('');
-              }}
-              className={`pb-2.5 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
-                mode === 'phone'
-                  ? 'border-[#E85D04] text-zinc-900 dark:text-zinc-100'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300'
-              }`}
-            >
-              <Phone className="w-4 h-4" />
-              Phone OTP
-            </button>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div>
-              <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                Full name
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={role === 'owner' ? 'Your name' : 'Your full name'}
-                className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
-              />
-            </div>
-
-            {mode === 'email' ? (
-              <>
-                <div>
-                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                    Email address
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                    Password
-                  </label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter password"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
-                  />
-                </div>
-              </>
-            ) : (
-              <>
-                <div>
-                  <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                    Mobile number
-                  </label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98450 00000"
-                    className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
-                  />
-                </div>
-                {otpSent && (
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
-                      Verification code
-                    </label>
-                    <input
-                      type="text"
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value)}
-                      placeholder="Enter OTP"
-                      className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#E85D04]/40"
-                    />
-                  </div>
-                )}
-              </>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
+            {mode === 'register' && (
+              <div>
+                <label className="block text-xs font-medium text-zinc-300 mb-1.5">Full name</label>
+                <Input {...register('fullName')} placeholder="Arjun Mehta" />
+              </div>
             )}
 
-            {formError && <p className="text-xs text-red-600 dark:text-red-400">{formError}</p>}
+            <div>
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-[#A3E635]" />
+                Email address
+              </label>
+              <Input {...register('email')} type="email" placeholder="Enter your email" />
+              {errors.email && (
+                <p className="text-[11px] text-red-400 mt-1">{errors.email.message}</p>
+              )}
+            </div>
 
-            <button
-              type="submit"
-              className="w-full h-10 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-sm font-medium hover:opacity-90 transition-opacity"
-            >
-              {mode === 'phone' && !otpSent
-                ? 'Send verification code'
-                : `Sign in as ${role === 'owner' ? 'Gym Owner' : 'Customer'}`}
-            </button>
+            <div>
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#A3E635]" />
+                Password
+              </label>
+              <Input {...register('password')} type="password" placeholder="Min 6 characters" />
+              {errors.password && (
+                <p className="text-[11px] text-red-400 mt-1">{errors.password.message}</p>
+              )}
+            </div>
 
-            <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-              Google Sign-In syncs directly with Cloud Firestore. Email and phone OTP work locally until enabled in Firebase Console.
+            {authError && (
+              <div className="rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-300">
+                {authError}
+              </div>
+            )}
+            {infoMessage && (
+              <div className="rounded-xl border border-[#A3E635]/35 bg-[#A3E635]/10 p-3 text-xs text-[#BEF264]">
+                {infoMessage}
+              </div>
+            )}
+
+            <Button type="submit" variant="secondary" disabled={submitting} className="w-full h-11">
+              {submitting
+                ? 'Authenticating…'
+                : mode === 'register'
+                  ? 'Create Account'
+                  : `Sign in as ${role === 'admin' ? 'Super Admin' : role === 'owner' ? 'Gym Owner' : 'Member'}`}
+            </Button>
+
+            <p className="text-[11px] leading-relaxed text-zinc-500">
+              Google Sign-In connects to your existing Firebase Firestore workspace. Email auth uses
+              Supabase PostgreSQL RLS when <code className="font-mono text-zinc-300">VITE_SUPABASE_URL</code> is configured.
             </p>
           </form>
         </div>

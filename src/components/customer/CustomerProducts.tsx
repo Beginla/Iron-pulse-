@@ -31,7 +31,7 @@ export function CustomerProducts() {
               onClick={() => setCategory(cat)}
               className={`px-3 py-1.5 rounded-md text-xs font-medium capitalize whitespace-nowrap transition-colors ${
                 category === cat
-                  ? 'bg-white dark:bg-[#1A1E24] text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  ? 'bg-white dark:bg-[#141917] text-zinc-900 dark:text-zinc-100 shadow-sm'
                   : 'text-zinc-600 dark:text-zinc-400'
               }`}
             >
@@ -42,7 +42,7 @@ export function CustomerProducts() {
       </div>
 
       {activeProducts.length === 0 ? (
-        <div className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
+        <div className="rounded-xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 p-12 text-center">
           <p className="text-sm text-zinc-600 dark:text-zinc-400">No products in this category yet.</p>
         </div>
       ) : (
@@ -53,7 +53,7 @@ export function CustomerProducts() {
             return (
               <div
                 key={product.id}
-                className="rounded-2xl bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden flex flex-col"
+                className="rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200/80 dark:border-zinc-800 overflow-hidden flex flex-col"
               >
                 <div className="aspect-[4/3] bg-zinc-100 dark:bg-zinc-900 overflow-hidden">
                   <SmartImage

@@ -75,6 +75,8 @@ export interface Gym {
   slots: TimeSlot[];
   plans: MembershipPlan[];
   trainerName: string;
+  trainerPhone?: string;
+  trainerPhotoUrl?: string;
   trainerBio: string;
   trainerExperience: string;
   checkInCode: string;
@@ -89,6 +91,8 @@ export interface Member {
   ownerId: string;
   userId: string;
   name: string;
+  age?: number;
+  photoUrl?: string;
   email: string;
   phone: string;
   membershipCode: string;
@@ -105,6 +109,7 @@ export interface Member {
   streakDays: number;
   isCheckedIn: boolean;
   lastCheckInAt: string;
+  joinedByMember?: boolean;
 }
 
 export interface AttendanceLog {
@@ -120,6 +125,7 @@ export interface AttendanceLog {
   checkInTime: string;
   checkOutTime?: string;
   method: AttendanceMethod;
+  checkInCode?: string;
   status: 'in' | 'out';
 }
 
@@ -201,5 +207,22 @@ export interface AppNotification {
   paymentLink?: string;
 }
 
-export type OwnerSection = 'overview' | 'onboarding' | 'payments' | 'attendance' | 'nutrition' | 'products';
+export type OwnerSection = 'overview' | 'members' | 'onboarding' | 'payments' | 'attendance' | 'nutrition' | 'products';
 export type CustomerSection = 'discover' | 'membership' | 'attendance' | 'nutrition' | 'products' | 'profile';
+export type PlatformRole = 'super_admin' | 'gym_owner' | 'gym_member';
+export type PlanCode = 'owner_monthly' | 'member_15d';
+
+export interface SubscriptionPlan {
+  code: PlanCode;
+  role: 'gym_owner' | 'gym_member';
+  name: string;
+  priceInr: number;
+  amountPaise: number;
+  trialDays: number;
+  durationDays: number;
+  intervalLabel: string;
+  badge: string;
+  description: string;
+  features: string[];
+}
+

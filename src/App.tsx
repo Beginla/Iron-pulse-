@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
   Bell,
   Building2,
@@ -9,19 +10,27 @@ import {
   LogOut,
   Moon,
   QrCode,
+  ShieldCheck,
   ShoppingBag,
   Sun,
   Trash2,
   User,
+  Users,
   Utensils,
   X,
 } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
+import { BrandLogo } from './components/BrandLogo';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthModal } from './components/AuthModal';
+import { BillingCheckoutModal } from './components/BillingCheckoutModal';
+import { LandingPage } from './components/LandingPage';
+import { LegalModal, type LegalTab } from './components/LegalModal';
+import { LoadingScreen } from './components/fx/LoadingScreen';
+import { SuperAdminDashboard } from './components/admin/SuperAdminDashboard';
 import { NotificationsDrawer } from './components/NotificationsDrawer';
-import { SmartImage } from './components/SmartImage';
 import { OwnerOverview } from './components/owner/OwnerOverview';
+import { OwnerMembers } from './components/owner/OwnerMembers';
 import { GymOnboarding } from './components/owner/GymOnboarding';
 import { OwnerPayments } from './components/owner/OwnerPayments';
 import { OwnerAttendance } from './components/owner/OwnerAttendance';
@@ -33,10 +42,12 @@ import { CustomerAttendance } from './components/customer/CustomerAttendance';
 import { CustomerNutrition } from './components/customer/CustomerNutrition';
 import { CustomerProducts } from './components/customer/CustomerProducts';
 import { CustomerProfile } from './components/customer/CustomerProfile';
-import type { CustomerSection, OwnerSection } from './types';
+import { AUTHORITATIVE_PLANS } from './lib/api';
+import type { CustomerSection, OwnerSection, SubscriptionPlan } from './types';
 
 const OWNER_NAV: { id: OwnerSection; label: string; short: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', short: 'Home', icon: LayoutDashboard },
+  { id: 'members', label: 'Members', short: 'Members', icon: Users },
   { id: 'attendance', label: 'Desk QR & Check-In', short: 'QR', icon: QrCode },
   { id: 'payments', label: 'Payments', short: 'Revenue', icon: CreditCard },
   { id: 'onboarding', label: 'Gym Profile', short: 'Gym', icon: Building2 },
@@ -52,147 +63,6 @@ const CUSTOMER_NAV: { id: CustomerSection; label: string; short: string; icon: t
   { id: 'products', label: 'Products', short: 'Shop', icon: ShoppingBag },
   { id: 'profile', label: 'Profile', short: 'Profile', icon: User },
 ];
-
-const LANDING_GYM_PHOTOS = [
-  { label: 'Performance Arena', url: '/src/assets/images/gym_apex_arena_1798098703085.jpg' },
-  { label: 'Strength & Free Weights', url: '/src/assets/images/gym_iron_forge_1798098702582.jpg' },
-  { label: 'Cardio & Rowing Floor', url: '/src/assets/images/gym_cardio_zone_1798138412952.jpg' },
-  { label: 'Functional & Boxing Zone', url: '/src/assets/images/gym_functional_box_1798138411226.jpg' },
-  { label: 'Sunlit Turf Studio', url: '/src/assets/images/gym_pulse_studio_1798098704430.jpg' },
-  { label: 'Mobility & Recovery', url: '/src/assets/images/gym_zen_recovery_1798098704032.jpg' },
-];
-
-function SignedOutGate() {
-  const { theme, toggleTheme, signInWithGoogleAccount, setAuthModalOpen } = useApp();
-
-  return (
-    <div className="min-h-screen bg-[#F6F6F4] dark:bg-[#0B0D0F] text-[#111315] dark:text-[#F3F4F6] flex flex-col">
-      <header className="sticky top-0 z-30 h-16 px-5 sm:px-8 border-b border-zinc-200/80 dark:border-zinc-800 bg-white/90 dark:bg-[#13161A]/90 backdrop-blur-md flex items-center justify-between gap-4">
-        <span className="font-display text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
-          IronPulse
-        </span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="h-9 w-9 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => setAuthModalOpen(true)}
-            className="h-9 px-4 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium whitespace-nowrap"
-          >
-            Email / Phone login
-          </button>
-        </div>
-      </header>
-
-      <main className="flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-14 space-y-12">
-        {/* Hero with Multi-Photo Collage */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-5 flex flex-col justify-center space-y-6">
-            <div>
-              <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08]" style={{ textWrap: 'balance' }}>
-                Run your gym or join your next training batch.
-              </h1>
-              <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 mt-4 leading-relaxed max-w-md">
-                Choose your portal to sign in. Gym owners manage listings, payments, diet plans, and display a desk QR code. Members discover gyms, pay online, and scan the QR to mark attendance.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
-              <button
-                type="button"
-                onClick={() => void signInWithGoogleAccount('owner')}
-                className="rounded-xl bg-[#E85D04] hover:bg-[#DC2F02] text-white p-4 text-left transition-colors"
-              >
-                <Building2 className="w-5 h-5 mb-2" />
-                <p className="text-sm font-semibold">Gym Owner</p>
-                <p className="text-xs text-white/85 mt-0.5">Continue with Google</p>
-              </button>
-              <button
-                type="button"
-                onClick={() => void signInWithGoogleAccount('customer')}
-                className="rounded-xl bg-white dark:bg-[#13161A] border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 p-4 text-left transition-colors"
-              >
-                <User className="w-5 h-5 mb-2 text-[#E85D04]" />
-                <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Member / Customer</p>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">Continue with Google</p>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className="text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-[#E85D04] underline underline-offset-4 self-start"
-            >
-              Or sign in with email & password / phone OTP
-            </button>
-          </div>
-
-          <div className="lg:col-span-7 grid grid-cols-2 gap-3">
-            <div className="col-span-2 aspect-[16/9] rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-900">
-              <SmartImage
-                src={LANDING_GYM_PHOTOS[0].url}
-                alt={LANDING_GYM_PHOTOS[0].label}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-900">
-              <SmartImage
-                src={LANDING_GYM_PHOTOS[1].url}
-                alt={LANDING_GYM_PHOTOS[1].label}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-900">
-              <SmartImage
-                src={LANDING_GYM_PHOTOS[2].url}
-                alt={LANDING_GYM_PHOTOS[2].label}
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Full Training Spaces Gallery */}
-        <section className="pt-8 border-t border-zinc-200/80 dark:border-zinc-800 space-y-5">
-          <div>
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Built for modern clubs & members
-            </p>
-            <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-1">
-              Every training space in one platform
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            {LANDING_GYM_PHOTOS.map((photo) => (
-              <figure
-                key={photo.url}
-                className="group rounded-2xl overflow-hidden bg-white dark:bg-[#13161A] border border-zinc-200/80 dark:border-zinc-800"
-              >
-                <div className="aspect-[4/3] overflow-hidden bg-zinc-200 dark:bg-zinc-900">
-                  <SmartImage
-                    src={photo.url}
-                    alt={photo.label}
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                  />
-                </div>
-                <figcaption className="px-3.5 py-2.5 text-xs font-medium text-zinc-800 dark:text-zinc-200">
-                  {photo.label}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      </main>
-    </div>
-  );
-}
 
 function PortalShell() {
   const {
@@ -212,15 +82,22 @@ function PortalShell() {
   const [ownerSection, setOwnerSection] = useState<OwnerSection>('overview');
   const [customerSection, setCustomerSection] = useState<CustomerSection>('discover');
   const [notifOpen, setNotifOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
+  const [legalTab, setLegalTab] = useState<LegalTab>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [ownerSection, customerSection, portalRole]);
+
   if (!authReady && !profile) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F6F6F4] dark:bg-[#0B0D0F] text-sm text-zinc-500">
-        Loading IronPulse…
+      <div className="min-h-screen flex items-center justify-center bg-[#070908] text-sm font-mono text-[#A3E635]">
+        Initializing MAX FITNESS…
       </div>
     );
   }
@@ -228,8 +105,17 @@ function PortalShell() {
   if (!profile || !portalRole) {
     return (
       <>
-        <SignedOutGate />
+        <LoadingScreen />
+        <LandingPage
+          onSelectPlan={(plan) => setSelectedPlan(plan)}
+          onOpenAdmin={() => setAdminOpen(true)}
+        />
         <AuthModal />
+        <BillingCheckoutModal
+          plan={selectedPlan}
+          onClose={() => setSelectedPlan(null)}
+        />
+        <SuperAdminDashboard open={adminOpen} onClose={() => setAdminOpen(false)} />
         {toasts.length > 0 && (
           <div className="fixed bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm">
             {toasts.map((toast) => (
@@ -237,8 +123,8 @@ function PortalShell() {
                 key={toast.id}
                 className={`rounded-xl border px-4 py-3 text-xs font-medium shadow-lg flex items-center justify-between gap-3 ${
                   toast.tone === 'error'
-                    ? 'bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-900 text-red-800 dark:text-red-200'
-                    : 'bg-zinc-900 dark:bg-zinc-100 border-zinc-800 dark:border-zinc-200 text-white dark:text-zinc-900'
+                    ? 'bg-red-950/90 border-red-500/40 text-red-200'
+                    : 'bg-[#0E1110]/95 border-[#A3E635]/35 text-[#F2F7F3]'
                 }`}
               >
                 <span>{toast.text}</span>
@@ -255,15 +141,15 @@ function PortalShell() {
 
   const unreadCount = notifications.filter((n) => n.userId === profile.uid && !n.read).length;
   const mobileTabs = portalRole === 'owner' ? OWNER_NAV.slice(0, 5) : CUSTOMER_NAV.slice(0, 5);
+  const currentPlan =
+    portalRole === 'owner' ? AUTHORITATIVE_PLANS[0] : AUTHORITATIVE_PLANS[1];
 
   return (
-    <div className="min-h-screen bg-[#F6F6F4] dark:bg-[#0B0D0F] text-[#111315] dark:text-[#F3F4F6] flex">
+    <div className="min-h-screen bg-[#F6F6F4] dark:bg-[#070908] text-[#111315] dark:text-[#F2F7F3] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-white dark:bg-[#13161A] border-r border-zinc-200/80 dark:border-zinc-800 sticky top-0 h-screen">
-        <div className="px-6 h-16 flex items-center border-b border-zinc-100 dark:border-zinc-800/80">
-          <span className="font-display text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
-            IronPulse
-          </span>
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-white dark:bg-[#0E1110] border-r border-zinc-200/80 dark:border-white/10 sticky top-0 h-screen">
+        <div className="px-5 h-16 flex items-center border-b border-zinc-100 dark:border-white/10">
+          <BrandLogo size="sm" showSubtitle />
         </div>
 
         <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
@@ -278,8 +164,8 @@ function PortalShell() {
                     onClick={() => setOwnerSection(item.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-orange-50 dark:bg-orange-950/30 text-[#E85D04]'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-zinc-100'
+                        ? 'bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635]'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-zinc-100'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -297,8 +183,8 @@ function PortalShell() {
                     onClick={() => setCustomerSection(item.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-orange-50 dark:bg-orange-950/30 text-[#E85D04]'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-zinc-100'
+                        ? 'bg-emerald-50 dark:bg-[#A3E635]/12 text-emerald-700 dark:text-[#A3E635]'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-zinc-100'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -306,6 +192,25 @@ function PortalShell() {
                   </button>
                 );
               })}
+
+          <div className="pt-4 mt-4 border-t border-zinc-100 dark:border-white/10 space-y-1">
+            <button
+              type="button"
+              onClick={() => setSelectedPlan(currentPlan)}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-emerald-700 dark:text-[#A3E635] bg-emerald-50/70 dark:bg-[#A3E635]/8 hover:dark:bg-[#A3E635]/15 transition-colors whitespace-nowrap"
+            >
+              <CreditCard className="w-4 h-4 shrink-0" />
+              Plan · ₹199
+            </button>
+            <button
+              type="button"
+              onClick={() => setAdminOpen(true)}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-white transition-colors whitespace-nowrap"
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              Super Admin
+            </button>
+          </div>
         </nav>
 
         <div className="p-4 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
@@ -320,7 +225,7 @@ function PortalShell() {
                   <img
                     src={profile.photoUrl}
                     alt={profile.displayName}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                 ) : (
                   <User className="w-4 h-4" />
@@ -342,7 +247,7 @@ function PortalShell() {
                   <img
                     src={profile.photoUrl}
                     alt={profile.displayName}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                 ) : (
                   <User className="w-4 h-4" />
@@ -383,11 +288,11 @@ function PortalShell() {
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-14 bg-white/90 dark:bg-[#13161A]/90 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-14 bg-white/90 dark:bg-[#0E1110]/90 backdrop-blur-md border-b border-zinc-200/80 dark:border-white/10 px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="lg:hidden font-display text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-100 whitespace-nowrap shrink-0">
-              IronPulse
-            </span>
+            <div className="lg:hidden">
+              <BrandLogo size="sm" />
+            </div>
             <span className="hidden lg:inline text-sm font-medium text-zinc-500 dark:text-zinc-400 truncate">
               {portalRole === 'owner' ? 'Gym Owner Portal' : 'Member Portal'}
             </span>
@@ -411,7 +316,7 @@ function PortalShell() {
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E85D04] text-white text-[10px] font-mono font-semibold flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#A3E635] text-[#070908] text-[10px] font-mono font-semibold flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
@@ -423,7 +328,7 @@ function PortalShell() {
                 onClick={() => setCustomerSection('profile')}
                 className={`lg:hidden h-9 w-9 rounded-full overflow-hidden border flex items-center justify-center shrink-0 transition-colors ${
                   customerSection === 'profile'
-                    ? 'border-[#E85D04] ring-2 ring-[#E85D04]/30'
+                    ? 'border-[#A3E635] ring-2 ring-[#A3E635]/35'
                     : 'border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
                 }`}
                 aria-label="Open profile"
@@ -466,39 +371,50 @@ function PortalShell() {
         </header>
 
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">
-          {portalRole === 'owner' ? (
-            <>
-              {ownerSection === 'overview' && <OwnerOverview onNavigate={setOwnerSection} />}
-              {ownerSection === 'onboarding' && (
-                <GymOnboarding onDone={() => setOwnerSection('overview')} />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={portalRole === 'owner' ? `owner-${ownerSection}` : `cust-${customerSection}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+            >
+              {portalRole === 'owner' ? (
+                <>
+                  {ownerSection === 'overview' && <OwnerOverview onNavigate={setOwnerSection} />}
+                  {ownerSection === 'members' && <OwnerMembers onNavigate={setOwnerSection} />}
+                  {ownerSection === 'onboarding' && (
+                    <GymOnboarding onDone={() => setOwnerSection('overview')} />
+                  )}
+                  {ownerSection === 'payments' && <OwnerPayments />}
+                  {ownerSection === 'attendance' && <OwnerAttendance />}
+                  {ownerSection === 'nutrition' && <OwnerNutrition />}
+                  {ownerSection === 'products' && <OwnerProducts />}
+                </>
+              ) : (
+                <>
+                  {customerSection === 'discover' && (
+                    <GymDiscovery onEnrolled={() => setCustomerSection('membership')} />
+                  )}
+                  {customerSection === 'membership' && (
+                    <CustomerMembership onBrowseGyms={() => setCustomerSection('discover')} />
+                  )}
+                  {customerSection === 'attendance' && <CustomerAttendance />}
+                  {customerSection === 'nutrition' && <CustomerNutrition />}
+                  {customerSection === 'products' && <CustomerProducts />}
+                  {customerSection === 'profile' && (
+                    <CustomerProfile
+                      onRequestDeleteAccount={() => {
+                        setDeleteConfirmText('');
+                        setDeleteError('');
+                        setDeleteModalOpen(true);
+                      }}
+                    />
+                  )}
+                </>
               )}
-              {ownerSection === 'payments' && <OwnerPayments />}
-              {ownerSection === 'attendance' && <OwnerAttendance />}
-              {ownerSection === 'nutrition' && <OwnerNutrition />}
-              {ownerSection === 'products' && <OwnerProducts />}
-            </>
-          ) : (
-            <>
-              {customerSection === 'discover' && (
-                <GymDiscovery onEnrolled={() => setCustomerSection('membership')} />
-              )}
-              {customerSection === 'membership' && (
-                <CustomerMembership onBrowseGyms={() => setCustomerSection('discover')} />
-              )}
-              {customerSection === 'attendance' && <CustomerAttendance />}
-              {customerSection === 'nutrition' && <CustomerNutrition />}
-              {customerSection === 'products' && <CustomerProducts />}
-              {customerSection === 'profile' && (
-                <CustomerProfile
-                  onRequestDeleteAccount={() => {
-                    setDeleteConfirmText('');
-                    setDeleteError('');
-                    setDeleteModalOpen(true);
-                  }}
-                />
-              )}
-            </>
-          )}
+            </motion.div>
+          </AnimatePresence>
 
           {portalRole === 'owner' && (
             <div className="lg:hidden mt-6 flex justify-center">
@@ -512,12 +428,48 @@ function PortalShell() {
             </div>
           )}
         </main>
+
+        <footer className="border-t border-zinc-200/80 dark:border-white/8 px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-5 text-center space-y-1.5">
+          <p className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
+            © 2026 MAX FITNESS. All Rights Reserved.
+          </p>
+          <p className="text-[10px] text-zinc-500 dark:text-zinc-500 max-w-2xl mx-auto leading-relaxed">
+            All content, branding, designs, graphics, logos and website materials are protected by
+            applicable intellectual property laws. Unauthorized copying, reproduction, distribution
+            or commercial use is prohibited.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <button
+              type="button"
+              onClick={() => setLegalTab('privacy')}
+              className="hover:text-emerald-700 dark:hover:text-[#A3E635] transition-colors cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+            <span className="text-zinc-300 dark:text-zinc-700">|</span>
+            <button
+              type="button"
+              onClick={() => setLegalTab('terms')}
+              className="hover:text-emerald-700 dark:hover:text-[#A3E635] transition-colors cursor-pointer"
+            >
+              Terms &amp; Conditions
+            </button>
+            <span className="text-zinc-300 dark:text-zinc-700">|</span>
+            <button
+              type="button"
+              onClick={() => setLegalTab('contact')}
+              className="hover:text-emerald-700 dark:hover:text-[#A3E635] transition-colors cursor-pointer"
+            >
+              Contact Us
+            </button>
+          </div>
+        </footer>
       </div>
 
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#13161A]/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-5 h-16 pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0C0F0E]/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-5 h-16 pb-safe"
       >
         {mobileTabs.map((tab) => {
           const Icon = tab.icon;
@@ -535,7 +487,7 @@ function PortalShell() {
                 }
               }}
               className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
-                isActive ? 'text-[#E85D04]' : 'text-zinc-500 dark:text-zinc-400'
+                isActive ? 'text-emerald-700 dark:text-[#A3E635]' : 'text-zinc-500 dark:text-zinc-400'
               }`}
             >
               <Icon className="w-5 h-5" />
@@ -546,6 +498,18 @@ function PortalShell() {
       </nav>
 
       <AuthModal />
+      <BillingCheckoutModal
+        plan={selectedPlan}
+        onClose={() => setSelectedPlan(null)}
+        userEmail={profile.email}
+        userName={profile.displayName}
+      />
+      <SuperAdminDashboard open={adminOpen} onClose={() => setAdminOpen(false)} />
+      <LegalModal
+        activeTab={legalTab}
+        onChangeTab={(tab) => setLegalTab(tab)}
+        onClose={() => setLegalTab(null)}
+      />
       <NotificationsDrawer
         open={notifOpen}
         onClose={() => setNotifOpen(false)}
@@ -556,7 +520,7 @@ function PortalShell() {
 
       {deleteModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#13161A] border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0E1110] border border-zinc-200 dark:border-zinc-800 overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
               <div className="flex items-center gap-2.5 text-red-600 dark:text-red-400">
                 <Trash2 className="w-4 h-4" />
@@ -651,8 +615,8 @@ function PortalShell() {
               key={toast.id}
               className={`rounded-xl border px-4 py-3 text-xs font-medium shadow-lg flex items-center justify-between gap-3 ${
                 toast.tone === 'error'
-                  ? 'bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-900 text-red-800 dark:text-red-200'
-                  : 'bg-zinc-900 dark:bg-zinc-100 border-zinc-800 dark:border-zinc-200 text-white dark:text-zinc-900'
+                  ? 'bg-red-950/95 border-red-500/45 text-red-100'
+                  : 'bg-[#0E1110]/95 border-[#A3E635]/40 text-[#F2F7F3] shadow-lg'
               }`}
             >
               <span>{toast.text}</span>
@@ -674,10 +638,12 @@ function PortalShell() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <AppProvider>
-        <PortalShell />
-      </AppProvider>
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>
+        <AppProvider>
+          <PortalShell />
+        </AppProvider>
+      </ErrorBoundary>
+    </MotionConfig>
   );
 }

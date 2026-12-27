@@ -1,4 +1,6 @@
-export const TODAY_STR = new Date().toISOString().slice(0, 10);
+import { toLocalIsoDate } from '../utils/format';
+
+export const TODAY_STR = toLocalIsoDate();
 
 export const ALL_AMENITIES = [
   'Power Racks',

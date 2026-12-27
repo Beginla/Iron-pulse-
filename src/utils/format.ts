@@ -6,9 +6,30 @@ export function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
+function parseDateInput(dateStr: string): Date {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  return new Date(dateStr);
+}
+
+export function toLocalIsoDate(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function csvEscape(value: string | number): string {
+  const raw = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export function formatShortDate(dateStr: string): string {
   if (!dateStr) return '—';
-  const parsed = new Date(dateStr);
+  const parsed = parseDateInput(dateStr);
   if (Number.isNaN(parsed.getTime())) return dateStr;
   return parsed.toLocaleDateString('en-IN', {
     day: 'numeric',
@@ -38,7 +59,7 @@ export function buildGymQrPayload(gymId: string, checkInCode: string): string {
 export function parseGymQrPayload(raw: string): { gymId?: string; checkInCode: string } | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith('IRONPULSE_CHECKIN:')) {
+  if (trimmed.startsWith('MAXFITNESS_CHECKIN:') || trimmed.startsWith('IRONPULSE_CHECKIN:')) {
     const parts = trimmed.split(':');
     if (parts.length >= 3 && parts[1] && parts[2]) {
       return { gymId: parts[1].trim(), checkInCode: parts[2].trim().toUpperCase() };
@@ -53,10 +74,28 @@ export function generateReceiptNumber(): string {
   return `IRP-${new Date().getFullYear()}-${num}`;
 }
 
+export function getUtcTodayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function addDaysFromUtcIso(baseIso: string, days: number): string {
+  const [y, m, d] = baseIso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+
 export function addDaysIso(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return toLocalIsoDate(d);
+}
+
+export function addDaysFromDate(dateStr: string, days: number): string {
+  const parsed = dateStr ? parseDateInput(dateStr) : new Date();
+  if (Number.isNaN(parsed.getTime())) return addDaysIso(days);
+  parsed.setDate(parsed.getDate() + days);
+  return toLocalIsoDate(parsed);
 }
 
 export function currentTimeLabel(): string {
@@ -68,9 +107,11 @@ export function currentTimeLabel(): string {
 }
 
 export function getDaysRemaining(endDateStr: string): number {
+  if (!endDateStr) return 0;
   const now = new Date();
   now.setHours(0, 0, 0, 0);
-  const end = new Date(endDateStr);
+  const end = parseDateInput(endDateStr);
+  if (Number.isNaN(end.getTime())) return 0;
   end.setHours(0, 0, 0, 0);
   return Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 }
@@ -79,7 +120,7 @@ export function safeExternalUrl(url?: string): string | null {
   if (!url) return null;
   try {
     const parsed = new URL(url.trim());
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+    if (parsed.protocol === 'https:') {
       return parsed.toString();
     }
     return null;
@@ -165,17 +206,15 @@ export function buildMonthlyRevenueSeries(
   const buckets = new Map<string, { revenue: number; renewals: number; sortKey: string }>();
 
   for (const p of paid) {
-    const d = new Date(p.paidDate);
+    const d = parseDateInput(p.paidDate);
     if (Number.isNaN(d.getTime())) continue;
     const sortKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
     const prev = buckets.get(sortKey) || { revenue: 0, renewals: 0, sortKey };
     buckets.set(sortKey, {
       revenue: prev.revenue + p.amount,
       renewals: prev.renewals + 1,
       sortKey,
     });
-    void label;
   }
 
   return Array.from(buckets.entries())
@@ -204,7 +243,7 @@ export function downloadReceiptText(details: {
   status: string;
 }) {
   const content = [
-    'IRONPULSE MEMBERSHIP RECEIPT',
+    'MAX FITNESS MEMBERSHIP RECEIPT',
     '================================',
     `Receipt No:    ${details.receiptNumber}`,
     `Gym:           ${details.gymName}`,
@@ -216,7 +255,7 @@ export function downloadReceiptText(details: {
     `Paid Date:     ${details.paidDate}`,
     `Valid Until:   ${details.validUntil}`,
     '================================',
-    'Thank you for training with IronPulse.',
+    'Thank you for training with MAX FITNESS.',
   ].join('\n');
 
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
