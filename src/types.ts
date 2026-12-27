@@ -109,6 +109,7 @@ export interface Member {
   streakDays: number;
   isCheckedIn: boolean;
   lastCheckInAt: string;
+  joinedByMember?: boolean;
 }
 
 export interface AttendanceLog {
@@ -124,6 +125,7 @@ export interface AttendanceLog {
   checkInTime: string;
   checkOutTime?: string;
   method: AttendanceMethod;
+  checkInCode?: string;
   status: 'in' | 'out';
 }
 

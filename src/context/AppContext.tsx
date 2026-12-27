@@ -46,11 +46,13 @@ import type {
   UserRole,
 } from '../types';
 import {
+  addDaysFromUtcIso,
   addDaysIso,
   currentTimeLabel,
   generateCheckInCode,
   generateId,
   generateReceiptNumber,
+  getUtcTodayIso,
   isValidUpiId,
   parseGymQrPayload,
   safeExternalUrl,
@@ -365,7 +367,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const g = d.data() as Gym;
         gymMap.set(g.id, {
           ...g,
-          checkInCode: g.checkInCode || generateCheckInCode(),
+          checkInCode: g.checkInCode || '',
           slots: Array.isArray(g.slots)
             ? g.slots.filter((s) => s.period === 'Morning' || s.period === 'Evening')
             : [],
@@ -380,7 +382,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const g = d.data() as Gym;
             gymMap.set(g.id, {
               ...g,
-              checkInCode: g.checkInCode || generateCheckInCode(),
+              checkInCode: g.checkInCode || '',
               slots: Array.isArray(g.slots)
                 ? g.slots.filter((s) => s.period === 'Morning' || s.period === 'Evening')
                 : [],
@@ -389,6 +391,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         } catch {
           // Ignore if no owned gyms or permissions unavailable
         }
+
+        // Load signed-in contact details & owner-only desk QR secret
+        await Promise.all(
+          Array.from(gymMap.values()).map(async (g) => {
+            const isOwner = g.ownerId === user.uid;
+            try {
+              const contactSnap = await getDoc(doc(db, 'gyms', g.id, 'contact', 'details'));
+              if (contactSnap.exists()) {
+                const c = contactSnap.data() as Partial<Pick<Gym, 'phone' | 'trainerPhone' | 'upiId' | 'paymentLink'>>;
+                gymMap.set(g.id, {
+                  ...g,
+                  phone: c.phone ?? g.phone ?? '',
+                  trainerPhone: c.trainerPhone ?? g.trainerPhone ?? '',
+                  upiId: c.upiId ?? g.upiId ?? '',
+                  paymentLink: c.paymentLink ?? g.paymentLink ?? '',
+                });
+              }
+            } catch {
+              // Legacy gym doc without contact/details subdoc
+            }
+            if (isOwner) {
+              try {
+                const qrSnap = await getDoc(doc(db, 'gyms', g.id, 'private', 'checkin'));
+                if (qrSnap.exists()) {
+                  const current = gymMap.get(g.id) || g;
+                  const code = qrSnap.data()?.code;
+                  if (typeof code === 'string' && code.trim()) {
+                    gymMap.set(g.id, { ...current, checkInCode: code.trim() });
+                  }
+                } else {
+                  const current = gymMap.get(g.id) || g;
+                  if (!current.checkInCode) {
+                    gymMap.set(g.id, { ...current, checkInCode: generateCheckInCode() });
+                  }
+                }
+              } catch {
+                // Keep existing checkInCode if unavailable
+              }
+            }
+          }),
+        );
       }
 
       const cloudGyms = Array.from(gymMap.values());
@@ -410,6 +453,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setActiveOwnerGymId((prev) => prev || relevantGyms[0].id);
       }
 
+      const todayUtc = getUtcTodayIso();
       for (const gym of cloudGyms) {
         const isOwner = gym.ownerId === user.uid;
         try {
@@ -417,24 +461,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             ? query(collection(db, 'gyms', gym.id, 'members'), where('ownerId', '==', user.uid), limit(100))
             : query(collection(db, 'gyms', gym.id, 'members'), where('userId', '==', user.uid), limit(10));
           const memberSnap = await getDocs(membersQ);
-          if (!memberSnap.empty) {
-            const loaded = memberSnap.docs.map((d) => d.data() as Member);
-            setMembers((prev) => {
-              const map = new Map(prev.map((m) => [m.id, m]));
-              for (const m of loaded) map.set(m.id, m);
-              return Array.from(map.values());
-            });
-          }
+          const loadedMembers = memberSnap.docs.map((d) => d.data() as Member);
 
           const attQ = isOwner
             ? query(collection(db, 'gyms', gym.id, 'attendance'), where('ownerId', '==', user.uid), limit(100))
             : query(collection(db, 'gyms', gym.id, 'attendance'), where('memberUserId', '==', user.uid), limit(100));
           const attSnap = await getDocs(attQ);
-          if (!attSnap.empty) {
-            const loaded = attSnap.docs.map((d) => d.data() as AttendanceLog);
+          const loadedAtt = attSnap.docs.map((d) => d.data() as AttendanceLog);
+
+          if (loadedMembers.length > 0) {
+            const derivedMembers = isOwner
+              ? loadedMembers
+              : loadedMembers.map((m) => {
+                  const myLogs = loadedAtt.filter((a) => a.memberId === m.id);
+                  const openToday = myLogs.find(
+                    (a) => (a.dateStr === todayUtc || a.dateStr === TODAY_STR) && a.status === 'in',
+                  );
+                  return {
+                    ...m,
+                    isCheckedIn: Boolean(openToday),
+                    attendanceCount: Math.max(m.attendanceCount || 0, myLogs.length),
+                  };
+                });
+            setMembers((prev) => {
+              const map = new Map(prev.map((m) => [m.id, m]));
+              for (const m of derivedMembers) map.set(m.id, m);
+              return Array.from(map.values());
+            });
+          }
+
+          if (loadedAtt.length > 0) {
             setAttendance((prev) => {
               const map = new Map(prev.map((a) => [a.id, a]));
-              for (const a of loaded) map.set(a.id, a);
+              for (const a of loadedAtt) map.set(a.id, a);
               return Array.from(map.values());
             });
           }
@@ -488,9 +547,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               });
             }
           } else {
+            const myActiveMember = loadedMembers.find(
+              (m) => m.id === user.uid && (m.status === 'active' || m.status === 'expiring'),
+            );
             const [tierSnap, myDietSnap] = await Promise.all([
-              getDocs(query(collection(db, 'gyms', gym.id, 'dietPlans'), where('targetScope', '==', 'tier'), limit(20))),
-              getDocs(query(collection(db, 'gyms', gym.id, 'dietPlans'), where('memberUserId', '==', user.uid), limit(20))),
+              myActiveMember
+                ? getDocs(
+                    query(
+                      collection(db, 'gyms', gym.id, 'dietPlans'),
+                      where('targetScope', '==', 'tier'),
+                      where('tierName', '==', myActiveMember.planName),
+                      limit(20),
+                    ),
+                  )
+                : Promise.resolve({ docs: [] }),
+              getDocs(
+                query(
+                  collection(db, 'gyms', gym.id, 'dietPlans'),
+                  where('targetScope', '==', 'individual'),
+                  where('memberUserId', '==', user.uid),
+                  limit(20),
+                ),
+              ),
             ]);
             const loaded = [
               ...tierSnap.docs.map((d) => d.data() as DietPlan),
@@ -786,7 +864,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : profile.displayName;
       const nextPhone = hasKey('phone') ? (patch.phone || '').trim().slice(0, 32) : profile.phone;
       const nextPhotoUrl = hasKey('photoUrl')
-        ? (patch.photoUrl || '').slice(0, 200000)
+        ? (patch.photoUrl || '').slice(0, 160000)
         : profile.photoUrl;
       const nextEmergencyContact = hasKey('emergencyContact')
         ? (patch.emergencyContact || '').trim().slice(0, 80)
@@ -913,7 +991,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const customerMembership = useMemo(() => {
     if (!profile) return undefined;
-    return members.find((m) => m.userId === profile.uid);
+    return members.find(
+      (m) =>
+        m.userId === profile.uid &&
+        (m.joinedByMember === true || (Boolean(profile.activeGymId) && m.gymId === profile.activeGymId)),
+    );
   }, [members, profile]);
 
   const saveGymProfile = useCallback(
@@ -957,39 +1039,69 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (firebaseUser?.emailVerified && (isNew || gym.ownerId === firebaseUser.uid)) {
         const path = `gyms/${targetId}`;
         try {
+          const {
+            checkInCode: _omitCode,
+            phone: _omitPhone,
+            trainerPhone: _omitTrainerPhone,
+            upiId: _omitUpi,
+            paymentLink: _omitPayLink,
+            ...publicGym
+          } = updated;
+          void _omitCode;
+          void _omitPhone;
+          void _omitTrainerPhone;
+          void _omitUpi;
+          void _omitPayLink;
+
           if (isNew) {
             await setDoc(doc(db, 'gyms', targetId), {
-              ...updated,
+              ...publicGym,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
           } else {
             await updateDoc(doc(db, 'gyms', targetId), {
-              name: updated.name,
-              tagline: updated.tagline,
-              description: updated.description,
-              address: updated.address,
-              city: updated.city,
-              area: updated.area,
-              phone: updated.phone,
-              imageUrl: updated.imageUrl,
-              galleryImages: updated.galleryImages || [],
-              minMonthlyPrice: updated.minMonthlyPrice,
-              amenities: updated.amenities,
-              slots: updated.slots,
-              plans: updated.plans,
-              trainerName: updated.trainerName,
-              trainerPhone: updated.trainerPhone || '',
-              trainerPhotoUrl: updated.trainerPhotoUrl || '',
-              trainerBio: updated.trainerBio,
-              trainerExperience: updated.trainerExperience,
-              checkInCode: updated.checkInCode,
-              upiId: updated.upiId || '',
-              paymentLink: updated.paymentLink || '',
-              published: updated.published,
+              name: publicGym.name,
+              tagline: publicGym.tagline,
+              description: publicGym.description,
+              address: publicGym.address,
+              city: publicGym.city,
+              area: publicGym.area,
+              imageUrl: publicGym.imageUrl,
+              galleryImages: publicGym.galleryImages || [],
+              minMonthlyPrice: publicGym.minMonthlyPrice,
+              amenities: publicGym.amenities,
+              slots: publicGym.slots,
+              plans: publicGym.plans,
+              trainerName: publicGym.trainerName,
+              trainerPhotoUrl: publicGym.trainerPhotoUrl || '',
+              trainerBio: publicGym.trainerBio,
+              trainerExperience: publicGym.trainerExperience,
+              published: publicGym.published,
+              phone: deleteField(),
+              trainerPhone: deleteField(),
+              checkInCode: deleteField(),
+              upiId: deleteField(),
+              paymentLink: deleteField(),
               updatedAt: serverTimestamp(),
             });
           }
+
+          await Promise.all([
+            setDoc(doc(db, 'gyms', targetId, 'contact', 'details'), {
+              ownerId: updated.ownerId,
+              phone: updated.phone || '',
+              trainerPhone: updated.trainerPhone || '',
+              upiId: updated.upiId || '',
+              paymentLink: updated.paymentLink || '',
+              updatedAt: serverTimestamp(),
+            }),
+            setDoc(doc(db, 'gyms', targetId, 'private', 'checkin'), {
+              ownerId: updated.ownerId,
+              code: updated.checkInCode,
+              updatedAt: serverTimestamp(),
+            }),
+          ]);
         } catch (err) {
           handleFirestoreError(err, OperationType.WRITE, path);
         }
@@ -1011,7 +1123,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const rawLink = details.paymentLink?.trim() || '';
       const validLink = rawLink ? safeExternalUrl(rawLink) : '';
       if (rawLink && !validLink) {
-        notify('Enter a valid payment link starting with https:// or http://.', 'error');
+        notify('Enter a valid payment link starting with https://.', 'error');
         return;
       }
       const cleanLink = validLink || '';
@@ -1021,9 +1133,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
 
       if (firebaseUser?.emailVerified && target.ownerId === firebaseUser.uid) {
-        const path = `gyms/${gymId}`;
+        const path = `gyms/${gymId}/contact/details`;
         try {
-          await updateDoc(doc(db, 'gyms', gymId), {
+          await setDoc(doc(db, 'gyms', gymId, 'contact', 'details'), {
+            ownerId: target.ownerId,
+            phone: target.phone || '',
+            trainerPhone: target.trainerPhone || '',
             upiId: rawUpi,
             paymentLink: cleanLink,
             updatedAt: serverTimestamp(),
@@ -1044,11 +1159,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const nextCode = generateCheckInCode();
       setGyms((prev) => prev.map((g) => (g.id === gymId ? { ...g, checkInCode: nextCode } : g)));
       if (firebaseUser?.emailVerified && target.ownerId === firebaseUser.uid) {
-        const path = `gyms/${gymId}`;
+        const path = `gyms/${gymId}/private/checkin`;
         try {
-          await updateDoc(doc(db, 'gyms', gymId), {
-            checkInCode: nextCode,
+          await setDoc(doc(db, 'gyms', gymId, 'private', 'checkin'), {
+            ownerId: target.ownerId,
+            code: nextCode,
             updatedAt: serverTimestamp(),
+          });
+          await updateDoc(doc(db, 'gyms', gymId), {
+            checkInCode: deleteField(),
+            updatedAt: serverTimestamp(),
+          }).catch(() => {
+            // Legacy cleanup best-effort
           });
         } catch (err) {
           handleFirestoreError(err, OperationType.UPDATE, path);
@@ -1061,58 +1183,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const toggleMemberCheckIn = useCallback(
-    async (memberId: string, method: AttendanceMethod = 'toggle') => {
+    async (memberId: string, method: AttendanceMethod = 'toggle', qrCheckInCode?: string) => {
       const target = members.find((m) => m.id === memberId);
       if (!target) return;
       const nowTime = currentTimeLabel();
-      const checkingIn = !target.isCheckedIn;
+      const todayUtc = getUtcTodayIso();
+      const isMemberQrSelf =
+        method === 'qr' && Boolean(firebaseUser?.emailVerified && target.ownerId !== firebaseUser.uid);
+      const effectiveDate = firebaseUser?.emailVerified ? todayUtc : TODAY_STR;
+      const existingOpenLog = attendance.find(
+        (a) =>
+          a.memberId === target.id &&
+          (a.dateStr === effectiveDate || a.dateStr === TODAY_STR) &&
+          a.status === 'in',
+      );
+      const checkingIn = isMemberQrSelf ? !existingOpenLog : !target.isCheckedIn;
       const nextCount = checkingIn ? target.attendanceCount + 1 : target.attendanceCount;
       const nextStreak = checkingIn ? target.streakDays + 1 : target.streakDays;
 
-      setMembers((prev) =>
-        prev.map((m) =>
-          m.id === memberId
-            ? {
-                ...m,
-                isCheckedIn: checkingIn,
-                lastCheckInAt: checkingIn ? nowTime : m.lastCheckInAt,
-                attendanceCount: nextCount,
-                streakDays: nextStreak,
-              }
-            : m,
-        ),
-      );
-
-      if (firebaseUser?.emailVerified) {
-        try {
-          await updateDoc(doc(db, 'gyms', target.gymId, 'members', target.id), {
-            isCheckedIn: checkingIn,
-            lastCheckInAt: checkingIn ? nowTime : target.lastCheckInAt,
-            attendanceCount: nextCount,
-            streakDays: nextStreak,
-            updatedAt: serverTimestamp(),
-          });
-        } catch {
-          // keep local sync resilient
-        }
-      }
-
       if (checkingIn) {
+        const logId =
+          method === 'qr' && firebaseUser?.emailVerified
+            ? `${target.id}_${todayUtc}`
+            : generateId('att');
         const log: AttendanceLog = {
-          id: generateId('att'),
+          id: logId,
           gymId: target.gymId,
           ownerId: target.ownerId,
           memberId: target.id,
           memberUserId: target.userId,
           memberName: target.name,
           slotId: target.slotId,
-          slotLabel: target.slotLabel.split(' (')[0],
-          dateStr: TODAY_STR,
+          slotLabel: target.slotLabel,
+          dateStr: effectiveDate,
           checkInTime: nowTime,
           method,
+          ...(qrCheckInCode ? { checkInCode: qrCheckInCode } : {}),
           status: 'in',
         };
-        setAttendance((prev) => [log, ...prev]);
 
         if (firebaseUser?.emailVerified) {
           try {
@@ -1120,32 +1228,76 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               ...log,
               createdAt: serverTimestamp(),
             });
-          } catch {
-            // keep local sync resilient
+            if (!isMemberQrSelf) {
+              await updateDoc(doc(db, 'gyms', target.gymId, 'members', target.id), {
+                isCheckedIn: true,
+                lastCheckInAt: nowTime,
+                attendanceCount: nextCount,
+                streakDays: nextStreak,
+                updatedAt: serverTimestamp(),
+              });
+            }
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Check-in failed. Verify QR code and membership status.';
+            notify(msg, 'error');
+            throw err;
           }
         }
+
+        setAttendance((prev) => [log, ...prev.filter((a) => a.id !== log.id)]);
+        setMembers((prev) =>
+          prev.map((m) =>
+            m.id === memberId
+              ? {
+                  ...m,
+                  isCheckedIn: true,
+                  lastCheckInAt: nowTime,
+                  attendanceCount: nextCount,
+                  streakDays: nextStreak,
+                }
+              : m,
+          ),
+        );
         notify(`${target.name} checked in at ${nowTime}.`);
       } else {
-        const openLog = attendance.find(
-          (a) => a.memberId === target.id && a.dateStr === TODAY_STR && a.status === 'in',
-        );
-        if (openLog) {
-          setAttendance((prev) =>
-            prev.map((a) =>
-              a.id === openLog.id ? { ...a, checkOutTime: nowTime, status: 'out' } : a,
-            ),
-          );
+        if (existingOpenLog) {
           if (firebaseUser?.emailVerified) {
             try {
-              await updateDoc(doc(db, 'gyms', target.gymId, 'attendance', openLog.id), {
+              await updateDoc(doc(db, 'gyms', target.gymId, 'attendance', existingOpenLog.id), {
                 checkOutTime: nowTime,
                 status: 'out',
               });
-            } catch {
-              // ignore
+              if (!isMemberQrSelf) {
+                await updateDoc(doc(db, 'gyms', target.gymId, 'members', target.id), {
+                  isCheckedIn: false,
+                  updatedAt: serverTimestamp(),
+                });
+              }
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : 'Check-out failed.';
+              notify(msg, 'error');
+              throw err;
             }
           }
+          setAttendance((prev) =>
+            prev.map((a) =>
+              a.id === existingOpenLog.id ? { ...a, checkOutTime: nowTime, status: 'out' } : a,
+            ),
+          );
+        } else if (!isMemberQrSelf && firebaseUser?.emailVerified) {
+          try {
+            await updateDoc(doc(db, 'gyms', target.gymId, 'members', target.id), {
+              isCheckedIn: false,
+              updatedAt: serverTimestamp(),
+            });
+          } catch {
+            // keep local sync resilient for owner toggle
+          }
         }
+
+        setMembers((prev) =>
+          prev.map((m) => (m.id === memberId ? { ...m, isCheckedIn: false } : m)),
+        );
         notify(`${target.name} checked out at ${nowTime}.`, 'info');
       }
     },
@@ -1163,10 +1315,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, message: 'Unrecognized QR code. Scan the MAX FITNESS desk QR.' };
       }
 
-      const matchedGym = gyms.find((g) => {
-        if (parsed.gymId && g.id !== parsed.gymId) return false;
-        return g.checkInCode.toUpperCase() === parsed.checkInCode;
-      });
+      const matchedGym = firebaseUser?.emailVerified
+        ? gyms.find((g) => (parsed.gymId ? g.id === parsed.gymId : g.checkInCode.toUpperCase() === parsed.checkInCode))
+        : gyms.find((g) => {
+            if (parsed.gymId && g.id !== parsed.gymId) return false;
+            return g.checkInCode.toUpperCase() === parsed.checkInCode;
+          });
 
       if (!matchedGym) {
         return {
@@ -1186,17 +1340,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      const checkingIn = !enrolledMember.isCheckedIn;
-      await toggleMemberCheckIn(enrolledMember.id, 'qr');
-      return {
-        ok: true,
-        status: checkingIn ? 'in' : 'out',
-        message: checkingIn
-          ? `Checked in at ${matchedGym.name} (${currentTimeLabel()}).`
-          : `Checked out from ${matchedGym.name} (${currentTimeLabel()}).`,
-      };
+      const todayUtc = getUtcTodayIso();
+      const openToday = attendance.find(
+        (a) =>
+          a.memberId === enrolledMember.id &&
+          (a.dateStr === todayUtc || a.dateStr === TODAY_STR) &&
+          a.status === 'in',
+      );
+      const checkingIn = !openToday;
+
+      try {
+        await toggleMemberCheckIn(enrolledMember.id, 'qr', parsed.checkInCode);
+        return {
+          ok: true,
+          status: checkingIn ? 'in' : 'out',
+          message: checkingIn
+            ? `Checked in at ${matchedGym.name} (${currentTimeLabel()}).`
+            : `Checked out from ${matchedGym.name} (${currentTimeLabel()}).`,
+        };
+      } catch {
+        return {
+          ok: false,
+          message: 'Invalid desk QR code or inactive membership. Ask the front desk for the latest QR.',
+        };
+      }
     },
-    [gyms, members, profile, toggleMemberCheckIn],
+    [attendance, firebaseUser, gyms, members, profile, toggleMemberCheckIn],
   );
 
   const addManualMember = useCallback(
@@ -1370,6 +1539,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           await updateDoc(doc(db, 'gyms', target.gymId, 'payments', paymentId), {
             status: 'paid',
           });
+          const nextEnd = addDaysIso(
+            target.billingCycle === 'monthly' ? 30 : target.billingCycle === 'quarterly' ? 90 : 365,
+          );
+          await updateDoc(doc(db, 'gyms', target.gymId, 'members', target.memberId), {
+            status: 'active',
+            paymentStatus: 'paid',
+            endDate: nextEnd,
+            updatedAt: serverTimestamp(),
+          });
         } catch {
           // ignore
         }
@@ -1413,12 +1591,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       setNotifications((prev) => [notif, ...prev]);
 
-      if (firebaseUser?.emailVerified && gym?.ownerId === firebaseUser.uid) {
+      if (
+        firebaseUser?.emailVerified &&
+        gym?.ownerId === firebaseUser.uid &&
+        gym.published &&
+        member.joinedByMember
+      ) {
         try {
           const payload: Record<string, unknown> = {
             id: notif.id,
             userId: notif.userId,
             gymId: notif.gymId,
+            memberId: member.id,
             title: notif.title,
             body: notif.body,
             category: notif.category,
@@ -1493,12 +1677,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           timeLabel: 'Just now',
         };
         setNotifications((prev) => [notif, ...prev]);
-        if (firebaseUser?.emailVerified) {
+        if (firebaseUser?.emailVerified && plan.memberId) {
           try {
             await setDoc(doc(db, 'notifications', notif.id), {
               id: notif.id,
               userId: notif.userId,
               gymId: notif.gymId,
+              memberId: plan.memberId,
               title: notif.title,
               body: notif.body,
               category: notif.category,
@@ -1598,10 +1783,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const slot = gym.slots.find((s) => s.id === slotId) || gym.slots[0];
       const userId = profile.uid;
       const memberName = customerName?.trim() || profile.displayName;
-      const validUntil = addDaysIso(plan.durationDays);
+      const isVerifiedCloud = Boolean(firebaseUser?.emailVerified && gym.ownerId !== firebaseUser.uid);
+      const startDate = isVerifiedCloud ? getUtcTodayIso() : TODAY_STR;
+      const validUntil = isVerifiedCloud
+        ? addDaysFromUtcIso(startDate, plan.durationDays)
+        : addDaysIso(plan.durationDays);
 
       const existingMember = members.find((m) => m.userId === userId && m.gymId === gym.id);
-      const memberId = existingMember?.id || generateId('mem');
+      if (
+        isVerifiedCloud &&
+        existingMember &&
+        (existingMember.planId !== plan.id ||
+          existingMember.planName !== plan.name ||
+          existingMember.planPrice !== plan.price)
+      ) {
+        const msg = 'To switch membership plans, please ask the gym owner to update your plan before submitting payment.';
+        notify(msg, 'error');
+        throw new Error(msg);
+      }
+
+      const memberId = existingMember?.id || (isVerifiedCloud ? userId : generateId('mem'));
+      const paymentId = isVerifiedCloud ? `${memberId}_${startDate}` : generateId('pay');
 
       const memberPhoto = (profile.photoUrl || existingMember?.photoUrl || '').trim();
       const memberAge = typeof profile.age === 'number' ? profile.age : existingMember?.age;
@@ -1611,7 +1813,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         gymId: gym.id,
         ownerId: gym.ownerId,
         userId,
-        name: memberName,
+        name: existingMember?.name || memberName,
         ...(memberAge !== undefined ? { age: memberAge } : {}),
         ...(memberPhoto ? { photoUrl: memberPhoto } : {}),
         email: profile.email,
@@ -1622,20 +1824,93 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         planPrice: plan.price,
         slotId: slot.id,
         slotLabel: `${slot.label} (${slot.startTime}–${slot.endTime})`,
-        status: 'active',
-        paymentStatus: 'paid',
-        startDate: TODAY_STR,
-        endDate: validUntil,
+        status: existingMember ? existingMember.status : isVerifiedCloud ? 'pending' : 'active',
+        paymentStatus: existingMember ? existingMember.paymentStatus : isVerifiedCloud ? 'pending' : 'paid',
+        startDate: existingMember ? existingMember.startDate : startDate,
+        endDate: existingMember ? existingMember.endDate : validUntil,
         attendanceCount: existingMember?.attendanceCount ?? 0,
         streakDays: existingMember?.streakDays ?? 0,
         isCheckedIn: existingMember?.isCheckedIn ?? false,
         lastCheckInAt: existingMember?.lastCheckInAt ?? 'Ready for first check-in',
+        ...(isVerifiedCloud ? { joinedByMember: true } : existingMember?.joinedByMember ? { joinedByMember: true } : {}),
       };
+
+      const receipt: PaymentRecord = {
+        id: paymentId,
+        gymId: gym.id,
+        ownerId: gym.ownerId,
+        memberId,
+        userId,
+        memberName: memberRecord.name,
+        planId: plan.id,
+        planName: plan.name,
+        billingCycle: plan.billingCycle as BillingCycle,
+        amount: plan.price,
+        method,
+        status: isVerifiedCloud ? 'pending' : 'paid',
+        receiptNumber: generateReceiptNumber(),
+        paidDate: startDate,
+        validUntil,
+      };
+
+      const slotChanged = existingMember
+        ? existingMember.slotId !== memberRecord.slotId || existingMember.slotLabel !== memberRecord.slotLabel
+        : false;
+      const photoChanged = existingMember
+        ? (existingMember.photoUrl || '') !== (memberRecord.photoUrl || '')
+        : false;
+      const canUpdateExistingMember = Boolean(
+        existingMember && existingMember.status !== 'expired' && (slotChanged || photoChanged),
+      );
+      const effectiveMemberRecord: Member =
+        existingMember && existingMember.status === 'expired'
+          ? {
+              ...memberRecord,
+              slotId: existingMember.slotId,
+              slotLabel: existingMember.slotLabel,
+            }
+          : memberRecord;
+
+      if (firebaseUser?.emailVerified) {
+        try {
+          if (existingMember) {
+            if (canUpdateExistingMember) {
+              const memberPatch: Record<string, unknown> = {
+                updatedAt: serverTimestamp(),
+              };
+              if (slotChanged) {
+                memberPatch.slotId = effectiveMemberRecord.slotId;
+                memberPatch.slotLabel = effectiveMemberRecord.slotLabel;
+              }
+              if (photoChanged) {
+                memberPatch.photoUrl = memberPhoto ? memberPhoto : deleteField();
+              }
+              await updateDoc(doc(db, 'gyms', gym.id, 'members', memberId), memberPatch);
+            }
+          } else {
+            const { lastCheckInAt: _omitLastCheckIn, ...cloudBase } = effectiveMemberRecord;
+            void _omitLastCheckIn;
+            await setDoc(doc(db, 'gyms', gym.id, 'members', memberId), {
+              ...(isVerifiedCloud ? cloudBase : effectiveMemberRecord),
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
+          await setDoc(doc(db, 'gyms', gym.id, 'payments', receipt.id), {
+            ...receipt,
+            createdAt: serverTimestamp(),
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Unable to submit enrollment right now.';
+          notify(`Enrollment failed: ${msg}`, 'error');
+          throw err;
+        }
+      }
 
       setMembers((prev) =>
         existingMember
-          ? prev.map((m) => (m.id === memberId ? memberRecord : m))
-          : [memberRecord, ...prev],
+          ? prev.map((m) => (m.id === memberId ? effectiveMemberRecord : m))
+          : [effectiveMemberRecord, ...prev],
       );
 
       setGyms((prev) =>
@@ -1650,63 +1925,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }),
       );
 
-      const receipt: PaymentRecord = {
-        id: generateId('pay'),
-        gymId: gym.id,
-        ownerId: gym.ownerId,
-        memberId,
-        userId,
-        memberName,
-        planId: plan.id,
-        planName: plan.name,
-        billingCycle: plan.billingCycle as BillingCycle,
-        amount: plan.price,
-        method,
-        status: 'paid',
-        receiptNumber: generateReceiptNumber(),
-        paidDate: TODAY_STR,
-        validUntil,
-      };
-
-      setPayments((prev) => [receipt, ...prev]);
-
-      if (firebaseUser?.emailVerified) {
-        try {
-          if (existingMember) {
-            await updateDoc(doc(db, 'gyms', gym.id, 'members', memberId), {
-              slotId: memberRecord.slotId,
-              slotLabel: memberRecord.slotLabel,
-              updatedAt: serverTimestamp(),
-            });
-          } else {
-            await setDoc(doc(db, 'gyms', gym.id, 'members', memberId), {
-              ...memberRecord,
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
-          }
-          await setDoc(doc(db, 'gyms', gym.id, 'payments', receipt.id), {
-            ...receipt,
-            createdAt: serverTimestamp(),
-          });
-        } catch {
-          // ignore
-        }
-      }
+      setPayments((prev) => [receipt, ...prev.filter((p) => p.id !== receipt.id)]);
 
       const notif: AppNotification = {
         id: generateId('notif'),
         userId,
         gymId: gym.id,
-        title: `Slot confirmed at ${gym.name}`,
-        body: `${plan.name} is active until ${validUntil}. Daily batch: ${slot.label} (${slot.startTime}–${slot.endTime}).`,
+        title: isVerifiedCloud ? `Enrollment submitted at ${gym.name}` : `Slot confirmed at ${gym.name}`,
+        body: isVerifiedCloud
+          ? `${plan.name} request recorded (${receipt.receiptNumber}). The gym owner will confirm payment and activate access.`
+          : `${plan.name} is active until ${validUntil}. Daily batch: ${slot.label} (${slot.startTime}–${slot.endTime}).`,
         category: 'slot',
         read: false,
         timeLabel: 'Just now',
       };
       setNotifications((prev) => [notif, ...prev]);
 
-      notify(`Payment confirmed · Receipt ${receipt.receiptNumber}`);
+      notify(
+        isVerifiedCloud
+          ? `Enrollment requested · Receipt ${receipt.receiptNumber} (awaiting confirmation)`
+          : `Payment confirmed · Receipt ${receipt.receiptNumber}`,
+      );
       return receipt;
     },
     [firebaseUser, members, profile, notify],
@@ -1718,12 +1957,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!member) return null;
       const gym = gyms.find((g) => g.id === member.gymId);
       const plan = gym?.plans.find((p) => p.id === member.planId);
+      const isVerifiedCloud = Boolean(firebaseUser?.emailVerified && member.ownerId !== firebaseUser.uid);
+
+      if (isVerifiedCloud && (!plan || plan.name !== member.planName || plan.price !== member.planPrice)) {
+        notify('Your gym updated this plan. Please contact the gym owner to sync your plan before renewing.', 'error');
+        return null;
+      }
+
       const durationDays = plan?.durationDays || 30;
-      const validUntil = addDaysIso(durationDays);
+      const paidDate = isVerifiedCloud ? getUtcTodayIso() : TODAY_STR;
+      const validUntil = isVerifiedCloud
+        ? addDaysFromUtcIso(paidDate, durationDays)
+        : addDaysIso(durationDays);
       const billingCycle: BillingCycle = plan?.billingCycle || 'monthly';
+      const paymentId = isVerifiedCloud ? `${member.id}_${paidDate}` : generateId('pay');
 
       const receipt: PaymentRecord = {
-        id: generateId('pay'),
+        id: paymentId,
         gymId: member.gymId,
         ownerId: member.ownerId,
         memberId: member.id,
@@ -1734,25 +1984,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         billingCycle,
         amount: member.planPrice,
         method,
-        status: 'paid',
+        status: isVerifiedCloud ? 'pending' : 'paid',
         receiptNumber: generateReceiptNumber(),
-        paidDate: TODAY_STR,
+        paidDate,
         validUntil,
       };
-
-      setPayments((prev) => [receipt, ...prev]);
-      setMembers((prev) =>
-        prev.map((m) =>
-          m.id === memberId
-            ? {
-                ...m,
-                status: 'active',
-                paymentStatus: 'paid',
-                endDate: validUntil,
-              }
-            : m,
-        ),
-      );
 
       if (firebaseUser?.emailVerified) {
         try {
@@ -1760,24 +1996,48 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             ...receipt,
             createdAt: serverTimestamp(),
           });
-        } catch {
-          // ignore if offline
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Unable to submit renewal right now.';
+          notify(`Renewal failed: ${msg}`, 'error');
+          return null;
         }
+      }
+
+      setPayments((prev) => [receipt, ...prev.filter((p) => p.id !== receipt.id)]);
+      if (!isVerifiedCloud) {
+        setMembers((prev) =>
+          prev.map((m) =>
+            m.id === memberId
+              ? {
+                  ...m,
+                  status: 'active',
+                  paymentStatus: 'paid',
+                  endDate: validUntil,
+                }
+              : m,
+          ),
+        );
       }
 
       const notif: AppNotification = {
         id: generateId('notif'),
         userId: member.userId,
         gymId: member.gymId,
-        title: `Renewal payment confirmed`,
-        body: `Received ${member.planName} renewal via ${method.toUpperCase()}. Valid until ${validUntil}. Receipt ${receipt.receiptNumber}.`,
+        title: isVerifiedCloud ? 'Renewal submitted for confirmation' : 'Renewal payment confirmed',
+        body: isVerifiedCloud
+          ? `Submitted ${member.planName} renewal via ${method.toUpperCase()}. Receipt ${receipt.receiptNumber} is awaiting owner confirmation.`
+          : `Received ${member.planName} renewal via ${method.toUpperCase()}. Valid until ${validUntil}. Receipt ${receipt.receiptNumber}.`,
         category: 'payment',
         read: false,
         timeLabel: 'Just now',
       };
       setNotifications((prev) => [notif, ...prev]);
 
-      notify(`Renewal confirmed · Receipt ${receipt.receiptNumber}`);
+      notify(
+        isVerifiedCloud
+          ? `Renewal submitted · Receipt ${receipt.receiptNumber} (awaiting confirmation)`
+          : `Renewal confirmed · Receipt ${receipt.receiptNumber}`,
+      );
       return receipt;
     },
     [firebaseUser, gyms, members, notify],
@@ -1816,7 +2076,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const trimmed = comment.trim();
       if (trimmed.length < 3) return;
       const review: Review = {
-        id: generateId('rev'),
+        id: firebaseUser?.emailVerified ? firebaseUser.uid : generateId('rev'),
         gymId,
         userId: profile.uid,
         authorName: profile.displayName,
@@ -1824,7 +2084,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         comment: trimmed.slice(0, 800),
         dateStr: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
       };
-      setReviews((prev) => [review, ...prev]);
+      setReviews((prev) => [review, ...prev.filter((r) => r.id !== review.id)]);
       setGyms((prev) =>
         prev.map((g) => {
           if (g.id !== gymId) return g;

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   Calendar,
@@ -33,13 +33,18 @@ function memberInitials(name: string): string {
 }
 
 function MemberAvatar({ name, photoUrl, size = 'md' }: { name: string; photoUrl?: string; size?: 'sm' | 'md' | 'lg' }) {
+  const [imgError, setImgError] = useState(false);
+  useEffect(() => {
+    setImgError(false);
+  }, [photoUrl]);
   const dim = size === 'lg' ? 'w-14 h-14 text-base' : size === 'sm' ? 'w-8 h-8 text-[11px]' : 'w-10 h-10 text-xs';
-  if (photoUrl) {
+  if (photoUrl && !imgError) {
     return (
       <img
         src={photoUrl}
         alt={name}
-        className={`${dim} rounded-full object-cover border border-zinc-200 dark:border-white/15 shrink-0 bg-zinc-100 dark:bg-white/5`}
+        onError={() => setImgError(true)}
+        className={`${dim} rounded-full object-cover object-top border border-zinc-200 dark:border-white/15 shrink-0 bg-zinc-100 dark:bg-white/5`}
       />
     );
   }
@@ -328,7 +333,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
       } else {
         await addManualMember({
           gymId: activeOwnerGym.id,
-          userId: `cust-${Date.now().toString(36)}`,
+          userId: `walkin-${Date.now().toString(36)}`,
           name: trimmedName,
           ...(parsedAge !== undefined ? { age: parsedAge } : {}),
           ...(trimmedPhoto ? { photoUrl: trimmedPhoto } : {}),

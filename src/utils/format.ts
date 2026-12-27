@@ -74,6 +74,17 @@ export function generateReceiptNumber(): string {
   return `IRP-${new Date().getFullYear()}-${num}`;
 }
 
+export function getUtcTodayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function addDaysFromUtcIso(baseIso: string, days: number): string {
+  const [y, m, d] = baseIso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+
 export function addDaysIso(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -109,7 +120,7 @@ export function safeExternalUrl(url?: string): string | null {
   if (!url) return null;
   try {
     const parsed = new URL(url.trim());
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+    if (parsed.protocol === 'https:') {
       return parsed.toString();
     }
     return null;

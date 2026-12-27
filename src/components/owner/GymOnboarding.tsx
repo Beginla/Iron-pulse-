@@ -118,7 +118,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
     setPhotoError('');
     setUploadingCover(true);
     try {
-      const compressed = await compressImageFile(file);
+      const compressed = await compressImageFile(file, 100000);
       setDraft((prev) => ({ ...prev, imageUrl: compressed }));
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Failed to upload image.');
@@ -142,7 +142,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
     try {
       const added: string[] = [];
       for (const file of files.slice(0, remaining)) {
-        const compressed = await compressImageFile(file);
+        const compressed = await compressImageFile(file, 90000);
         added.push(compressed);
       }
       setDraft((prev) => ({
@@ -166,7 +166,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
     setTrainerPhotoError('');
     setUploadingTrainerPhoto(true);
     try {
-      const compressed = await compressImageFile(file, 140000);
+      const compressed = await compressImageFile(file, 100000);
       setDraft((prev) => ({ ...prev, trainerPhotoUrl: compressed }));
     } catch (err) {
       setTrainerPhotoError(err instanceof Error ? err.message : 'Failed to upload trainer photo.');
@@ -178,7 +178,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
   const handleApplyPhotoUrl = (target: 'cover' | 'gallery') => {
     const valid = safeExternalUrl(photoUrlInput);
     if (!valid) {
-      setPhotoError('Enter a valid image URL starting with https:// or http://.');
+      setPhotoError('Enter a valid image URL starting with https://.');
       return;
     }
     setPhotoError('');

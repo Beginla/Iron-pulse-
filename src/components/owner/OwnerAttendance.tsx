@@ -212,7 +212,7 @@ export function OwnerAttendance() {
     const emailLocalPart = trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || 'member';
     await addManualMember({
       gymId: activeOwnerGym.id,
-      userId: `cust-${Date.now().toString(36)}`,
+      userId: `walkin-${Date.now().toString(36)}`,
       name: trimmedName,
       ...(validAge !== undefined ? { age: validAge } : {}),
       ...(trimmedPhoto ? { photoUrl: trimmedPhoto } : {}),
