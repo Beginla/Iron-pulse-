@@ -301,15 +301,33 @@ export function LandingPage({
   }, []);
 
   useEffect(() => {
+    const ids = ['home', 'explore-gyms', 'about', 'membership', 'contact'];
     const onScroll = () => {
       const y = window.scrollY;
       setIsScrolled(y > 28);
       const doc = document.documentElement;
       const scrollable = Math.max(1, doc.scrollHeight - window.innerHeight);
       setScrollProgress(Math.min(1, Math.max(0, y / scrollable)));
+
       if (y < 140) {
         setActiveSection('#home');
+        return;
       }
+
+      const probeY = window.innerHeight * 0.36;
+      let current = '#home';
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= probeY) {
+          current = `#${id}`;
+        }
+      }
+      if (y + window.innerHeight >= doc.scrollHeight - 60) {
+        current = '#contact';
+      }
+      setActiveSection(current);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -318,33 +336,6 @@ export function LandingPage({
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, []);
-
-  useEffect(() => {
-    const ids = ['home', 'explore-gyms', 'about', 'membership', 'contact'];
-    const els = ids
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => Boolean(el));
-    if (els.length === 0 || typeof IntersectionObserver === 'undefined') return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (window.scrollY < 140) {
-          setActiveSection('#home');
-          return;
-        }
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target?.id) {
-          setActiveSection(`#${visible[0].target.id}`);
-        }
-      },
-      { rootMargin: '-28% 0px -56% 0px', threshold: [0.1, 0.25, 0.5] },
-    );
-
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -371,22 +362,30 @@ export function LandingPage({
   }, [carouselPaused]);
 
   const featuredGyms = useMemo(() => {
-    const published = gyms.filter((g) => g.published);
-    if (published.length > 0) {
-      return published.slice(0, 6).map((g) => ({
-        id: g.id,
-        name: g.name,
-        location: [g.area, g.city].filter(Boolean).join(' · ') || 'India',
-        price: g.minMonthlyPrice || 199,
-        rating: g.rating > 0 ? Number(g.rating.toFixed(1)) : 4.8,
-        reviews: g.reviewCount || 0,
-        imageUrl: g.imageUrl || '/src/assets/images/gym_apex_arena_1798098703085.jpg',
-        amenities: g.amenities?.slice(0, 4) || ['Strength', 'Cardio', 'QR Access'],
-        tag: g.tagline ? g.tagline.slice(0, 26) : 'Verified Partner',
-        isLive: true,
-      }));
+    const published = gyms.filter((g) => g.published).slice(0, 6).map((g) => ({
+      id: g.id,
+      name: g.name,
+      location: [g.area, g.city].filter(Boolean).join(' · ') || 'India',
+      price: g.minMonthlyPrice || 199,
+      rating: g.rating > 0 ? Number(g.rating.toFixed(1)) : 4.8,
+      reviews: g.reviewCount || 0,
+      imageUrl: g.imageUrl || '/src/assets/images/gym_apex_arena_1798098703085.jpg',
+      amenities: g.amenities?.slice(0, 4) || ['Strength', 'Cardio', 'QR Access'],
+      tag: g.tagline ? g.tagline.slice(0, 26) : 'Verified Partner',
+      isLive: true,
+    }));
+
+    if (published.length >= 3) {
+      return published;
     }
-    return GYM_FALLBACK_SHOWCASE.map((g) => ({ ...g, isLive: false }));
+
+    const usedImages = new Set(published.map((g) => g.imageUrl));
+    const extras = GYM_FALLBACK_SHOWCASE
+      .filter((s) => !usedImages.has(s.imageUrl))
+      .slice(0, 3 - published.length)
+      .map((s) => ({ ...s, isLive: false }));
+
+    return [...published, ...extras];
   }, [gyms]);
 
   const handleContactSubmit = (e: React.FormEvent) => {
@@ -622,7 +621,7 @@ export function LandingPage({
 
           <motion.div
             style={{ opacity: heroContentOpacity }}
-            className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 pt-28 pb-24"
+            className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 pt-24 pb-28"
           >
             <div className="max-w-3xl space-y-7">
               <motion.div
@@ -731,7 +730,7 @@ export function LandingPage({
               scrollToSection('#explore-gyms');
             }}
             aria-label="Scroll to explore gyms"
-            className={`absolute bottom-7 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.26em] text-[#A1A8B3] hover:text-[#B8FF2C] transition-colors rounded-full p-1 ${focusRing}`}
+            className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.26em] text-[#A1A8B3] hover:text-[#B8FF2C] transition-colors rounded-full p-1 ${focusRing}`}
           >
             <span>Scroll</span>
             <motion.span
