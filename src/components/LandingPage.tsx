@@ -37,10 +37,13 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AUTHORITATIVE_PLANS, fetchConfigStatus, type ConfigStatus } from '../lib/api';
+import { initAnalytics, trackContactSubmit, trackCtaClick } from '../lib/analytics';
+import { executeRecaptcha } from '../lib/recaptcha';
 import type { SubscriptionPlan } from '../types';
 import { LegalModal, type LegalTab } from './LegalModal';
 import { SmartImage } from './SmartImage';
 import { AnimatedCounter } from './fx/AnimatedCounter';
+import { GymLocatorMap } from './landing/GymLocatorMap';
 
 const HERO_BG_URL = '/src/assets/images/hero_lime_gym.jpg';
 const CTA_BG_URL = '/src/assets/images/cta_athlete_lime.jpg';
@@ -274,6 +277,7 @@ export function LandingPage({
   const [contactPhone, setContactPhone] = useState('');
   const [contactMessage, setContactMessage] = useState('');
   const [contactSent, setContactSent] = useState(false);
+  const [contactSubmitting, setContactSubmitting] = useState(false);
   const [contactErrors, setContactErrors] = useState<{
     name?: string;
     email?: string;
@@ -297,7 +301,10 @@ export function LandingPage({
   const ctaBgY = useTransform(ctaScroll, [0, 1], ['-8%', '10%']);
 
   useEffect(() => {
-    void fetchConfigStatus().then(setConfig);
+    void fetchConfigStatus().then((cfg) => {
+      setConfig(cfg);
+      initAnalytics(cfg.gaMeasurementId || undefined);
+    });
   }, []);
 
   useEffect(() => {
@@ -388,7 +395,7 @@ export function LandingPage({
     return [...published, ...extras];
   }, [gyms]);
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const nextErrors: { name?: string; email?: string; message?: string } = {};
     if (!contactName.trim()) {
@@ -404,17 +411,57 @@ export function LandingPage({
     }
     if (Object.keys(nextErrors).length > 0) {
       setContactErrors(nextErrors);
+      trackContactSubmit('validation_error');
       notify('Please fix the highlighted contact fields.', 'error');
       return;
     }
+
     setContactErrors({});
-    setContactSent(true);
-    notify('Inquiry received! Our team will reach out shortly.', 'success');
-    setContactName('');
-    setContactEmail('');
-    setContactPhone('');
-    setContactMessage('');
-    window.setTimeout(() => setContactSent(false), 5000);
+    setContactSubmitting(true);
+    try {
+      const recaptchaToken = await executeRecaptcha(
+        'contact_submit',
+        config?.recaptchaSiteKey || undefined,
+      );
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: contactName.trim(),
+          email: contactEmail.trim(),
+          phone: contactPhone.trim(),
+          message: contactMessage.trim(),
+          recaptchaToken: recaptchaToken || '',
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        recaptchaVerified?: boolean;
+      };
+      if (!res.ok) {
+        trackContactSubmit('blocked');
+        notify(data.error || 'Could not submit inquiry. Please try again.', 'error');
+        return;
+      }
+      setContactSent(true);
+      trackContactSubmit('success');
+      notify(
+        data.recaptchaVerified
+          ? 'Inquiry verified & received! Our team will reach out shortly.'
+          : 'Inquiry received! Our team will reach out shortly.',
+        'success',
+      );
+      setContactName('');
+      setContactEmail('');
+      setContactPhone('');
+      setContactMessage('');
+      window.setTimeout(() => setContactSent(false), 5000);
+    } catch {
+      notify('Network error while sending inquiry. Please try again.', 'error');
+    } finally {
+      setContactSubmitting(false);
+    }
   };
 
   const currentTestimonial = TESTIMONIALS[testimonialIdx];
@@ -668,6 +715,7 @@ export function LandingPage({
                   href="#explore-gyms"
                   onClick={(e) => {
                     e.preventDefault();
+                    trackCtaClick('Explore Gyms', 'hero');
                     scrollToSection('#explore-gyms');
                   }}
                   className={`h-13 px-8 rounded-full bg-[#B8FF2C] hover:bg-[#CCFF5C] text-[#060608] text-sm font-extrabold uppercase tracking-[0.08em] inline-flex items-center gap-2 shadow-[0_12px_36px_-10px_rgba(184,255,44,0.65)] transition-all hover:-translate-y-0.5 ${focusRing}`}
@@ -677,7 +725,10 @@ export function LandingPage({
                 </a>
                 <button
                   type="button"
-                  onClick={() => setAuthModalOpen(true)}
+                  onClick={() => {
+                    trackCtaClick('Join Now', 'hero');
+                    setAuthModalOpen(true);
+                  }}
                   className={`h-13 px-8 rounded-full border border-white/25 bg-white/[0.05] hover:bg-white/[0.11] hover:border-[#B8FF2C]/60 backdrop-blur-md text-white text-sm font-bold uppercase tracking-[0.08em] inline-flex items-center gap-2 transition-all cursor-pointer ${focusRing}`}
                 >
                   Join Now
@@ -851,7 +902,10 @@ export function LandingPage({
                       </div>
                       <button
                         type="button"
-                        onClick={() => setAuthModalOpen(true)}
+                        onClick={() => {
+                          trackCtaClick(`Explore Gym: ${gym.name}`, 'featured_gyms');
+                          setAuthModalOpen(true);
+                        }}
                         className={`h-10 px-4 rounded-full bg-white/[0.07] hover:bg-[#B8FF2C] text-white hover:text-[#060608] border border-white/15 hover:border-[#B8FF2C] text-xs font-bold uppercase tracking-[0.08em] inline-flex items-center gap-1.5 transition-all cursor-pointer ${focusRing}`}
                       >
                         Explore Gym
@@ -862,6 +916,32 @@ export function LandingPage({
                 </motion.article>
               ))}
             </div>
+
+            {/* Interactive Google Maps & Places API (New) Discovery */}
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.12 }}
+              transition={{ duration: 0.6, ease: EASE_OUT }}
+              className="pt-8 space-y-6 border-t border-white/[0.08]"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div className="space-y-2 max-w-2xl">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#B8FF2C]">
+                    Interactive Map &amp; Nearby Discovery
+                  </p>
+                  <h3 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-[-0.025em] text-white">
+                    Find gyms around your location.
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#A1A8B3]">
+                    Search any neighborhood or tap Near Me to inspect live Google Maps markers,
+                    opening hours, ratings, and driving directions.
+                  </p>
+                </div>
+              </div>
+
+              <GymLocatorMap mapsServerConfigured={config?.mapsServerConfigured} />
+            </motion.div>
           </div>
         </section>
 
@@ -1126,7 +1206,10 @@ export function LandingPage({
 
                     <button
                       type="button"
-                      onClick={() => onSelectPlan(plan)}
+                      onClick={() => {
+                        trackCtaClick(`Join Plan: ${plan.name}`, 'membership_pricing');
+                        onSelectPlan(plan);
+                      }}
                       className={`w-full h-12 rounded-full text-sm font-extrabold uppercase tracking-[0.08em] inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${focusRing} ${
                         isRecommended
                           ? 'bg-[#B8FF2C] hover:bg-[#CCFF5C] text-[#060608] shadow-[0_12px_32px_-12px_rgba(184,255,44,0.65)]'
@@ -1553,20 +1636,46 @@ export function LandingPage({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <button
-                    type="submit"
-                    className={`h-11 px-7 rounded-full bg-[#B8FF2C] hover:bg-[#CCFF5C] text-[#060608] text-xs font-extrabold uppercase tracking-[0.1em] inline-flex items-center gap-2 transition-all cursor-pointer ${focusRing}`}
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    Send Inquiry
-                  </button>
-                  {contactSent && (
-                    <span className="text-xs font-semibold text-[#B8FF2C] inline-flex items-center gap-1.5">
-                      <Check className="w-4 h-4" />
-                      Inquiry recorded
-                    </span>
-                  )}
+                <div className="space-y-3 pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="submit"
+                      disabled={contactSubmitting}
+                      className={`h-11 px-7 rounded-full bg-[#B8FF2C] hover:bg-[#CCFF5C] disabled:opacity-60 text-[#060608] text-xs font-extrabold uppercase tracking-[0.1em] inline-flex items-center gap-2 transition-all cursor-pointer ${focusRing}`}
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      {contactSubmitting ? 'Verifying…' : 'Send Inquiry'}
+                    </button>
+                    {contactSent && (
+                      <span className="text-xs font-semibold text-[#B8FF2C] inline-flex items-center gap-1.5">
+                        <Check className="w-4 h-4" />
+                        Inquiry recorded
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-[#A1A8B3]/70 leading-relaxed">
+                    Protected by Google reCAPTCHA v3
+                    {config?.recaptchaConfigured ? ' (active server verification)' : ' (activates when reCAPTCHA keys are configured)'}
+                    {' '}·{' '}
+                    <a
+                      href="https://policies.google.com/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:text-white"
+                    >
+                      Privacy
+                    </a>{' '}
+                    &amp;{' '}
+                    <a
+                      href="https://policies.google.com/terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:text-white"
+                    >
+                      Terms
+                    </a>
+                    .
+                  </p>
                 </div>
               </form>
             </motion.div>

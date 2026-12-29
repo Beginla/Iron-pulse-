@@ -5,7 +5,11 @@ export interface ConfigStatus {
   supabaseConfigured: boolean;
   razorpayConfigured: boolean;
   emailConfigured: boolean;
+  mapsServerConfigured?: boolean;
+  recaptchaConfigured?: boolean;
   razorpayKeyId: string | null;
+  recaptchaSiteKey?: string | null;
+  gaMeasurementId?: string | null;
   mode: 'test' | 'live' | 'unconfigured';
 }
 

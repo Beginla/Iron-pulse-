@@ -27,10 +27,17 @@ const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET || '';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const EMAIL_FROM = process.env.EMAIL_FROM || 'MAX FITNESS <notifications@maxfitness.app>';
 const SCHEDULER_CRON_SECRET = process.env.SCHEDULER_CRON_SECRET || '';
+const GOOGLE_MAPS_API_KEY = process.env.GOOGLE_MAPS_API_KEY || '';
+const RECAPTCHA_SECRET_KEY = process.env.RECAPTCHA_SECRET_KEY || '';
+const RECAPTCHA_MIN_SCORE = Math.min(Math.max(Number(process.env.RECAPTCHA_MIN_SCORE) || 0.5, 0), 1);
+const PUBLIC_RECAPTCHA_SITE_KEY = process.env.VITE_RECAPTCHA_SITE_KEY || '';
+const PUBLIC_GA_MEASUREMENT_ID = process.env.VITE_GA_MEASUREMENT_ID || '';
 
 const supabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
 const razorpayConfigured = Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET);
 const emailConfigured = Boolean(RESEND_API_KEY);
+const mapsServerConfigured = Boolean(GOOGLE_MAPS_API_KEY);
+const recaptchaConfigured = Boolean(RECAPTCHA_SECRET_KEY);
 
 const supabaseAdmin = supabaseConfigured
   ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
@@ -71,7 +78,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self)');
   next();
 });
 
@@ -82,6 +89,22 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },
+});
+
+const mapsLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many map/places lookups. Please wait a moment and try again.' },
+});
+
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many inquiries sent from this IP. Please try again later.' },
 });
 
 const paymentLimiter = rateLimit({
@@ -479,6 +502,8 @@ app.get('/healthz', (req, res) => {
     supabaseConfigured,
     razorpayConfigured,
     emailConfigured,
+    mapsServerConfigured,
+    recaptchaConfigured,
   });
 });
 
@@ -492,14 +517,291 @@ app.get('/api/config/status', (req, res) => {
     supabaseConfigured,
     razorpayConfigured,
     emailConfigured,
-    // Key ID is public for Razorpay checkout.js; SECRET is never sent.
+    mapsServerConfigured,
+    recaptchaConfigured,
+    // Public identifiers only — secret keys are NEVER returned.
     razorpayKeyId: razorpayConfigured ? RAZORPAY_KEY_ID : null,
+    recaptchaSiteKey: PUBLIC_RECAPTCHA_SITE_KEY || null,
+    gaMeasurementId: PUBLIC_GA_MEASUREMENT_ID || null,
     mode,
   });
 });
 
 app.get('/api/plans', (req, res) => {
   res.json({ plans: Object.values(PLANS) });
+});
+
+// ------------------------------------------------------------------
+// Google Maps Platform Server-Side Proxy (Places API New & Routes API)
+// Keeps GOOGLE_MAPS_API_KEY strictly server-side with minimal field masks
+// and bounded 5-minute TTL cache to avoid unnecessary API cost.
+// ------------------------------------------------------------------
+const PLACE_ID_RE = /^[A-Za-z0-9_-]{1,256}$/;
+const TRAVEL_MODES = new Set(['DRIVE', 'WALK', 'BICYCLE', 'TRANSIT', 'TWO_WHEELER']);
+const MODE_ALIAS = { DRIVING: 'DRIVE', WALKING: 'WALK', BICYCLING: 'BICYCLE' };
+const PLACES_FIELD_MASK =
+  'places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.regularOpeningHours.openNow,places.regularOpeningHours.weekdayDescriptions,places.googleMapsUri,places.primaryTypeDisplayName';
+const PLACE_DETAIL_FIELD_MASK =
+  'id,displayName,formattedAddress,location,rating,userRatingCount,regularOpeningHours.openNow,regularOpeningHours.weekdayDescriptions,nationalPhoneNumber,websiteUri,googleMapsUri';
+const ROUTE_FIELD_MASK = 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline';
+
+const mapsCache = new Map();
+const MAPS_CACHE_TTL_MS = 5 * 60 * 1000;
+const MAPS_CACHE_MAX = 100;
+
+function getMapsCache(key) {
+  const entry = mapsCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    mapsCache.delete(key);
+    return null;
+  }
+  return entry.data;
+}
+
+function setMapsCache(key, data) {
+  if (mapsCache.size >= MAPS_CACHE_MAX) {
+    const oldestKey = mapsCache.keys().next().value;
+    if (oldestKey) mapsCache.delete(oldestKey);
+  }
+  mapsCache.set(key, { data, expiresAt: Date.now() + MAPS_CACHE_TTL_MS });
+}
+
+function toLatLng(c) {
+  const latitude = Number(c?.latitude ?? c?.lat);
+  const longitude = Number(c?.longitude ?? c?.lng);
+  return Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180
+    ? { latitude, longitude }
+    : null;
+}
+
+function toWaypoint(w) {
+  if (typeof w === 'string' && w.trim() && w.trim().length <= 300) {
+    return { address: w.trim() };
+  }
+  const placeId = typeof w?.placeId === 'string' ? w.placeId.replace(/^places\//, '') : '';
+  if (PLACE_ID_RE.test(placeId)) {
+    return { placeId };
+  }
+  const latLng = toLatLng(w);
+  return latLng ? { location: { latLng } } : null;
+}
+
+async function forwardMaps(res, { url, fieldMask, body, cacheKey = null }) {
+  if (!mapsServerConfigured) {
+    return res.status(503).json({
+      error: 'Google Maps server key is not configured yet on this deployment.',
+      requiredEnv: ['GOOGLE_MAPS_API_KEY'],
+    });
+  }
+  if (cacheKey) {
+    const cached = getMapsCache(cacheKey);
+    if (cached) return res.status(200).json({ ...cached, cached: true });
+  }
+  try {
+    const resp = await fetch(url, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        'X-Goog-Api-Key': GOOGLE_MAPS_API_KEY,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(fieldMask ? { 'X-Goog-FieldMask': fieldMask } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const msg = data?.error?.message || 'Google Maps API request failed.';
+      return res.status(resp.status).json({ error: msg });
+    }
+    if (cacheKey) setMapsCache(cacheKey, data);
+    return res.status(200).json(data);
+  } catch {
+    return res.status(502).json({ error: 'Unable to reach Google Maps Platform.' });
+  }
+}
+
+app.post('/api/places/nearby', mapsLimiter, (req, res) => {
+  const center = toLatLng(req.body?.center);
+  if (!center) {
+    return res.status(400).json({ error: 'Valid center coordinates ({ lat, lng }) are required.' });
+  }
+  const radius = Math.min(Math.max(Number(req.body?.radiusMeters) || 8000, 500), 50000);
+  const roundedLat = center.latitude.toFixed(3);
+  const roundedLng = center.longitude.toFixed(3);
+  const cacheKey = `nearby:${roundedLat},${roundedLng}:${Math.round(radius)}`;
+  return forwardMaps(res, {
+    url: 'https://places.googleapis.com/v1/places:searchNearby',
+    fieldMask: PLACES_FIELD_MASK,
+    cacheKey,
+    body: {
+      includedTypes: ['gym', 'fitness_center'],
+      maxResultCount: 12,
+      rankPreference: 'POPULARITY',
+      locationRestriction: {
+        circle: { center, radius },
+      },
+    },
+  });
+});
+
+app.post('/api/places/search', mapsLimiter, (req, res) => {
+  const rawQuery = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
+  if (!rawQuery || rawQuery.length > 160) {
+    return res.status(400).json({ error: 'Search query (1–160 characters) is required.' });
+  }
+  const textQuery = /gym|fitness|studio|crossfit|workout/i.test(rawQuery)
+    ? rawQuery
+    : `${rawQuery} gym fitness center`;
+  const radius = Math.min(Math.max(Number(req.body?.radiusMeters) || 10000, 500), 50000);
+  const center = toLatLng(req.body?.center);
+  const cacheKey = `search:${textQuery.toLowerCase()}:${center ? `${center.latitude.toFixed(2)},${center.longitude.toFixed(2)}` : 'global'}:${Math.round(radius)}`;
+  return forwardMaps(res, {
+    url: 'https://places.googleapis.com/v1/places:searchText',
+    fieldMask: PLACES_FIELD_MASK,
+    cacheKey,
+    body: {
+      textQuery,
+      pageSize: 12,
+      regionCode: 'IN',
+      ...(center ? { locationBias: { circle: { center, radius } } } : {}),
+    },
+  });
+});
+
+app.get('/api/places/:placeId', mapsLimiter, (req, res) => {
+  const placeId = String(req.params.placeId || '').replace(/^places\//, '');
+  if (!PLACE_ID_RE.test(placeId)) {
+    return res.status(400).json({ error: 'Invalid placeId.' });
+  }
+  return forwardMaps(res, {
+    url: `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`,
+    fieldMask: PLACE_DETAIL_FIELD_MASK,
+    cacheKey: `detail:${placeId}`,
+  });
+});
+
+app.post('/api/routes', mapsLimiter, (req, res) => {
+  const origin = toWaypoint(req.body?.origin);
+  const destination = toWaypoint(req.body?.destination);
+  const rawMode =
+    req.body?.travelMode === undefined
+      ? 'DRIVE'
+      : typeof req.body.travelMode === 'string'
+        ? req.body.travelMode.toUpperCase()
+        : '';
+  const travelMode = MODE_ALIAS[rawMode] ?? rawMode;
+  if (!origin || !destination || !TRAVEL_MODES.has(travelMode)) {
+    return res.status(400).json({ error: 'Valid origin, destination, and travelMode are required.' });
+  }
+  return forwardMaps(res, {
+    url: 'https://routes.googleapis.com/directions/v2:computeRoutes',
+    fieldMask: ROUTE_FIELD_MASK,
+    body: { origin, destination, travelMode },
+  });
+});
+
+// ------------------------------------------------------------------
+// Public Contact Inquiry Endpoint (Rate-Limited + Google reCAPTCHA Verification)
+// ------------------------------------------------------------------
+const contactSchema = z.object({
+  name: z.string().trim().min(2, 'Full name is required.').max(120),
+  email: z.string().trim().email('Valid email address is required.').max(180),
+  phone: z.string().trim().max(30).optional().default(''),
+  message: z.string().trim().min(5, 'Please include a short message.').max(2000),
+  recaptchaToken: z.string().max(4096).optional().default(''),
+});
+
+app.post('/api/contact', contactLimiter, async (req, res) => {
+  const parsed = contactSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'Please check the highlighted contact fields.',
+      issues: parsed.error.flatten(),
+    });
+  }
+
+  let recaptchaVerified = false;
+  let recaptchaScore = null;
+
+  if (recaptchaConfigured) {
+    const token = parsed.data.recaptchaToken;
+    if (!token) {
+      return res.status(400).json({
+        error: 'Security verification token missing. Please refresh and try again.',
+      });
+    }
+    try {
+      const formBody = new URLSearchParams({
+        secret: RECAPTCHA_SECRET_KEY,
+        response: token,
+        ...(req.ip ? { remoteip: req.ip } : {}),
+      });
+      const verifyRes = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: formBody.toString(),
+      });
+      const verifyData = await verifyRes.json().catch(() => ({}));
+      recaptchaScore = typeof verifyData.score === 'number' ? verifyData.score : null;
+      const actionOk = !verifyData.action || verifyData.action === 'contact_submit';
+      const scoreOk = recaptchaScore === null || recaptchaScore >= RECAPTCHA_MIN_SCORE;
+
+      if (!verifyData.success || !actionOk || !scoreOk) {
+        await writeAuditLog({
+          action: 'contact_recaptcha_blocked',
+          resourceType: 'contact',
+          ip: req.ip,
+          details: {
+            score: recaptchaScore,
+            action: verifyData.action || null,
+            errorCodes: verifyData['error-codes'] || [],
+          },
+        });
+        return res.status(403).json({
+          error: 'Automated submission blocked by reCAPTCHA verification.',
+        });
+      }
+      recaptchaVerified = true;
+    } catch {
+      return res.status(502).json({
+        error: 'Could not verify reCAPTCHA challenge right now. Please retry.',
+      });
+    }
+  }
+
+  await writeAuditLog({
+    action: 'contact_inquiry_received',
+    resourceType: 'contact',
+    ip: req.ip,
+    details: {
+      name: parsed.data.name,
+      email: parsed.data.email,
+      hasPhone: Boolean(parsed.data.phone),
+      recaptchaVerified,
+      recaptchaScore,
+    },
+  });
+
+  if (emailConfigured) {
+    await sendEmail(
+      process.env.CONTACT_NOTIFY_EMAIL || 'support@maxfitness.in',
+      `New MAX FITNESS inquiry from ${parsed.data.name}`,
+      `<div style="font-family:sans-serif;background:#08090C;color:#f5f5f5;padding:24px;border-radius:12px;">
+        <h2 style="color:#B8FF2C;margin-top:0;">MAX FITNESS — Contact Inquiry</h2>
+        <p><strong>Name:</strong> ${escapeHtml(parsed.data.name)}</p>
+        <p><strong>Email:</strong> ${escapeHtml(parsed.data.email)}</p>
+        ${parsed.data.phone ? `<p><strong>Phone:</strong> ${escapeHtml(parsed.data.phone)}</p>` : ''}
+        <p><strong>Message:</strong><br/>${escapeHtml(parsed.data.message)}</p>
+        <p style="font-size:12px;color:#999;">reCAPTCHA verified: ${recaptchaVerified ? 'Yes' : 'Not configured'}</p>
+      </div>`,
+    );
+  }
+
+  return res.status(200).json({
+    ok: true,
+    recaptchaVerified,
+    emailSent: emailConfigured,
+  });
 });
 
 // ------------------------------------------------------------------
@@ -858,6 +1160,7 @@ const MIME_TYPES = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
@@ -912,6 +1215,6 @@ app.use((req, res) => {
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(
-    `MAX FITNESS server listening on http://0.0.0.0:${PORT} (supabase=${supabaseConfigured}, razorpay=${razorpayConfigured}, email=${emailConfigured})`,
+    `MAX FITNESS server listening on http://0.0.0.0:${PORT} (supabase=${supabaseConfigured}, razorpay=${razorpayConfigured}, email=${emailConfigured}, maps=${mapsServerConfigured}, recaptcha=${recaptchaConfigured})`,
   );
 });
