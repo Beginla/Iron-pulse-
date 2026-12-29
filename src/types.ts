@@ -4,7 +4,7 @@ export type PaymentMethod = 'upi' | 'card' | 'razorpay' | 'stripe' | 'cash';
 export type AttendanceMethod = 'search' | 'toggle' | 'qr';
 export type ProductCategory = 'protein' | 'pre-workout' | 'recovery' | 'accessories' | 'wellness';
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
-export type MemberStatus = 'active' | 'expiring' | 'expired' | 'pending';
+export type MemberStatus = 'active' | 'expiring' | 'expired' | 'pending' | 'frozen' | 'exited';
 export type MemberPaymentStatus = 'paid' | 'pending' | 'overdue';
 export type NotificationCategory = 'payment' | 'nutrition' | 'slot' | 'attendance';
 export type SlotPeriod = 'Morning' | 'Evening';
@@ -110,6 +110,10 @@ export interface Member {
   isCheckedIn: boolean;
   lastCheckInAt: string;
   joinedByMember?: boolean;
+  frozenAt?: string;
+  freezeReason?: string;
+  exitedAt?: string;
+  exitReason?: string;
 }
 
 export interface AttendanceLog {
