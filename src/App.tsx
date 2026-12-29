@@ -12,7 +12,6 @@ import {
   LogOut,
   Moon,
   QrCode,
-  ShieldCheck,
   ShoppingBag,
   Sun,
   Trash2,
@@ -29,7 +28,6 @@ import { BillingCheckoutModal } from './components/BillingCheckoutModal';
 import { LandingPage } from './components/LandingPage';
 import { LegalModal, type LegalTab } from './components/LegalModal';
 import { LoadingScreen } from './components/fx/LoadingScreen';
-import { SuperAdminDashboard } from './components/admin/SuperAdminDashboard';
 import { NotificationsDrawer } from './components/NotificationsDrawer';
 import { OwnerOverview } from './components/owner/OwnerOverview';
 import { OwnerMembers } from './components/owner/OwnerMembers';
@@ -84,7 +82,6 @@ function PortalShell() {
   const [ownerSection, setOwnerSection] = useState<OwnerSection>('overview');
   const [customerSection, setCustomerSection] = useState<CustomerSection>('discover');
   const [notifOpen, setNotifOpen] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
   const [legalTab, setLegalTab] = useState<LegalTab>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -119,16 +116,12 @@ function PortalShell() {
     return (
       <>
         <LoadingScreen />
-        <LandingPage
-          onSelectPlan={(plan) => setSelectedPlan(plan)}
-          onOpenAdmin={() => setAdminOpen(true)}
-        />
+        <LandingPage onSelectPlan={(plan) => setSelectedPlan(plan)} />
         <AuthModal />
         <BillingCheckoutModal
           plan={selectedPlan}
           onClose={() => setSelectedPlan(null)}
         />
-        <SuperAdminDashboard open={adminOpen} onClose={() => setAdminOpen(false)} />
         {toasts.length > 0 && (
           <div
             aria-live="polite"
@@ -252,14 +245,6 @@ function PortalShell() {
             >
               <CreditCard className="w-4 h-4 shrink-0" />
               Plan · ₹199
-            </button>
-            <button
-              type="button"
-              onClick={() => setAdminOpen(true)}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-zinc-600 dark:text-[#A7B2C5] hover:bg-zinc-50 dark:hover:bg-white/5 hover:text-zinc-900 dark:hover:text-white transition-colors whitespace-nowrap"
-            >
-              <ShieldCheck className="w-4 h-4 shrink-0" />
-              Super Admin
             </button>
           </div>
         </nav>
@@ -568,7 +553,6 @@ function PortalShell() {
         userEmail={profile.email}
         userName={profile.displayName}
       />
-      <SuperAdminDashboard open={adminOpen} onClose={() => setAdminOpen(false)} />
       <LegalModal
         activeTab={legalTab}
         onChangeTab={(tab) => setLegalTab(tab)}

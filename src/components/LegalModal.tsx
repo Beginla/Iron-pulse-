@@ -103,7 +103,7 @@ export function LegalModal({
               <section className="space-y-1.5">
                 <h3 className="font-display text-sm font-semibold text-white">2. Role-Based Security & Isolation</h3>
                 <p className="text-zinc-400">
-                  Access is isolated by role (Super Admin, Gym Owner, Gym Member) using Firebase
+                  Access is isolated by role (Gym Owner, Gym Member) using Firebase
                   Security Rules and Supabase PostgreSQL Row Level Security (RLS). Gym owners can
                   access only their own gym records, and members can access only their own profile,
                   membership pass, and payment history.

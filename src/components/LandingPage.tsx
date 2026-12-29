@@ -48,42 +48,6 @@ import { GymLocatorMap } from './landing/GymLocatorMap';
 const HERO_BG_URL = '/src/assets/images/hero_lime_gym.jpg';
 const CTA_BG_URL = '/src/assets/images/cta_athlete_lime.jpg';
 
-const GYM_FALLBACK_SHOWCASE = [
-  {
-    id: 'showcase-apex',
-    name: 'Apex Performance Arena',
-    location: 'Indiranagar · Bengaluru',
-    price: 199,
-    rating: 4.9,
-    reviews: 128,
-    imageUrl: '/src/assets/images/gym_apex_arena_1798098703085.jpg',
-    amenities: ['Power Racks', 'Olympic Lifting', 'Sprint Turf', 'Sauna'],
-    tag: 'Signature Arena',
-  },
-  {
-    id: 'showcase-iron-forge',
-    name: 'Iron Forge Strength Club',
-    location: 'Bandra West · Mumbai',
-    price: 199,
-    rating: 4.8,
-    reviews: 94,
-    imageUrl: '/src/assets/images/gym_iron_forge_1798098702582.jpg',
-    amenities: ['Free Weights', 'Calibrated Plates', 'Personal Training', 'Locker Rooms'],
-    tag: 'Strength Flagship',
-  },
-  {
-    id: 'showcase-functional',
-    name: 'Kinetic Functional Lab',
-    location: 'Jubilee Hills · Hyderabad',
-    price: 199,
-    rating: 4.9,
-    reviews: 76,
-    imageUrl: '/src/assets/images/gym_functional_box_1798138411226.jpg',
-    amenities: ['HIIT Classes', 'Rowing Ergs', 'Kettlebells', 'Mobility Zone'],
-    tag: 'Conditioning Hub',
-  },
-];
-
 const WHY_CHOOSE_FEATURES = [
   {
     icon: MapPin,
@@ -166,36 +130,6 @@ const COMPARISON_ROWS = [
   { feature: 'Revenue analytics & supplement shop', member: false, owner: true },
 ];
 
-const TESTIMONIALS = [
-  {
-    name: 'Rohan Kulkarni',
-    role: 'Strength Member · Bengaluru',
-    rating: 5,
-    avatar: '/src/assets/images/member_avatar_1.jpg',
-    quote:
-      'Comparing clubs side by side saved me weeks of guesswork. I joined in two minutes, scan my QR at the desk every morning, and track renewals effortlessly.',
-    stat: '140+ sessions logged',
-  },
-  {
-    name: 'Ananya Nair',
-    role: 'Performance Member · Mumbai',
-    rating: 5,
-    avatar: '/src/assets/images/member_avatar_2.jpg',
-    quote:
-      'The gym spaces actually match what you see online—clean racks, serious lighting, and zero friction with billing. Having my meal targets right in the pass is huge.',
-    stat: 'Active for 8 months',
-  },
-  {
-    name: 'Vikramaditya Rao',
-    role: 'Partner Club Owner · Hyderabad',
-    rating: 5,
-    avatar: '/src/assets/images/member_avatar_3.jpg',
-    quote:
-      'Listing our studio brought in disciplined members who value real facilities. Automated due-date reminders and verified Razorpay payments run quietly in the background.',
-    stat: '320+ managed members',
-  },
-];
-
 const NAV_LINKS = [
   { href: '#home', label: 'Home' },
   { href: '#explore-gyms', label: 'Explore Gyms' },
@@ -252,12 +186,10 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 export function LandingPage({
   onSelectPlan,
-  onOpenAdmin,
 }: {
   onSelectPlan: (plan: SubscriptionPlan) => void;
-  onOpenAdmin: () => void;
 }) {
-  const { gyms, setAuthModalOpen, notify } = useApp();
+  const { gyms, reviews, setAuthModalOpen, notify } = useApp();
 
   const heroSectionRef = useRef<HTMLElement>(null);
   const ctaSectionRef = useRef<HTMLElement>(null);
@@ -354,45 +286,66 @@ export function LandingPage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileMenuOpen]);
 
-  // Smooth testimonial carousel auto-advance (pauses on hover/focus)
+  const realReviews = useMemo(() => {
+    return reviews
+      .filter((r) => r.comment && r.comment.trim().length > 0)
+      .slice(0, 12)
+      .map((r) => {
+        const gymName = gyms.find((g) => g.id === r.gymId)?.name;
+        const initials = (r.authorName || 'M')
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0]?.toUpperCase() || '')
+          .join('');
+        return {
+          id: r.id,
+          name: r.authorName || 'Verified Member',
+          initials: initials || 'M',
+          role: gymName ? `${gymName} Member` : 'Verified Member',
+          rating: Math.max(1, Math.min(5, Math.round(r.rating || 5))),
+          quote: r.comment.trim(),
+          dateStr: r.dateStr || '',
+        };
+      });
+  }, [reviews, gyms]);
+
+  // Smooth testimonial carousel auto-advance when real reviews exist
   useEffect(() => {
-    if (carouselPaused) return;
+    if (carouselPaused || realReviews.length <= 1) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
     const timer = window.setInterval(() => {
-      setTestimonialIdx((prev) => (prev + 1) % TESTIMONIALS.length);
+      setTestimonialIdx((prev) => (prev + 1) % realReviews.length);
     }, 6000);
     return () => window.clearInterval(timer);
-  }, [carouselPaused]);
+  }, [carouselPaused, realReviews.length]);
+
+  useEffect(() => {
+    if (testimonialIdx >= realReviews.length) {
+      setTestimonialIdx(0);
+    }
+  }, [testimonialIdx, realReviews.length]);
 
   const featuredGyms = useMemo(() => {
-    const published = gyms.filter((g) => g.published).slice(0, 6).map((g) => ({
-      id: g.id,
-      name: g.name,
-      location: [g.area, g.city].filter(Boolean).join(' · ') || 'India',
-      price: g.minMonthlyPrice || 199,
-      rating: g.rating > 0 ? Number(g.rating.toFixed(1)) : 4.8,
-      reviews: g.reviewCount || 0,
-      imageUrl: g.imageUrl || '/src/assets/images/gym_apex_arena_1798098703085.jpg',
-      amenities: g.amenities?.slice(0, 4) || ['Strength', 'Cardio', 'QR Access'],
-      tag: g.tagline ? g.tagline.slice(0, 26) : 'Verified Partner',
-      isLive: true,
-    }));
-
-    if (published.length >= 3) {
-      return published;
-    }
-
-    const usedImages = new Set(published.map((g) => g.imageUrl));
-    const extras = GYM_FALLBACK_SHOWCASE
-      .filter((s) => !usedImages.has(s.imageUrl))
-      .slice(0, 3 - published.length)
-      .map((s) => ({ ...s, isLive: false }));
-
-    return [...published, ...extras];
+    return gyms
+      .filter((g) => g.published)
+      .slice(0, 6)
+      .map((g) => ({
+        id: g.id,
+        name: g.name,
+        location: [g.area, g.city].filter(Boolean).join(' · ') || 'India',
+        price: g.minMonthlyPrice || 199,
+        rating: g.rating > 0 ? Number(g.rating.toFixed(1)) : 0,
+        reviews: g.reviewCount || 0,
+        imageUrl: g.imageUrl || '/src/assets/images/gym_iron_forge_1798098702582.jpg',
+        amenities: g.amenities?.slice(0, 4) || ['Strength', 'Cardio', 'QR Access'],
+        tag: g.tagline ? g.tagline.slice(0, 26) : 'Partner Club',
+        isLive: true,
+      }));
   }, [gyms]);
 
   const handleContactSubmit = async (e: React.FormEvent) => {
@@ -464,7 +417,7 @@ export function LandingPage({
     }
   };
 
-  const currentTestimonial = TESTIMONIALS[testimonialIdx];
+  const currentTestimonial = realReviews[testimonialIdx] || null;
   const scrollToSection = (href: string) => {
     setMobileMenuOpen(false);
     const id = href.replace('#', '');
@@ -835,87 +788,117 @@ export function LandingPage({
               </button>
             </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {featuredGyms.map((gym, index) => (
-                <motion.article
-                  key={gym.id}
-                  initial={{ opacity: 0, y: 28 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.18 }}
-                  transition={{ duration: 0.55, delay: index * 0.08, ease: EASE_OUT }}
-                  className="group relative flex flex-col rounded-2xl overflow-hidden bg-[#101217]/90 border border-white/10 hover:border-[#B8FF2C]/45 transition-all duration-300 hover:-translate-y-1.5 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.9)]"
+            {featuredGyms.length === 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-[#101217]/80 p-8 sm:p-10 text-center space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-[#B8FF2C]/12 border border-[#B8FF2C]/30 flex items-center justify-center text-[#B8FF2C] mx-auto">
+                  <Dumbbell className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h3 className="font-display text-xl font-bold text-white">
+                    No partner gyms published yet
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#A1A8B3] leading-relaxed">
+                    Gym owners can sign in to list their club with real photos and pricing — or
+                    search live nearby gyms on the interactive Google Map below.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackCtaClick('List Your Gym', 'featured_gyms_empty');
+                    setAuthModalOpen(true);
+                  }}
+                  className={`h-10 px-6 rounded-full bg-[#B8FF2C] hover:bg-[#CCFF5C] text-[#060608] text-xs font-extrabold uppercase tracking-[0.08em] inline-flex items-center gap-2 transition-colors cursor-pointer ${focusRing}`}
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-[#14171D]">
-                    <SmartImage
-                      src={gym.imageUrl}
-                      alt={gym.name}
-                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                      title={gym.name}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#101217] via-transparent to-black/30" />
+                  List Your Gym
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className={`grid grid-cols-1 md:grid-cols-2 ${featuredGyms.length >= 3 ? 'lg:grid-cols-3' : ''} gap-6`}>
+                {featuredGyms.map((gym, index) => (
+                  <motion.article
+                    key={gym.id}
+                    initial={{ opacity: 0, y: 28 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.18 }}
+                    transition={{ duration: 0.55, delay: index * 0.08, ease: EASE_OUT }}
+                    className="group relative flex flex-col rounded-2xl overflow-hidden bg-[#101217]/90 border border-white/10 hover:border-[#B8FF2C]/45 transition-all duration-300 hover:-translate-y-1.5 shadow-[0_18px_50px_-24px_rgba(0,0,0,0.9)]"
+                  >
+                    <div className="relative aspect-[16/10] overflow-hidden bg-[#14171D]">
+                      <SmartImage
+                        src={gym.imageUrl}
+                        alt={gym.name}
+                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                        title={gym.name}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#101217] via-transparent to-black/30" />
 
-                    <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#060608]/80 backdrop-blur-md border border-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#B8FF2C]">
-                        {gym.isLive ? 'Partner Club' : gym.tag}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#060608]/80 backdrop-blur-md border border-white/15 px-2.5 py-1 text-xs font-semibold text-white">
-                        <Star className="w-3.5 h-3.5 fill-[#B8FF2C] text-[#B8FF2C]" />
-                        {gym.rating}
-                        {gym.reviews > 0 && (
-                          <span className="text-[#A1A8B3] font-normal">({gym.reviews})</span>
-                        )}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 flex flex-col p-6 space-y-4">
-                    <div className="space-y-1.5">
-                      <h3 className="font-display text-xl font-bold text-white tracking-[-0.01em] group-hover:text-[#B8FF2C] transition-colors">
-                        {gym.name}
-                      </h3>
-                      <p className="inline-flex items-center gap-1.5 text-xs text-[#A1A8B3]">
-                        <MapPin className="w-3.5 h-3.5 text-[#B8FF2C] shrink-0" />
-                        {gym.location}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {gym.amenities.slice(0, 4).map((amenity) => (
-                        <span
-                          key={amenity}
-                          className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#D4D8DF]"
-                        >
-                          {amenity}
+                      <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-[#060608]/80 backdrop-blur-md border border-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#B8FF2C]">
+                          {gym.tag}
                         </span>
-                      ))}
+                        {gym.rating > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#060608]/80 backdrop-blur-md border border-white/15 px-2.5 py-1 text-xs font-semibold text-white">
+                            <Star className="w-3.5 h-3.5 fill-[#B8FF2C] text-[#B8FF2C]" />
+                            {gym.rating}
+                            {gym.reviews > 0 && (
+                              <span className="text-[#A1A8B3] font-normal">({gym.reviews})</span>
+                            )}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
-                    <div className="mt-auto pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-[#A1A8B3]">
-                          Starting from
-                        </p>
-                        <p className="font-display text-2xl font-bold text-white tabular-nums leading-tight">
-                          ₹{gym.price.toLocaleString('en-IN')}
-                          <span className="text-xs font-normal text-[#A1A8B3]">/mo</span>
+                    <div className="flex-1 flex flex-col p-6 space-y-4">
+                      <div className="space-y-1.5">
+                        <h3 className="font-display text-xl font-bold text-white tracking-[-0.01em] group-hover:text-[#B8FF2C] transition-colors">
+                          {gym.name}
+                        </h3>
+                        <p className="inline-flex items-center gap-1.5 text-xs text-[#A1A8B3]">
+                          <MapPin className="w-3.5 h-3.5 text-[#B8FF2C] shrink-0" />
+                          {gym.location}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          trackCtaClick(`Explore Gym: ${gym.name}`, 'featured_gyms');
-                          setAuthModalOpen(true);
-                        }}
-                        className={`h-10 px-4 rounded-full bg-white/[0.07] hover:bg-[#B8FF2C] text-white hover:text-[#060608] border border-white/15 hover:border-[#B8FF2C] text-xs font-bold uppercase tracking-[0.08em] inline-flex items-center gap-1.5 transition-all cursor-pointer ${focusRing}`}
-                      >
-                        Explore Gym
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {gym.amenities.slice(0, 4).map((amenity) => (
+                          <span
+                            key={amenity}
+                            className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#D4D8DF]"
+                          >
+                            {amenity}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="mt-auto pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+                        <div>
+                          <p className="text-[10px] uppercase tracking-[0.14em] text-[#A1A8B3]">
+                            Starting from
+                          </p>
+                          <p className="font-display text-2xl font-bold text-white tabular-nums leading-tight">
+                            ₹{gym.price.toLocaleString('en-IN')}
+                            <span className="text-xs font-normal text-[#A1A8B3]">/mo</span>
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            trackCtaClick(`Explore Gym: ${gym.name}`, 'featured_gyms');
+                            setAuthModalOpen(true);
+                          }}
+                          className={`h-10 px-4 rounded-full bg-white/[0.07] hover:bg-[#B8FF2C] text-white hover:text-[#060608] border border-white/15 hover:border-[#B8FF2C] text-xs font-bold uppercase tracking-[0.08em] inline-flex items-center gap-1.5 transition-all cursor-pointer ${focusRing}`}
+                        >
+                          Explore Gym
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </motion.article>
-              ))}
-            </div>
+                  </motion.article>
+                ))}
+              </div>
+            )}
 
             {/* Interactive Google Maps & Places API (New) Discovery */}
             <motion.div
@@ -1028,7 +1011,7 @@ export function LandingPage({
               {[
                 { label: 'Free trial for both roles', value: 15, prefix: '', suffix: ' Days', icon: Award },
                 { label: 'Monthly rate after trial', value: 199, prefix: '₹', suffix: '/mo', icon: Target },
-                { label: 'Role-isolated portals', value: 3, prefix: '', suffix: '', icon: Layers },
+                { label: 'Dedicated portals (Owner & Member)', value: 2, prefix: '', suffix: '', icon: Layers },
                 { label: 'Payment encryption', value: 256, prefix: '', suffix: '-bit', icon: Lock },
               ].map((stat) => {
                 const Icon = stat.icon;
@@ -1292,7 +1275,7 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* 8. TESTIMONIALS CAROUSEL */}
+        {/* 8. MEMBER REVIEWS (REAL FEEDBACK ONLY) */}
         <section
           id="testimonials"
           className="relative py-24 sm:py-32 bg-[#090A0D] border-t border-white/[0.07]"
@@ -1311,105 +1294,137 @@ export function LandingPage({
             >
               <div className="space-y-3">
                 <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#B8FF2C]">
-                  Testimonials
+                  Member Feedback
                 </p>
                 <h2 className="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-[-0.03em] text-white leading-[1.03]">
-                  Trusted by members &amp; owners.
+                  Verified member reviews.
                 </h2>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setTestimonialIdx(
-                      (prev) => (prev - 1 + TESTIMONIALS.length) % TESTIMONIALS.length,
-                    )
-                  }
-                  aria-label="Previous testimonial"
-                  className={`h-11 w-11 rounded-full border border-white/15 bg-[#101217] hover:border-[#B8FF2C] hover:text-[#B8FF2C] flex items-center justify-center transition-colors cursor-pointer ${focusRing}`}
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTestimonialIdx((prev) => (prev + 1) % TESTIMONIALS.length)}
-                  aria-label="Next testimonial"
-                  className={`h-11 w-11 rounded-full border border-white/15 bg-[#101217] hover:border-[#B8FF2C] hover:text-[#B8FF2C] flex items-center justify-center transition-colors cursor-pointer ${focusRing}`}
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              </div>
+              {realReviews.length > 1 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTestimonialIdx(
+                        (prev) => (prev - 1 + realReviews.length) % realReviews.length,
+                      )
+                    }
+                    aria-label="Previous review"
+                    className={`h-11 w-11 rounded-full border border-white/15 bg-[#101217] hover:border-[#B8FF2C] hover:text-[#B8FF2C] flex items-center justify-center transition-colors cursor-pointer ${focusRing}`}
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTestimonialIdx((prev) => (prev + 1) % realReviews.length)}
+                    aria-label="Next review"
+                    className={`h-11 w-11 rounded-full border border-white/15 bg-[#101217] hover:border-[#B8FF2C] hover:text-[#B8FF2C] flex items-center justify-center transition-colors cursor-pointer ${focusRing}`}
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </div>
+              )}
             </motion.div>
 
-            <div className="relative rounded-3xl border border-white/10 bg-[#101217]/80 backdrop-blur-xl p-7 sm:p-12 overflow-hidden min-h-[290px] flex flex-col justify-between">
-              <Quote
-                aria-hidden="true"
-                className="w-16 h-16 text-[#B8FF2C]/12 absolute top-6 right-8 pointer-events-none"
-              />
-
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentTestimonial.name}
-                  initial={{ opacity: 0, x: 24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -24 }}
-                  transition={{ duration: 0.35, ease: EASE_OUT }}
-                  className="space-y-8 relative z-10"
-                >
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: currentTestimonial.rating }).map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-[#B8FF2C] text-[#B8FF2C]" />
-                    ))}
-                  </div>
-
-                  <p className="font-display text-xl sm:text-2xl md:text-[26px] font-medium text-white leading-[1.42] max-w-3xl">
-                    &ldquo;{currentTestimonial.quote}&rdquo;
-                  </p>
-
-                  <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/10">
-                    <div className="flex items-center gap-4">
-                      <div className="w-13 h-13 rounded-full overflow-hidden border-2 border-[#B8FF2C]/45 shrink-0 bg-[#161920]">
-                        <SmartImage
-                          src={currentTestimonial.avatar}
-                          alt={currentTestimonial.name}
-                          className="w-full h-full object-cover object-top"
-                        />
-                      </div>
-                      <div>
-                        <p className="font-display text-base font-bold text-white">
-                          {currentTestimonial.name}
-                        </p>
-                        <p className="text-xs text-[#A1A8B3]">{currentTestimonial.role}</p>
-                      </div>
-                    </div>
-
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B8FF2C]/25 bg-[#B8FF2C]/10 px-3 py-1 text-[11px] font-semibold text-[#B8FF2C]">
-                      <Flame className="w-3.5 h-3.5" />
-                      {currentTestimonial.stat}
-                    </span>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            <div className="flex items-center justify-center gap-2.5">
-              {TESTIMONIALS.map((item, idx) => {
-                const active = idx === testimonialIdx;
-                return (
-                  <button
-                    key={item.name}
-                    type="button"
-                    onClick={() => setTestimonialIdx(idx)}
-                    aria-label={`View review by ${item.name}`}
-                    aria-current={active ? 'true' : undefined}
-                    className={`h-2 rounded-full transition-all cursor-pointer ${focusRing} ${
-                      active ? 'w-8 bg-[#B8FF2C]' : 'w-2 bg-white/25 hover:bg-white/45'
-                    }`}
+            {currentTestimonial ? (
+              <>
+                <div className="relative rounded-3xl border border-white/10 bg-[#101217]/80 backdrop-blur-xl p-7 sm:p-12 overflow-hidden min-h-[260px] flex flex-col justify-between">
+                  <Quote
+                    aria-hidden="true"
+                    className="w-16 h-16 text-[#B8FF2C]/12 absolute top-6 right-8 pointer-events-none"
                   />
-                );
-              })}
-            </div>
+
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={currentTestimonial.id}
+                      initial={{ opacity: 0, x: 24 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -24 }}
+                      transition={{ duration: 0.35, ease: EASE_OUT }}
+                      className="space-y-8 relative z-10"
+                    >
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: currentTestimonial.rating }).map((_, i) => (
+                          <Star key={i} className="w-4 h-4 fill-[#B8FF2C] text-[#B8FF2C]" />
+                        ))}
+                      </div>
+
+                      <p className="font-display text-xl sm:text-2xl md:text-[26px] font-medium text-white leading-[1.42] max-w-3xl">
+                        &ldquo;{currentTestimonial.quote}&rdquo;
+                      </p>
+
+                      <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/10">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-full border-2 border-[#B8FF2C]/45 bg-[#161920] flex items-center justify-center font-display text-sm font-bold text-[#B8FF2C] shrink-0">
+                            {currentTestimonial.initials}
+                          </div>
+                          <div>
+                            <p className="font-display text-base font-bold text-white">
+                              {currentTestimonial.name}
+                            </p>
+                            <p className="text-xs text-[#A1A8B3]">{currentTestimonial.role}</p>
+                          </div>
+                        </div>
+
+                        {currentTestimonial.dateStr && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B8FF2C]/25 bg-[#B8FF2C]/10 px-3 py-1 text-[11px] font-semibold text-[#B8FF2C]">
+                            <Flame className="w-3.5 h-3.5" />
+                            {currentTestimonial.dateStr}
+                          </span>
+                        )}
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+
+                {realReviews.length > 1 && (
+                  <div className="flex items-center justify-center gap-2.5">
+                    {realReviews.map((item, idx) => {
+                      const active = idx === testimonialIdx;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setTestimonialIdx(idx)}
+                          aria-label={`View review by ${item.name}`}
+                          aria-current={active ? 'true' : undefined}
+                          className={`h-2 rounded-full transition-all cursor-pointer ${focusRing} ${
+                            active ? 'w-8 bg-[#B8FF2C]' : 'w-2 bg-white/25 hover:bg-white/45'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="rounded-3xl border border-white/10 bg-[#101217]/80 p-10 sm:p-12 text-center space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-[#B8FF2C]/12 border border-[#B8FF2C]/30 flex items-center justify-center text-[#B8FF2C] mx-auto">
+                  <Quote className="w-5 h-5" />
+                </div>
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h3 className="font-display text-xl font-bold text-white">
+                    No member feedback yet
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#A1A8B3] leading-relaxed">
+                    We only publish authentic reviews from enrolled members. Sign in to join a
+                    partner gym and share your experience.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackCtaClick('Join to Review', 'reviews_empty');
+                    setAuthModalOpen(true);
+                  }}
+                  className={`h-10 px-6 rounded-full border border-white/15 bg-white/[0.06] hover:border-[#B8FF2C]/60 hover:text-[#B8FF2C] text-white text-xs font-bold uppercase tracking-[0.08em] inline-flex items-center gap-2 transition-colors cursor-pointer ${focusRing}`}
+                >
+                  Join a Gym
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         </section>
 
@@ -1753,15 +1768,6 @@ export function LandingPage({
                     </a>
                   </li>
                 ))}
-                <li>
-                  <button
-                    type="button"
-                    onClick={onOpenAdmin}
-                    className="hover:text-[#B8FF2C] transition-colors cursor-pointer"
-                  >
-                    Admin Console
-                  </button>
-                </li>
               </ul>
             </div>
 

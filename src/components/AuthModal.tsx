@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Building2, Lock, Mail, Shield, User, X } from 'lucide-react';
+import { Building2, Lock, Mail, User, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { UserRole } from '../types';
@@ -22,7 +22,7 @@ type AuthFormValues = z.infer<typeof authSchema>;
 export function AuthModal() {
   const { isAuthModalOpen, setAuthModalOpen, signInWithGoogleAccount, signInLocalAccount, notify } =
     useApp();
-  const [role, setRole] = useState<'customer' | 'owner' | 'admin'>('customer');
+  const [role, setRole] = useState<'customer' | 'owner'>('customer');
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [authError, setAuthError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
@@ -62,10 +62,6 @@ export function AuthModal() {
       // Use real Supabase Auth when configured
       if (isSupabaseConfigured && supabase) {
         if (mode === 'register') {
-          if (role === 'admin') {
-            setAuthError('Super Admin accounts cannot self-register. Contact your platform administrator.');
-            return;
-          }
           const { error } = await supabase.auth.signUp({
             email: values.email.trim(),
             password: values.password,
@@ -103,11 +99,6 @@ export function AuthModal() {
             .eq('id', signInData.user.id)
             .maybeSingle();
           if (supaProfile?.full_name) resolvedName = supaProfile.full_name;
-          if (role === 'admin' && supaProfile?.role !== 'super_admin') {
-            setAuthError('This account does not have Super Admin privileges.');
-            await supabase.auth.signOut();
-            return;
-          }
           if (supaProfile?.role === 'gym_owner') resolvedRole = 'owner';
           else if (supaProfile?.role === 'gym_member') resolvedRole = 'customer';
         }
@@ -117,12 +108,6 @@ export function AuthModal() {
       }
 
       // Honest local portal preview fallback when Supabase env vars are not attached yet
-      if (role === 'admin') {
-        setAuthError(
-          'Super Admin portal requires configured Supabase Auth + profiles.role = super_admin.',
-        );
-        return;
-      }
       await signInLocalAccount(
         portalRole,
         values.fullName?.trim() || '',
@@ -178,12 +163,11 @@ export function AuthModal() {
         </div>
 
         <div className="p-6 space-y-5">
-          {/* 3-Role Selector */}
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#0B1020] border border-[#1C2B45]">
+          {/* 2-Role Selector */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0B1020] border border-[#1C2B45]">
             {[
               { id: 'customer' as const, label: 'Member', icon: User },
               { id: 'owner' as const, label: 'Owner', icon: Building2 },
-              { id: 'admin' as const, label: 'Admin', icon: Shield },
             ].map((item) => {
               const Icon = item.icon;
               const active = role === item.id;
@@ -208,22 +192,18 @@ export function AuthModal() {
             })}
           </div>
 
-          {role !== 'admin' && (
-            <>
-              <Button
-                type="button"
-                onClick={() => void signInWithGoogleAccount(portalRole)}
-                className="w-full h-11"
-              >
-                Continue with Google ({role === 'owner' ? 'Gym Owner' : 'Member'})
-              </Button>
-              <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-[#1C2B45]" />
-                <span className="text-[11px] font-mono text-[#A7B2C5]/75 uppercase">or email</span>
-                <div className="h-px flex-1 bg-[#1C2B45]" />
-              </div>
-            </>
-          )}
+          <Button
+            type="button"
+            onClick={() => void signInWithGoogleAccount(portalRole)}
+            className="w-full h-11"
+          >
+            Continue with Google ({role === 'owner' ? 'Gym Owner' : 'Member'})
+          </Button>
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-[#1C2B45]" />
+            <span className="text-[11px] font-mono text-[#A7B2C5]/75 uppercase">or email</span>
+            <div className="h-px flex-1 bg-[#1C2B45]" />
+          </div>
 
           {/* Login / Register Toggle */}
           <div className="flex gap-4 border-b border-[#1C2B45]">
@@ -293,7 +273,7 @@ export function AuthModal() {
                 ? 'Authenticating…'
                 : mode === 'register'
                   ? 'Create Account'
-                  : `Sign in as ${role === 'admin' ? 'Super Admin' : role === 'owner' ? 'Gym Owner' : 'Member'}`}
+                  : `Sign in as ${role === 'owner' ? 'Gym Owner' : 'Member'}`}
             </Button>
 
             <p className="text-[11px] leading-relaxed text-[#A7B2C5]/80">
