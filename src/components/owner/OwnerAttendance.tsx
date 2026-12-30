@@ -438,16 +438,8 @@ export function OwnerAttendance() {
                     </button>
                     <button
                       type="button"
-                      disabled={!member.isCheckedIn && (member.status === 'frozen' || member.status === 'exited')}
                       onClick={() => void toggleMemberCheckIn(member.id, 'toggle')}
-                      title={
-                        !member.isCheckedIn && member.status === 'frozen'
-                          ? 'Membership is frozen'
-                          : !member.isCheckedIn && member.status === 'exited'
-                            ? 'Member has exited this gym'
-                            : undefined
-                      }
-                      className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed ${
+                      className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                         member.isCheckedIn
                           ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700'
                           : 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:opacity-90'
@@ -458,10 +450,6 @@ export function OwnerAttendance() {
                           <LogOut className="w-3.5 h-3.5" />
                           Check out
                         </>
-                      ) : member.status === 'frozen' ? (
-                        'Frozen'
-                      ) : member.status === 'exited' ? (
-                        'Exited'
                       ) : (
                         <>
                           <LogIn className="w-3.5 h-3.5" />

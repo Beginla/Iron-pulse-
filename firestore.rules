@@ -313,7 +313,7 @@ service cloud.firestore {
 
     function isValidMember(data, gymId, memberId) {
       return data.keys().hasAll(['id', 'gymId', 'ownerId', 'userId', 'name', 'membershipCode', 'planId', 'planName', 'planPrice', 'slotId', 'slotLabel', 'status', 'paymentStatus', 'startDate', 'endDate', 'isCheckedIn', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'gymId', 'ownerId', 'userId', 'name', 'age', 'photoUrl', 'email', 'phone', 'membershipCode', 'planId', 'planName', 'planPrice', 'slotId', 'slotLabel', 'status', 'paymentStatus', 'startDate', 'endDate', 'attendanceCount', 'streakDays', 'isCheckedIn', 'lastCheckInAt', 'joinedByMember', 'frozenAt', 'freezeReason', 'exitedAt', 'exitReason', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'gymId', 'ownerId', 'userId', 'name', 'age', 'photoUrl', 'email', 'phone', 'membershipCode', 'planId', 'planName', 'planPrice', 'slotId', 'slotLabel', 'status', 'paymentStatus', 'startDate', 'endDate', 'attendanceCount', 'streakDays', 'isCheckedIn', 'lastCheckInAt', 'joinedByMember', 'createdAt', 'updatedAt'])
         && data.id == memberId
         && data.gymId == gymId
         && isValidId(data.ownerId)
@@ -329,19 +329,15 @@ service cloud.firestore {
         && data.planPrice is number && data.planPrice >= 0 && data.planPrice <= 500000
         && isValidString(data.slotId, 1, 64)
         && isValidString(data.slotLabel, 1, 120)
-        && data.status in ['active', 'expiring', 'expired', 'pending', 'frozen', 'exited']
+        && data.status in ['active', 'expiring', 'expired', 'pending']
         && data.paymentStatus in ['paid', 'pending', 'overdue']
-        && isRealIsoDate(data.startDate)
-        && isRealIsoDate(data.endDate)
+        && isValidString(data.startDate, 4, 20)
+        && isValidString(data.endDate, 4, 20)
         && (!('attendanceCount' in data) || (data.attendanceCount is int && data.attendanceCount >= 0 && data.attendanceCount <= 10000))
         && (!('streakDays' in data) || (data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 5000))
         && data.isCheckedIn is bool
         && isValidOptionalString(data, 'lastCheckInAt', 40)
         && (!('joinedByMember' in data) || data.joinedByMember is bool)
-        && (!('frozenAt' in data) || isRealIsoDate(data.frozenAt))
-        && isValidOptionalString(data, 'freezeReason', 200)
-        && (!('exitedAt' in data) || isRealIsoDate(data.exitedAt))
-        && isValidOptionalString(data, 'exitReason', 200)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -578,10 +574,6 @@ service cloud.firestore {
               && incoming().get('streakDays', 0) == 0
               && incoming().isCheckedIn == false
               && !('lastCheckInAt' in incoming())
-              && !('frozenAt' in incoming())
-              && !('freezeReason' in incoming())
-              && !('exitedAt' in incoming())
-              && !('exitReason' in incoming())
             )
           )
           && incoming().createdAt == request.time
@@ -595,57 +587,16 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (
-            (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'age', 'photoUrl', 'email', 'phone', 'planId', 'planName', 'planPrice', 'slotId', 'slotLabel', 'status', 'paymentStatus', 'startDate', 'endDate', 'attendanceCount', 'streakDays', 'isCheckedIn', 'lastCheckInAt', 'frozenAt', 'freezeReason', 'exitedAt', 'exitReason', 'updatedAt']))
+            (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'age', 'photoUrl', 'email', 'phone', 'planId', 'planName', 'planPrice', 'slotId', 'slotLabel', 'status', 'paymentStatus', 'startDate', 'endDate', 'attendanceCount', 'streakDays', 'isCheckedIn', 'lastCheckInAt', 'updatedAt']))
             || (
               existing().userId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['photoUrl', 'slotId', 'slotLabel', 'updatedAt'])
               && (
-                (
-                  existing().status != 'exited'
-                  && incoming().diff(existing()).affectedKeys().hasOnly(['photoUrl', 'slotId', 'slotLabel', 'updatedAt'])
-                  && (
-                    !incoming().diff(existing()).affectedKeys().hasAny(['slotId', 'slotLabel'])
-                    || (
-                      existing().status in ['active', 'expiring', 'pending']
-                      && gymExists(gymId)
-                      && hasMatchingGymSlot(get(/databases/$(database)/documents/gyms/$(gymId)).data.slots, incoming().slotId, incoming().slotLabel)
-                    )
-                  )
-                )
+                !incoming().diff(existing()).affectedKeys().hasAny(['slotId', 'slotLabel'])
                 || (
-                  existing().status in ['active', 'expiring']
-                  && existing().paymentStatus == 'paid'
-                  && incoming().status == 'frozen'
-                  && incoming().isCheckedIn == false
-                  && 'frozenAt' in incoming()
-                  && isTodayIsoDate(incoming().frozenAt)
-                  && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'isCheckedIn', 'frozenAt', 'freezeReason', 'updatedAt'])
-                )
-                || (
-                  existing().status == 'frozen'
-                  && incoming().status in ['active', 'expiring', 'expired', 'pending']
-                  && !('frozenAt' in incoming())
-                  && !('freezeReason' in incoming())
-                  && (
-                    incoming().status == 'expired'
-                    || (incoming().status == 'pending' && existing().paymentStatus == 'pending')
-                    || (
-                      incoming().status in ['active', 'expiring']
-                      && existing().paymentStatus == 'paid'
-                      && isRealIsoDate(existing().endDate)
-                      && request.time < parseIsoDate(existing().endDate) + duration.value(24, 'h')
-                    )
-                  )
-                  && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'frozenAt', 'freezeReason', 'updatedAt'])
-                )
-                || (
-                  existing().status in ['active', 'expiring', 'pending', 'frozen', 'expired']
-                  && incoming().status == 'exited'
-                  && incoming().isCheckedIn == false
-                  && 'exitedAt' in incoming()
-                  && isTodayIsoDate(incoming().exitedAt)
-                  && !('frozenAt' in incoming())
-                  && !('freezeReason' in incoming())
-                  && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'isCheckedIn', 'exitedAt', 'exitReason', 'frozenAt', 'freezeReason', 'updatedAt'])
+                  existing().status in ['active', 'expiring', 'pending']
+                  && gymExists(gymId)
+                  && hasMatchingGymSlot(get(/databases/$(database)/documents/gyms/$(gymId)).data.slots, incoming().slotId, incoming().slotLabel)
                 )
               )
             )
@@ -680,9 +631,8 @@ service cloud.firestore {
               && exists(/databases/$(database)/documents/gyms/$(gymId)/private/checkin)
               && incoming().checkInCode == get(/databases/$(database)/documents/gyms/$(gymId)/private/checkin).data.code
               && get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.status in ['active', 'expiring']
-              && get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.paymentStatus == 'paid'
-              && isRealIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.endDate)
-              && request.time < parseIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.endDate) + duration.value(24, 'h')
+              && (!isRealIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.endDate)
+                || request.time < parseIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.endDate) + duration.value(24, 'h'))
               && incoming().memberName == get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.name
               && incoming().slotId == get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.slotId
               && incoming().slotLabel == get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.slotLabel
@@ -723,7 +673,6 @@ service cloud.firestore {
             || (
               incoming().userId == request.auth.uid
               && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true
-              && get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.status != 'exited'
               && paymentId == incoming().memberId + '_' + incoming().paidDate
               && incoming().status == 'pending'
               && incoming().amount >= 0
@@ -868,11 +817,11 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/gyms/$(incoming().gymId)/members/$(incoming().memberId)).data.userId == incoming().userId
             && get(/databases/$(database)/documents/gyms/$(incoming().gymId)/members/$(incoming().memberId)).data.get('joinedByMember', false) == true
             && (!('upiId' in incoming())
-              || (exists(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details)
-                && incoming().upiId == get(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details).data.get('upiId', '')))
+              || !exists(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details)
+              || incoming().upiId == get(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details).data.get('upiId', ''))
             && (!('paymentLink' in incoming())
-              || (exists(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details)
-                && incoming().paymentLink == get(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details).data.get('paymentLink', '')))
+              || !exists(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details)
+              || incoming().paymentLink == get(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details).data.get('paymentLink', ''))
           )
         )
         && incoming().createdAt == request.time;

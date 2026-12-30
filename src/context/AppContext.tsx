@@ -128,14 +128,11 @@ interface AppContextValue {
     patch: Partial<
       Pick<
         Member,
-        'name' | 'age' | 'photoUrl' | 'phone' | 'email' | 'planId' | 'planName' | 'planPrice' | 'slotId' | 'slotLabel' | 'startDate' | 'endDate' | 'status' | 'paymentStatus' | 'frozenAt' | 'freezeReason' | 'exitedAt' | 'exitReason'
+        'name' | 'age' | 'photoUrl' | 'phone' | 'email' | 'planId' | 'planName' | 'planPrice' | 'slotId' | 'slotLabel' | 'startDate' | 'endDate' | 'status' | 'paymentStatus'
       >
     >,
   ) => Promise<void>;
   deleteMember: (memberId: string) => Promise<void>;
-  freezeMemberMembership: (memberId: string, reason?: string) => Promise<boolean>;
-  unfreezeMemberMembership: (memberId: string) => Promise<boolean>;
-  exitMemberGym: (memberId: string, reason?: string) => Promise<boolean>;
   recordOwnerPayment: (paymentId: string) => Promise<void>;
   sendFeeReminder: (
     member: Member,
@@ -795,21 +792,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 getDocs(query(collection(db, 'gyms', gym.id, 'members'), where('userId', '==', uid), limit(20))),
                 getDocs(query(collection(db, 'gyms', gym.id, 'reviews'), where('userId', '==', uid), limit(50))),
               ]);
-              const exitDate = getUtcTodayIso();
               await Promise.all([
-                ...memSnap.docs
-                  .filter((d) => d.data().status !== 'exited')
-                  .map((d) =>
-                    updateDoc(d.ref, {
-                      status: 'exited',
-                      isCheckedIn: false,
-                      exitedAt: exitDate,
-                      exitReason: 'Account deleted',
-                      frozenAt: deleteField(),
-                      freezeReason: deleteField(),
-                      updatedAt: serverTimestamp(),
-                    }),
-                  ),
+                ...memSnap.docs.map((d) => deleteDoc(d.ref)),
                 ...revSnap.docs.map((d) => deleteDoc(d.ref)),
               ]);
             } catch {
@@ -1026,12 +1010,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const customerMembership = useMemo(() => {
     if (!profile) return undefined;
     const mine = members.filter((m) => m.userId === profile.uid);
-    const activeOnes = mine.filter((m) => m.status !== 'exited');
-    const pool = activeOnes.length > 0 ? activeOnes : mine;
     return (
-      pool.find((m) => m.joinedByMember === true) ||
-      (profile.activeGymId ? pool.find((m) => m.gymId === profile.activeGymId) : undefined) ||
-      pool.find((m) => m.id === profile.uid)
+      mine.find((m) => m.joinedByMember === true) ||
+      (profile.activeGymId ? mine.find((m) => m.gymId === profile.activeGymId) : undefined) ||
+      mine.find((m) => m.id === profile.uid)
     );
   }, [members, profile]);
 
@@ -1377,20 +1359,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      if (enrolledMember.status === 'frozen') {
-        return {
-          ok: false,
-          message: 'Your membership is currently frozen. Resume it from the Membership page before checking in.',
-        };
-      }
-
-      if (enrolledMember.status === 'exited') {
-        return {
-          ok: false,
-          message: `You have exited ${matchedGym.name}. Enroll in a gym from Discover Gyms to check in.`,
-        };
-      }
-
       const todayUtc = getUtcTodayIso();
       const openToday = attendance.find(
         (a) =>
@@ -1474,7 +1442,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       patch: Partial<
         Pick<
           Member,
-          'name' | 'age' | 'photoUrl' | 'phone' | 'email' | 'planId' | 'planName' | 'planPrice' | 'slotId' | 'slotLabel' | 'startDate' | 'endDate' | 'status' | 'paymentStatus' | 'frozenAt' | 'freezeReason' | 'exitedAt' | 'exitReason'
+          'name' | 'age' | 'photoUrl' | 'phone' | 'email' | 'planId' | 'planName' | 'planPrice' | 'slotId' | 'slotLabel' | 'startDate' | 'endDate' | 'status' | 'paymentStatus'
         >
       >,
     ) => {
@@ -1503,11 +1471,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (hasPhoto) {
         if (cleanPhoto !== undefined) updated.photoUrl = cleanPhoto;
         else delete updated.photoUrl;
-      }
-      for (const optKey of ['frozenAt', 'freezeReason', 'exitedAt', 'exitReason'] as const) {
-        if (Object.prototype.hasOwnProperty.call(patch, optKey) && !patch[optKey]) {
-          delete updated[optKey];
-        }
       }
 
       setMembers((prev) => prev.map((m) => (m.id === memberId ? updated : m)));
@@ -1541,12 +1504,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (hasPhoto) {
           firestorePatch.photoUrl = cleanPhoto !== undefined ? cleanPhoto : deleteField();
         }
-        for (const optKey of ['frozenAt', 'freezeReason', 'exitedAt', 'exitReason'] as const) {
-          if (Object.prototype.hasOwnProperty.call(patch, optKey)) {
-            const val = typeof patch[optKey] === 'string' ? patch[optKey]!.trim() : '';
-            firestorePatch[optKey] = val ? val : deleteField();
-          }
-        }
         try {
           await updateDoc(doc(db, 'gyms', target.gymId, 'members', memberId), firestorePatch);
         } catch (err) {
@@ -1575,251 +1532,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [firebaseUser, members, notify],
   );
 
-  const freezeMemberMembership = useCallback(
-    async (memberId: string, reason = ''): Promise<boolean> => {
-      const target = members.find((m) => m.id === memberId);
-      if (!target) return false;
-      if (target.status === 'frozen') {
-        notify('Membership is already frozen.', 'error');
-        return false;
-      }
-      if (target.status === 'exited') {
-        notify('Cannot freeze an exited membership.', 'error');
-        return false;
-      }
-      if (target.status === 'expired' || target.status === 'pending') {
-        notify('Only active or due-soon memberships can be frozen.', 'error');
-        return false;
-      }
-      const isOwnerAction = profile?.uid === target.ownerId || (firebaseUser?.uid === target.ownerId);
-      if (!isOwnerAction && target.paymentStatus !== 'paid') {
-        notify('Only paid active or due-soon memberships can be frozen.', 'error');
-        return false;
-      }
-
-      const todayUtc = getUtcTodayIso();
-      const nowTime = currentTimeLabel();
-      const openLog = target.isCheckedIn
-        ? attendance.find(
-            (a) =>
-              a.memberId === memberId &&
-              (a.dateStr === todayUtc || a.dateStr === TODAY_STR) &&
-              a.status === 'in',
-          )
-        : undefined;
-      const cleanReason = reason.trim().slice(0, 200);
-      const updated: Member = {
-        ...target,
-        status: 'frozen',
-        isCheckedIn: false,
-        frozenAt: todayUtc,
-        ...(cleanReason ? { freezeReason: cleanReason } : {}),
-      };
-      if (!cleanReason) delete updated.freezeReason;
-
-      setMembers((prev) => prev.map((m) => (m.id === memberId ? updated : m)));
-      if (openLog) {
-        setAttendance((prev) =>
-          prev.map((a) =>
-            a.id === openLog.id ? { ...a, checkOutTime: nowTime, status: 'out' } : a,
-          ),
-        );
-      }
-
-      if (firebaseUser?.emailVerified) {
-        try {
-          const patch: Record<string, unknown> = {
-            status: 'frozen',
-            isCheckedIn: false,
-            frozenAt: todayUtc,
-            updatedAt: serverTimestamp(),
-          };
-          if (cleanReason) patch.freezeReason = cleanReason;
-          else patch.freezeReason = deleteField();
-          await updateDoc(doc(db, 'gyms', target.gymId, 'members', memberId), patch);
-          if (openLog) {
-            await updateDoc(doc(db, 'gyms', target.gymId, 'attendance', openLog.id), {
-              checkOutTime: nowTime,
-              status: 'out',
-            }).catch(() => {});
-          }
-        } catch {
-          setMembers((prev) => prev.map((m) => (m.id === memberId ? target : m)));
-          if (openLog) {
-            setAttendance((prev) => prev.map((a) => (a.id === openLog.id ? openLog : a)));
-          }
-          notify('Could not freeze membership. Please try again.', 'error');
-          return false;
-        }
-      }
-
-      notify(`Membership frozen for ${target.name}. Check-in is paused until resumed.`);
-      return true;
-    },
-    [attendance, firebaseUser, members, notify, profile],
-  );
-
-  const unfreezeMemberMembership = useCallback(
-    async (memberId: string): Promise<boolean> => {
-      const target = members.find((m) => m.id === memberId);
-      if (!target || target.status !== 'frozen') return false;
-
-      const endMs = Date.parse(`${target.endDate}T00:00:00Z`);
-      const todayMs = Date.parse(`${getUtcTodayIso()}T00:00:00Z`);
-      const daysLeftUtc =
-        Number.isFinite(endMs) && Number.isFinite(todayMs)
-          ? Math.floor((endMs - todayMs) / 86400000)
-          : -1;
-      const nextStatus: Member['status'] =
-        target.paymentStatus === 'pending'
-          ? 'pending'
-          : target.paymentStatus === 'overdue' || daysLeftUtc < 0
-            ? 'expired'
-            : daysLeftUtc <= 5
-              ? 'expiring'
-              : 'active';
-
-      const updated: Member = { ...target, status: nextStatus };
-      delete updated.frozenAt;
-      delete updated.freezeReason;
-
-      setMembers((prev) => prev.map((m) => (m.id === memberId ? updated : m)));
-
-      if (firebaseUser?.emailVerified) {
-        try {
-          await updateDoc(doc(db, 'gyms', target.gymId, 'members', memberId), {
-            status: nextStatus,
-            frozenAt: deleteField(),
-            freezeReason: deleteField(),
-            updatedAt: serverTimestamp(),
-          });
-        } catch {
-          setMembers((prev) => prev.map((m) => (m.id === memberId ? target : m)));
-          notify('Could not resume membership. Please try again.', 'error');
-          return false;
-        }
-      }
-
-      notify(`Membership resumed for ${target.name} (${nextStatus === 'active' ? 'Active' : nextStatus === 'expiring' ? 'Due soon' : nextStatus === 'expired' ? 'Expired' : 'Pending'}).`);
-      return true;
-    },
-    [firebaseUser, members, notify],
-  );
-
-  const exitMemberGym = useCallback(
-    async (memberId: string, reason = ''): Promise<boolean> => {
-      const target = members.find((m) => m.id === memberId);
-      if (!target) return false;
-      if (target.status === 'exited') {
-        notify('Membership is already marked as exited.', 'error');
-        return false;
-      }
-
-      const todayUtc = getUtcTodayIso();
-      const nowTime = currentTimeLabel();
-      const openLog = target.isCheckedIn
-        ? attendance.find(
-            (a) =>
-              a.memberId === memberId &&
-              (a.dateStr === todayUtc || a.dateStr === TODAY_STR) &&
-              a.status === 'in',
-          )
-        : undefined;
-      const cleanReason = reason.trim().slice(0, 200);
-      const updated: Member = {
-        ...target,
-        status: 'exited',
-        isCheckedIn: false,
-        exitedAt: todayUtc,
-        ...(cleanReason ? { exitReason: cleanReason } : {}),
-      };
-      delete updated.frozenAt;
-      delete updated.freezeReason;
-      if (!cleanReason) delete updated.exitReason;
-
-      setMembers((prev) => prev.map((m) => (m.id === memberId ? updated : m)));
-      if (openLog) {
-        setAttendance((prev) =>
-          prev.map((a) =>
-            a.id === openLog.id ? { ...a, checkOutTime: nowTime, status: 'out' } : a,
-          ),
-        );
-      }
-
-      if (firebaseUser?.emailVerified) {
-        try {
-          const patch: Record<string, unknown> = {
-            status: 'exited',
-            isCheckedIn: false,
-            exitedAt: todayUtc,
-            frozenAt: deleteField(),
-            freezeReason: deleteField(),
-            updatedAt: serverTimestamp(),
-          };
-          if (cleanReason) patch.exitReason = cleanReason;
-          else patch.exitReason = deleteField();
-          await updateDoc(doc(db, 'gyms', target.gymId, 'members', memberId), patch);
-          if (openLog) {
-            await updateDoc(doc(db, 'gyms', target.gymId, 'attendance', openLog.id), {
-              checkOutTime: nowTime,
-              status: 'out',
-            }).catch(() => {});
-          }
-        } catch {
-          setMembers((prev) => prev.map((m) => (m.id === memberId ? target : m)));
-          if (openLog) {
-            setAttendance((prev) => prev.map((a) => (a.id === openLog.id ? openLog : a)));
-          }
-          notify('Could not exit gym membership. Please try again.', 'error');
-          return false;
-        }
-      }
-
-      notify(`${target.name} has exited the gym membership.`);
-      return true;
-    },
-    [attendance, firebaseUser, members, notify],
-  );
-
   const recordOwnerPayment = useCallback(
     async (paymentId: string) => {
       const target = payments.find((p) => p.id === paymentId);
       if (!target) return;
-      const nextEnd = addDaysIso(
-        target.billingCycle === 'monthly' ? 30 : target.billingCycle === 'quarterly' ? 90 : 365,
-      );
       setPayments((prev) =>
         prev.map((p) => (p.id === paymentId ? { ...p, status: 'paid', paidDate: TODAY_STR } : p)),
       );
       setMembers((prev) =>
-        prev.map((m) => {
-          if (m.id !== target.memberId) return m;
-          const nextMember: Member = {
-            ...m,
-            status: 'active',
-            paymentStatus: 'paid',
-            endDate: nextEnd,
-          };
-          delete nextMember.frozenAt;
-          delete nextMember.freezeReason;
-          delete nextMember.exitedAt;
-          delete nextMember.exitReason;
-          return nextMember;
-        }),
+        prev.map((m) =>
+          m.id === target.memberId
+            ? {
+                ...m,
+                status: 'active',
+                paymentStatus: 'paid',
+                endDate: addDaysIso(
+                  target.billingCycle === 'monthly' ? 30 : target.billingCycle === 'quarterly' ? 90 : 365,
+                ),
+              }
+            : m,
+        ),
       );
       if (firebaseUser?.emailVerified) {
         try {
           await updateDoc(doc(db, 'gyms', target.gymId, 'payments', paymentId), {
             status: 'paid',
           });
+          const nextEnd = addDaysIso(
+            target.billingCycle === 'monthly' ? 30 : target.billingCycle === 'quarterly' ? 90 : 365,
+          );
           await updateDoc(doc(db, 'gyms', target.gymId, 'members', target.memberId), {
             status: 'active',
             paymentStatus: 'paid',
             endDate: nextEnd,
-            frozenAt: deleteField(),
-            freezeReason: deleteField(),
-            exitedAt: deleteField(),
-            exitReason: deleteField(),
             updatedAt: serverTimestamp(),
           });
         } catch {
@@ -2076,12 +1821,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         throw new Error(msg);
       }
 
-      if (existingMember?.status === 'exited') {
-        const msg = 'You previously exited this gym. Please ask the gym owner to reactivate your membership before re-enrolling.';
-        notify(msg, 'error');
-        throw new Error(msg);
-      }
-
       const memberId = existingMember?.id || (isVerifiedCloud ? userId : generateId('mem'));
       const paymentId = isVerifiedCloud ? `${memberId}_${startDate}` : generateId('pay');
 
@@ -2112,8 +1851,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         streakDays: existingMember?.streakDays ?? 0,
         isCheckedIn: existingMember?.isCheckedIn ?? false,
         lastCheckInAt: existingMember?.lastCheckInAt ?? 'Ready for first check-in',
-        ...(existingMember?.frozenAt ? { frozenAt: existingMember.frozenAt } : {}),
-        ...(existingMember?.freezeReason ? { freezeReason: existingMember.freezeReason } : {}),
         ...(isVerifiedCloud ? { joinedByMember: true } : existingMember?.joinedByMember ? { joinedByMember: true } : {}),
       };
 
@@ -2135,20 +1872,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         validUntil,
       };
 
-      const canChangeSlot = Boolean(
-        existingMember && ['active', 'expiring', 'pending'].includes(existingMember.status),
-      );
-      const slotChanged = existingMember && canChangeSlot
+      const slotChanged = existingMember
         ? existingMember.slotId !== memberRecord.slotId || existingMember.slotLabel !== memberRecord.slotLabel
         : false;
       const photoChanged = existingMember
         ? (existingMember.photoUrl || '') !== (memberRecord.photoUrl || '')
         : false;
       const canUpdateExistingMember = Boolean(
-        existingMember && (slotChanged || photoChanged),
+        existingMember && existingMember.status !== 'expired' && (slotChanged || photoChanged),
       );
       const effectiveMemberRecord: Member =
-        existingMember && !canChangeSlot
+        existingMember && existingMember.status === 'expired'
           ? {
               ...memberRecord,
               slotId: existingMember.slotId,
@@ -2240,10 +1974,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (memberId: string, method: PaymentMethod): Promise<PaymentRecord | null> => {
       const member = members.find((m) => m.id === memberId);
       if (!member) return null;
-      if (member.status === 'exited') {
-        notify('You have exited this gym. Ask the gym owner to reactivate your membership to renew.', 'error');
-        return null;
-      }
       const gym = gyms.find((g) => g.id === member.gymId);
       const plan = gym?.plans.find((p) => p.id === member.planId);
       const isVerifiedCloud = Boolean(firebaseUser?.emailVerified && member.ownerId !== firebaseUser.uid);
@@ -2472,9 +2202,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     addManualMember,
     updateMemberDetails,
     deleteMember,
-    freezeMemberMembership,
-    unfreezeMemberMembership,
-    exitMemberGym,
     recordOwnerPayment,
     sendFeeReminder,
     saveDietPlan,

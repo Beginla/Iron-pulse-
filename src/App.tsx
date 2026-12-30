@@ -620,7 +620,7 @@ function PortalShell() {
               <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 {portalRole === 'owner'
                   ? 'This permanently removes your owner account, profile, listed gym(s), products, nutrition plans, and notifications. This action cannot be undone.'
-                  : 'This permanently removes your member account, profile, reviews, and notifications, and marks your gym membership record as exited while preserving club payment history. This action cannot be undone.'}
+                  : 'This permanently removes your member account, profile, active gym membership record, reviews, and notifications. This action cannot be undone.'}
               </p>
 
               <div>

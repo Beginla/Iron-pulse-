@@ -4,13 +4,10 @@ import {
   Calendar,
   Camera,
   Download,
-  LogOut,
   Pencil,
   Phone,
-  PlayCircle,
   Plus,
   Search,
-  Snowflake,
   Trash2,
   UserPlus,
   Users,
@@ -60,7 +57,7 @@ function MemberAvatar({ name, photoUrl, size = 'md' }: { name: string; photoUrl?
   );
 }
 
-type StatusFilter = 'all' | 'active' | 'expiring' | 'expired' | 'frozen' | 'exited' | 'pending';
+type StatusFilter = 'all' | 'active' | 'expiring' | 'expired' | 'pending';
 
 function deriveStatusFromDueDate(
   endDate: string,
@@ -74,8 +71,6 @@ function deriveStatusFromDueDate(
 }
 
 function getEffectiveStatus(member: Member): MemberStatus {
-  if (member.status === 'frozen') return 'frozen';
-  if (member.status === 'exited') return 'exited';
   if (member.status === 'pending' && member.paymentStatus === 'pending') return 'pending';
   const days = getDaysRemaining(member.endDate);
   if (days < 0) return 'expired';
@@ -100,16 +95,6 @@ function statusBadgeMeta(status: MemberStatus) {
         label: 'Expired',
         cls: 'bg-red-50 dark:bg-red-500/12 text-red-700 dark:text-red-300 border-red-200 dark:border-red-400/25',
       };
-    case 'frozen':
-      return {
-        label: 'Frozen',
-        cls: 'bg-sky-50 dark:bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-400/30',
-      };
-    case 'exited':
-      return {
-        label: 'Exited',
-        cls: 'bg-zinc-100 dark:bg-white/8 text-zinc-600 dark:text-zinc-400 border-zinc-300 dark:border-zinc-700',
-      };
     default:
       return {
         label: 'Pending',
@@ -125,9 +110,6 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
     addManualMember,
     updateMemberDetails,
     deleteMember,
-    freezeMemberMembership,
-    unfreezeMemberMembership,
-    exitMemberGym,
     sendFeeReminder,
     notify,
   } = useApp();
@@ -175,8 +157,6 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
       active: enriched.filter((x) => x.effectiveStatus === 'active').length,
       expiring: enriched.filter((x) => x.effectiveStatus === 'expiring').length,
       expired: enriched.filter((x) => x.effectiveStatus === 'expired').length,
-      frozen: enriched.filter((x) => x.effectiveStatus === 'frozen').length,
-      exited: enriched.filter((x) => x.effectiveStatus === 'exited').length,
       pending: enriched.filter((x) => x.effectiveStatus === 'pending').length,
     };
   }, [enriched]);
@@ -330,10 +310,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
     }
 
     const trimmedPhoto = photoUrl.trim();
-    const computedStatus =
-      editingMember && (editingMember.status === 'frozen' || editingMember.status === 'exited')
-        ? editingMember.status
-        : deriveStatusFromDueDate(endDate, paymentStatus);
+    const computedStatus = deriveStatusFromDueDate(endDate, paymentStatus);
     setSaving(true);
     try {
       if (editingMember) {
@@ -503,8 +480,6 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                 { id: 'active', label: `Active (${counts.active})` },
                 { id: 'expiring', label: `Due soon (${counts.expiring})` },
                 { id: 'expired', label: `Expired (${counts.expired})` },
-                { id: 'frozen', label: `Frozen (${counts.frozen})` },
-                { id: 'exited', label: `Exited (${counts.exited})` },
                 { id: 'pending', label: `Pending (${counts.pending})` },
               ] as { id: StatusFilter; label: string }[]
             ).map((pill) => (
@@ -636,53 +611,9 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                           >
                             {badge.label}
                           </span>
-                          {effectiveStatus === 'frozen' && member.frozenAt && (
-                            <p className="text-[10px] text-sky-600 dark:text-sky-300 font-mono mt-0.5">
-                              Since {formatShortDate(member.frozenAt)}
-                            </p>
-                          )}
-                          {effectiveStatus === 'exited' && member.exitedAt && (
-                            <p className="text-[10px] text-zinc-500 font-mono mt-0.5">
-                              On {formatShortDate(member.exitedAt)}
-                            </p>
-                          )}
                         </td>
                         <td className="px-5 py-3.5">
                           <div className="flex items-center justify-end gap-1.5">
-                            {effectiveStatus === 'frozen' ? (
-                              <button
-                                type="button"
-                                onClick={() => void unfreezeMemberMembership(member.id)}
-                                className="h-8 w-8 rounded-lg border border-sky-200 dark:border-sky-400/30 text-sky-600 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-500/15 inline-flex items-center justify-center cursor-pointer"
-                                aria-label={`Resume ${member.name}`}
-                                title="Resume membership"
-                              >
-                                <PlayCircle className="w-3.5 h-3.5" />
-                              </button>
-                            ) : (
-                              (effectiveStatus === 'active' || effectiveStatus === 'expiring') && (
-                                <button
-                                  type="button"
-                                  onClick={() => void freezeMemberMembership(member.id)}
-                                  className="h-8 w-8 rounded-lg border border-sky-200 dark:border-sky-400/30 text-sky-600 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-500/15 inline-flex items-center justify-center cursor-pointer"
-                                  aria-label={`Freeze ${member.name}`}
-                                  title="Freeze membership"
-                                >
-                                  <Snowflake className="w-3.5 h-3.5" />
-                                </button>
-                              )
-                            )}
-                            {effectiveStatus !== 'exited' && (
-                              <button
-                                type="button"
-                                onClick={() => void exitMemberGym(member.id)}
-                                className="h-8 w-8 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-zinc-600 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-300 hover:bg-zinc-100 dark:hover:bg-white/5 inline-flex items-center justify-center cursor-pointer"
-                                aria-label={`Mark ${member.name} exited`}
-                                title="Mark exited"
-                              >
-                                <LogOut className="w-3.5 h-3.5" />
-                              </button>
-                            )}
                             <button
                               type="button"
                               onClick={() => openEditModal(member)}
@@ -794,38 +725,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                      {effectiveStatus === 'frozen' ? (
-                        <button
-                          type="button"
-                          onClick={() => void unfreezeMemberMembership(member.id)}
-                          className="h-9 px-3 rounded-lg border border-sky-200 dark:border-sky-400/30 text-sky-600 dark:text-sky-300 text-xs font-medium inline-flex items-center justify-center gap-1.5"
-                        >
-                          <PlayCircle className="w-3.5 h-3.5" />
-                          Resume
-                        </button>
-                      ) : (
-                        (effectiveStatus === 'active' || effectiveStatus === 'expiring') && (
-                          <button
-                            type="button"
-                            onClick={() => void freezeMemberMembership(member.id)}
-                            className="h-9 px-3 rounded-lg border border-sky-200 dark:border-sky-400/30 text-sky-600 dark:text-sky-300 text-xs font-medium inline-flex items-center justify-center gap-1.5"
-                          >
-                            <Snowflake className="w-3.5 h-3.5" />
-                            Freeze
-                          </button>
-                        )
-                      )}
-                      {effectiveStatus !== 'exited' && (
-                        <button
-                          type="button"
-                          onClick={() => void exitMemberGym(member.id)}
-                          className="h-9 px-3 rounded-lg border border-zinc-200 dark:border-[#1C2B45] text-xs font-medium text-amber-700 dark:text-amber-300 inline-flex items-center justify-center gap-1.5"
-                        >
-                          <LogOut className="w-3.5 h-3.5" />
-                          Exit
-                        </button>
-                      )}
+                    <div className="flex items-center gap-2 pt-0.5">
                       <button
                         type="button"
                         onClick={() => openEditModal(member)}
