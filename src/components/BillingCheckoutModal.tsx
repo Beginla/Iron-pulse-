@@ -78,6 +78,7 @@ export function BillingCheckoutModal({
     setError('');
     setMissingEnv([]);
     setVerifiedMessage('');
+    setStatus(null);
     void fetchConfigStatus().then((res) => {
       if (!cancelled) setStatus(res);
     });
@@ -85,6 +86,15 @@ export function BillingCheckoutModal({
       cancelled = true;
     };
   }, [plan]);
+
+  useEffect(() => {
+    if (!plan) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !loading) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [plan, loading, onClose]);
 
   if (!plan) return null;
 
@@ -157,8 +167,8 @@ export function BillingCheckoutModal({
         setLoading(false);
       });
 
-      openedCheckout = true;
       rzp.open();
+      openedCheckout = true;
     } catch {
       setError('Unexpected error starting checkout. Please try again.');
     } finally {
@@ -169,16 +179,26 @@ export function BillingCheckoutModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${plan.name} checkout`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !loading) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+    >
       <div className="w-full max-w-md rounded-2xl glass-card border border-[#00A3FF]/25 overflow-hidden shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#1C2B45]">
           <div>
-            <Badge variant={status?.mode === 'live' ? 'neon' : 'warning'}>
-              {status?.mode === 'live'
-                ? 'Razorpay Live'
-                : status?.mode === 'test'
-                  ? 'Razorpay Test Mode'
-                  : 'Credentials Required'}
+            <Badge variant={status?.mode === 'live' ? 'neon' : status ? 'warning' : 'subtle'}>
+              {!status
+                ? 'Checking Status…'
+                : status.mode === 'live'
+                  ? 'Razorpay Live'
+                  : status.mode === 'test'
+                    ? 'Razorpay Test Mode'
+                    : 'Credentials Required'}
             </Badge>
             <h2 className="font-display text-lg font-semibold text-white mt-2">
               {plan.name}

@@ -40,25 +40,16 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null,
 ): never {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
+  const errMessage = error instanceof Error ? error.message : String(error);
+  const safeInfo = {
+    error: errMessage,
     operationType,
     path,
+    hasAuth: Boolean(auth.currentUser),
+    emailVerified: Boolean(auth.currentUser?.emailVerified),
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  console.error('Firestore Error:', JSON.stringify(safeInfo));
+  throw new Error(JSON.stringify({ error: errMessage, operationType, path }));
 }
 
 export async function testConnection(): Promise<boolean> {

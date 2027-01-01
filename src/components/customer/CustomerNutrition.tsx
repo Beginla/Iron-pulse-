@@ -9,7 +9,9 @@ export function CustomerNutrition() {
     return (
       plan.memberId === customerMembership.id ||
       plan.memberUserId === customerMembership.userId ||
-      (plan.targetScope === 'tier' && plan.gymId === customerMembership.gymId)
+      (plan.targetScope === 'tier' &&
+        plan.gymId === customerMembership.gymId &&
+        (!plan.tierName || plan.tierName === customerMembership.planName))
     );
   });
 

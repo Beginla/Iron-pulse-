@@ -41,6 +41,15 @@ export function OwnerPayments() {
     setLinkInput(activeOwnerGym?.paymentLink || '');
   }, [activeOwnerGym?.id, activeOwnerGym?.upiId, activeOwnerGym?.paymentLink]);
 
+  useEffect(() => {
+    if (!reminderTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setReminderTarget(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [reminderTarget]);
+
   if (!activeOwnerGym) {
     return (
       <div className="rounded-xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-12 text-center text-sm text-zinc-500 dark:text-zinc-400">
@@ -385,7 +394,15 @@ export function OwnerPayments() {
       )}
 
       {reminderTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Send payment reminder"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setReminderTarget(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
+        >
           <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-[#1C2B45]">
               <div>
@@ -410,7 +427,7 @@ export function OwnerPayments() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 await sendFeeReminder(reminderTarget, {
-                  amountDue: Number(remAmount),
+                  amountDue: Math.min(500000, Math.max(0, Number(remAmount) || 0)),
                   upiId: remUpi,
                   paymentLink: remLink,
                   note: remNote,
@@ -426,6 +443,7 @@ export function OwnerPayments() {
                 <input
                   type="number"
                   min={0}
+                  max={500000}
                   value={remAmount}
                   onChange={(e) => setRemAmount(Number(e.target.value))}
                   className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"

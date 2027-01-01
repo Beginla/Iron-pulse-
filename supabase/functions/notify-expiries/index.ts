@@ -7,6 +7,25 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const EMAIL_FROM = Deno.env.get('EMAIL_FROM') ?? 'MAX FITNESS <notifications@maxfitness.app>';
+const SCHEDULER_CRON_SECRET = Deno.env.get('SCHEDULER_CRON_SECRET') ?? '';
+
+function safeEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 async function sendEmail(to: string, subject: string, html: string) {
   if (!RESEND_API_KEY || !to) return false;
@@ -17,6 +36,7 @@ async function sendEmail(to: string, subject: string, html: string) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ from: EMAIL_FROM, to, subject, html }),
+    signal: AbortSignal.timeout(10000),
   });
   return res.ok;
 }
@@ -24,6 +44,20 @@ async function sendEmail(to: string, subject: string, html: string) {
 Deno.serve(async (req) => {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405 });
+  }
+
+  if (!SCHEDULER_CRON_SECRET) {
+    return new Response(
+      JSON.stringify({ error: 'SCHEDULER_CRON_SECRET is not configured for this Edge Function' }),
+      { status: 503 },
+    );
+  }
+
+  const headerSecret = req.headers.get('x-scheduler-secret') ?? '';
+  const authHeader = req.headers.get('authorization') ?? '';
+  const bearerSecret = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!safeEqual(headerSecret, SCHEDULER_CRON_SECRET) && !safeEqual(bearerSecret, SCHEDULER_CRON_SECRET)) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
   }
 
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
@@ -95,7 +129,7 @@ Deno.serve(async (req) => {
         const sent = await sendEmail(
           profile.email,
           title,
-          `<p>Hi ${profile.full_name || 'Athlete'},</p><p>${body}</p>`,
+          `<p>Hi ${escapeHtml(String(profile.full_name || 'Athlete'))},</p><p>${escapeHtml(body)}</p>`,
         );
         if (sent) {
           await supabase

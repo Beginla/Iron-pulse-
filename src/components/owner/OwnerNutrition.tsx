@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Edit3, Plus, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { DietPlan, MealItem } from '../../types';
 import { generateId } from '../../utils/format';
 
 export function OwnerNutrition() {
-  const { activeOwnerGym, members, dietPlans, saveDietPlan, deleteDietPlan } = useApp();
+  const { activeOwnerGym, members, dietPlans, saveDietPlan, deleteDietPlan, notify } = useApp();
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
 
@@ -28,11 +28,20 @@ export function OwnerNutrition() {
     { id: generateId('meal'), name: 'Lunch', time: '01:00 PM', calories: 680, proteinG: 48, carbsG: 76, fatsG: 18, foods: 'Grilled chicken/paneer, rice, greens' },
   ]);
 
+  useEffect(() => {
+    if (!editorOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEditorOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editorOpen]);
+
   const openCreate = () => {
     setEditingId(undefined);
     setTitle('');
     setGoal('Lean muscle & strength');
-    setTargetScope('individual');
+    setTargetScope(gymMembers.length > 0 ? 'individual' : 'tier');
     setMemberId(gymMembers[0]?.id || '');
     setTierName(activeOwnerGym?.plans[0]?.name || 'Monthly Access');
     setDailyCalories(2200);
@@ -73,14 +82,65 @@ export function OwnerNutrition() {
     ]);
   };
 
+  const removeMealRow = (id: string) => {
+    setMeals((prev) => (prev.length <= 1 ? prev : prev.filter((m) => m.id !== id)));
+  };
+
   const updateMeal = (id: string, patch: Partial<MealItem>) => {
     setMeals((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeOwnerGym || !title.trim()) return;
+    if (!activeOwnerGym) return;
+    if (title.trim().length < 2) {
+      notify('Plan title must be at least 2 characters.', 'error');
+      return;
+    }
     const assignedMember = gymMembers.find((m) => m.id === memberId);
+    if (targetScope === 'individual' && !assignedMember) {
+      notify('Add/select a member or switch Assign To to Membership tier.', 'error');
+      return;
+    }
+    const cal = Number(dailyCalories);
+    const pro = Number(proteinG);
+    const carb = Number(carbsG);
+    const fat = Number(fatsG);
+    const hydro = Number(hydrationLiters);
+    if (!Number.isFinite(cal) || cal < 500 || cal > 10000) {
+      notify('Daily calories must be between 500 and 10,000 kcal.', 'error');
+      return;
+    }
+    if (!Number.isFinite(pro) || pro < 0 || pro > 1000) {
+      notify('Protein must be between 0 and 1,000 g.', 'error');
+      return;
+    }
+    if (!Number.isFinite(carb) || carb < 0 || carb > 1500) {
+      notify('Carbs must be between 0 and 1,500 g.', 'error');
+      return;
+    }
+    if (!Number.isFinite(fat) || fat < 0 || fat > 500) {
+      notify('Fats must be between 0 and 500 g.', 'error');
+      return;
+    }
+    if (!Number.isFinite(hydro) || hydro < 0 || hydro > 20) {
+      notify('Water intake must be between 0 and 20 L.', 'error');
+      return;
+    }
+    const cleanedMeals = meals
+      .map((m) => ({
+        ...m,
+        name: m.name.trim(),
+        time: m.time.trim(),
+        foods: m.foods.trim(),
+        calories: Math.max(0, Math.min(5000, Number(m.calories) || 0)),
+      }))
+      .filter((m) => m.name && m.foods);
+    if (cleanedMeals.length === 0) {
+      notify('Include at least one meal with a name and foods list.', 'error');
+      return;
+    }
+
     await saveDietPlan({
       id: editingId,
       gymId: activeOwnerGym.id,
@@ -91,13 +151,13 @@ export function OwnerNutrition() {
       memberUserId: targetScope === 'individual' ? assignedMember?.userId : undefined,
       memberName: targetScope === 'individual' ? assignedMember?.name : undefined,
       tierName: targetScope === 'tier' ? tierName : undefined,
-      dailyCalories: Number(dailyCalories),
-      proteinG: Number(proteinG),
-      carbsG: Number(carbsG),
-      fatsG: Number(fatsG),
-      hydrationLiters: Number(hydrationLiters),
+      dailyCalories: Math.round(cal),
+      proteinG: Math.round(pro),
+      carbsG: Math.round(carb),
+      fatsG: Math.round(fat),
+      hydrationLiters: hydro,
       notes: notes.trim(),
-      meals,
+      meals: cleanedMeals,
     });
     setEditorOpen(false);
   };
@@ -251,7 +311,15 @@ export function OwnerNutrition() {
 
       {/* Editor Modal */}
       {editorOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingId ? 'Edit nutrition plan' : 'Create nutrition plan'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditorOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+        >
           <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45]">
             <div className="sticky top-0 bg-white dark:bg-[#10182A] flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-[#1C2B45] z-10">
               <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
@@ -260,6 +328,7 @@ export function OwnerNutrition() {
               <button
                 type="button"
                 onClick={() => setEditorOpen(false)}
+                aria-label="Close nutrition editor"
                 className="h-9 w-9 flex items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
               >
                 <X className="w-4 h-4" />
@@ -272,6 +341,7 @@ export function OwnerNutrition() {
                   <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Plan title *</label>
                   <input
                     required
+                    minLength={2}
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -309,9 +379,13 @@ export function OwnerNutrition() {
                       onChange={(e) => setMemberId(e.target.value)}
                       className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                     >
-                      {gymMembers.map((m) => (
-                        <option key={m.id} value={m.id}>{m.name} ({m.membershipCode})</option>
-                      ))}
+                      {gymMembers.length === 0 ? (
+                        <option value="">No members added yet</option>
+                      ) : (
+                        gymMembers.map((m) => (
+                          <option key={m.id} value={m.id}>{m.name} ({m.membershipCode})</option>
+                        ))
+                      )}
                     </select>
                   ) : (
                     <select
@@ -329,16 +403,18 @@ export function OwnerNutrition() {
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                 {[
-                  { label: 'Calories', val: dailyCalories, set: setDailyCalories },
-                  { label: 'Protein (g)', val: proteinG, set: setProteinG },
-                  { label: 'Carbs (g)', val: carbsG, set: setCarbsG },
-                  { label: 'Fats (g)', val: fatsG, set: setFatsG },
-                  { label: 'Water (L)', val: hydrationLiters, set: setHydrationLiters },
+                  { label: 'Calories', val: dailyCalories, set: setDailyCalories, min: 500, max: 10000 },
+                  { label: 'Protein (g)', val: proteinG, set: setProteinG, min: 0, max: 1000 },
+                  { label: 'Carbs (g)', val: carbsG, set: setCarbsG, min: 0, max: 1500 },
+                  { label: 'Fats (g)', val: fatsG, set: setFatsG, min: 0, max: 500 },
+                  { label: 'Water (L)', val: hydrationLiters, set: setHydrationLiters, min: 0, max: 20 },
                 ].map((f) => (
                   <div key={f.label}>
                     <label className="block text-[11px] text-zinc-500 mb-1">{f.label}</label>
                     <input
                       type="number"
+                      min={f.min}
+                      max={f.max}
                       step={f.label.includes('Water') ? '0.1' : '1'}
                       value={f.val}
                       onChange={(e) => f.set(Number(e.target.value))}
@@ -380,15 +456,26 @@ export function OwnerNutrition() {
                       value={meal.foods}
                       onChange={(e) => updateMeal(meal.id, { foods: e.target.value })}
                       placeholder="Foods list"
-                      className="col-span-5 h-9 px-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-900 dark:text-zinc-100"
+                      className="col-span-4 h-9 px-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs text-zinc-900 dark:text-zinc-100"
                     />
                     <input
                       type="number"
+                      min={0}
+                      max={5000}
                       value={meal.calories}
                       onChange={(e) => updateMeal(meal.id, { calories: Number(e.target.value) })}
                       placeholder="kcal"
                       className="col-span-2 h-9 px-2 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100"
                     />
+                    <button
+                      type="button"
+                      disabled={meals.length <= 1}
+                      onClick={() => removeMealRow(meal.id)}
+                      aria-label="Remove meal"
+                      className="col-span-1 h-9 rounded-lg flex items-center justify-center text-zinc-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-30"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))}
               </div>

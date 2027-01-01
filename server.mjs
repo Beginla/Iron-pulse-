@@ -160,6 +160,7 @@ async function sendEmail(to, subject, html) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ from: EMAIL_FROM, to, subject, html }),
+      signal: AbortSignal.timeout(10000),
     });
     return res.ok;
   } catch {
@@ -335,6 +336,8 @@ app.post(
         await activateMembershipFromPayment({
           orderId: paymentEntity.order_id,
           paymentId: paymentEntity.id,
+          amountPaise: typeof paymentEntity.amount === 'number' ? paymentEntity.amount : null,
+          currency: typeof paymentEntity.currency === 'string' ? paymentEntity.currency : null,
           source: 'webhook',
           ip: req.ip,
         });
@@ -392,16 +395,46 @@ app.use(express.json({ limit: '256kb' }));
 app.use('/api', apiLimiter);
 
 // Shared idempotent activation helper (used by both /verify and webhook)
-async function activateMembershipFromPayment({ orderId, paymentId, source, ip }) {
+async function activateMembershipFromPayment({
+  orderId,
+  paymentId,
+  amountPaise = null,
+  currency = null,
+  source,
+  ip,
+}) {
   if (!supabaseAdmin) return null;
 
   const { data: payRow } = await supabaseAdmin
     .from('payments')
-    .select('id, user_id, gym_id, membership_id, plan_code, amount_paise, status, profiles(email, full_name)')
+    .select('id, user_id, gym_id, membership_id, plan_code, amount_paise, currency, status, profiles(email, full_name)')
     .eq('razorpay_order_id', orderId)
     .maybeSingle();
 
   if (!payRow) return null;
+
+  if (amountPaise !== null && amountPaise !== payRow.amount_paise) {
+    await writeAuditLog({
+      actorId: payRow.user_id,
+      action: 'payment_amount_mismatch',
+      resourceType: 'payment',
+      resourceId: payRow.id,
+      ip,
+      details: { expected: payRow.amount_paise, received: amountPaise, source },
+    });
+    return null;
+  }
+  if (currency !== null && currency.toUpperCase() !== String(payRow.currency || 'INR').toUpperCase()) {
+    await writeAuditLog({
+      actorId: payRow.user_id,
+      action: 'payment_currency_mismatch',
+      resourceType: 'payment',
+      resourceId: payRow.id,
+      ip,
+      details: { expected: payRow.currency || 'INR', received: currency, source },
+    });
+    return null;
+  }
 
   const plan = PLANS[payRow.plan_code];
   if (!plan) return null;
@@ -607,6 +640,7 @@ async function forwardMaps(res, { url, fieldMask, body, cacheKey = null }) {
         ...(fieldMask ? { 'X-Goog-FieldMask': fieldMask } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(10000),
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
@@ -740,6 +774,7 @@ app.post('/api/contact', contactLimiter, async (req, res) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: formBody.toString(),
+        signal: AbortSignal.timeout(10000),
       });
       const verifyData = await verifyRes.json().catch(() => ({}));
       recaptchaScore = typeof verifyData.score === 'number' ? verifyData.score : null;
@@ -831,6 +866,22 @@ app.post('/api/payments/create-order', paymentLimiter, requireAuth, async (req, 
   }
 
   const plan = PLANS[parsed.data.planCode];
+  let resolvedOwnerId = null;
+  if (parsed.data.gymId) {
+    const { data: gymRow, error: gymErr } = await supabaseAdmin
+      .from('gyms')
+      .select('id, owner_id')
+      .eq('id', parsed.data.gymId)
+      .maybeSingle();
+    if (gymErr) {
+      return res.status(500).json({ error: 'Could not verify selected gym.' });
+    }
+    if (!gymRow) {
+      return res.status(404).json({ error: 'Selected gym was not found.' });
+    }
+    resolvedOwnerId = gymRow.owner_id || null;
+  }
+
   const receipt = `MF-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
   try {
@@ -851,6 +902,7 @@ app.post('/api/payments/create-order', paymentLimiter, requireAuth, async (req, 
           gym_id: parsed.data.gymId || '',
         },
       }),
+      signal: AbortSignal.timeout(10000),
     });
 
     if (!rzpRes.ok) {
@@ -867,6 +919,7 @@ app.post('/api/payments/create-order', paymentLimiter, requireAuth, async (req, 
       .insert({
         user_id: req.authUser.id,
         gym_id: parsed.data.gymId || null,
+        owner_id: resolvedOwnerId,
         plan_code: plan.code,
         amount_paise: plan.amountPaise,
         currency: 'INR',
@@ -1164,11 +1217,22 @@ const MIME_TYPES = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
-function sendStaticFile(res, filePath, cacheControl) {
+function sendStaticFile(req, res, filePath, cacheControl) {
   const ext = path.extname(filePath).toLowerCase();
   res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
   res.setHeader('Cache-Control', cacheControl);
-  fs.createReadStream(filePath).pipe(res);
+  if (req.method === 'HEAD') {
+    return res.end();
+  }
+  const stream = fs.createReadStream(filePath);
+  stream.on('error', () => {
+    if (!res.headersSent) {
+      res.status(404).end();
+    } else {
+      res.end();
+    }
+  });
+  stream.pipe(res);
 }
 
 app.use((req, res) => {
@@ -1192,6 +1256,7 @@ app.use((req, res) => {
   if (candidate.startsWith(DIST_DIR + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
     const isHashed = pathname.startsWith('/assets/');
     return sendStaticFile(
+      req,
       res,
       candidate,
       isHashed ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
@@ -1208,7 +1273,7 @@ app.use((req, res) => {
   }
 
   if (fs.existsSync(INDEX_FILE)) {
-    return sendStaticFile(res, INDEX_FILE, 'no-cache');
+    return sendStaticFile(req, res, INDEX_FILE, 'no-cache');
   }
   return res.status(404).send('Build output not found. Run npm run build.');
 });

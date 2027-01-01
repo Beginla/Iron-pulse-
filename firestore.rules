@@ -307,7 +307,7 @@ service cloud.firestore {
       return data.keys().hasAll(['ownerId', 'code', 'updatedAt'])
         && data.keys().hasOnly(['ownerId', 'code', 'updatedAt'])
         && isValidId(data.ownerId)
-        && isValidString(data.code, 4, 40)
+        && isValidString(data.code, 8, 40)
         && data.updatedAt is timestamp;
     }
 
@@ -331,8 +331,9 @@ service cloud.firestore {
         && isValidString(data.slotLabel, 1, 120)
         && data.status in ['active', 'expiring', 'expired', 'pending']
         && data.paymentStatus in ['paid', 'pending', 'overdue']
-        && isValidString(data.startDate, 4, 20)
-        && isValidString(data.endDate, 4, 20)
+        && isRealIsoDate(data.startDate)
+        && isRealIsoDate(data.endDate)
+        && parseIsoDate(data.endDate) >= parseIsoDate(data.startDate)
         && (!('attendanceCount' in data) || (data.attendanceCount is int && data.attendanceCount >= 0 && data.attendanceCount <= 10000))
         && (!('streakDays' in data) || (data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 5000))
         && data.isCheckedIn is bool
@@ -353,7 +354,7 @@ service cloud.firestore {
         && isValidString(data.memberName, 1, 100)
         && isValidString(data.slotId, 1, 64)
         && isValidString(data.slotLabel, 1, 120)
-        && isValidString(data.dateStr, 4, 16)
+        && isRealIsoDate(data.dateStr)
         && isValidString(data.checkInTime, 1, 24)
         && isValidOptionalString(data, 'checkOutTime', 24)
         && data.method in ['search', 'toggle', 'qr']
@@ -378,8 +379,9 @@ service cloud.firestore {
         && data.method in ['upi', 'card', 'razorpay', 'stripe', 'cash']
         && data.status in ['paid', 'pending', 'refunded']
         && isValidString(data.receiptNumber, 2, 48)
-        && isValidString(data.paidDate, 4, 20)
-        && isValidString(data.validUntil, 4, 20)
+        && isRealIsoDate(data.paidDate)
+        && isRealIsoDate(data.validUntil)
+        && parseIsoDate(data.validUntil) >= parseIsoDate(data.paidDate)
         && data.createdAt is timestamp;
     }
 
@@ -515,36 +517,55 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tagline', 'description', 'address', 'city', 'area', 'phone', 'imageUrl', 'galleryImages', 'minMonthlyPrice', 'amenities', 'slots', 'plans', 'trainerName', 'trainerPhone', 'trainerPhotoUrl', 'trainerBio', 'trainerExperience', 'checkInCode', 'upiId', 'paymentLink', 'published', 'updatedAt']);
       allow delete: if isVerified() && isValidId(gymId) && existing().ownerId == request.auth.uid;
 
-      // Signed-in contact & payment details (prevents unauthenticated phone/UPI scraping)
+      // Signed-in contact & payment details (prevents unauthenticated/unverified phone/UPI scraping)
       match /contact/{docId} {
-        allow get: if isSignedIn() && isValidId(gymId) && docId == 'details'
+        allow get: if isVerified() && isValidId(gymId) && docId == 'details'
           && (isGymOwner(gymId)
             || (gymExists(gymId) && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true));
         allow list: if false;
-        allow create, update: if isVerified() && isValidId(gymId) && docId == 'details'
+        allow create: if isVerified() && isValidId(gymId) && docId == 'details'
           && isGymOwner(gymId)
           && isValidGymContact(incoming())
           && incoming().ownerId == request.auth.uid
           && incoming().updatedAt == request.time;
-        allow delete: if isVerified() && isValidId(gymId) && docId == 'details' && isGymOwner(gymId);
+        allow update: if isVerified() && isValidId(gymId) && docId == 'details'
+          && isGymOwner(gymId)
+          && existing().ownerId == request.auth.uid
+          && isValidGymContact(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time;
+        allow delete: if isVerified() && isValidId(gymId) && docId == 'details'
+          && isGymOwner(gymId)
+          && existing().ownerId == request.auth.uid;
       }
 
       // Owner-only private check-in QR secret (members verify via rules get() without reading it)
       match /private/{docId} {
-        allow get: if isSignedIn() && isValidId(gymId) && docId == 'checkin' && isGymOwner(gymId);
+        allow get: if isVerified() && isValidId(gymId) && docId == 'checkin'
+          && isGymOwner(gymId)
+          && (resource == null || existing().ownerId == request.auth.uid);
         allow list: if false;
-        allow create, update: if isVerified() && isValidId(gymId) && docId == 'checkin'
+        allow create: if isVerified() && isValidId(gymId) && docId == 'checkin'
           && isGymOwner(gymId)
           && isValidCheckInSecret(incoming())
           && incoming().ownerId == request.auth.uid
           && incoming().updatedAt == request.time;
-        allow delete: if isVerified() && isValidId(gymId) && docId == 'checkin' && isGymOwner(gymId);
+        allow update: if isVerified() && isValidId(gymId) && docId == 'checkin'
+          && isGymOwner(gymId)
+          && existing().ownerId == request.auth.uid
+          && isValidCheckInSecret(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time;
+        allow delete: if isVerified() && isValidId(gymId) && docId == 'checkin'
+          && isGymOwner(gymId)
+          && existing().ownerId == request.auth.uid;
       }
 
       // Members subcollection
       match /members/{memberId} {
         allow get: if isSignedIn() && isValidId(gymId) && isValidId(memberId)
-          && (existing().ownerId == request.auth.uid || existing().userId == request.auth.uid);
+          && ((resource == null && isGymOwner(gymId))
+            || (resource != null && (existing().ownerId == request.auth.uid || existing().userId == request.auth.uid)));
         allow list: if isSignedIn()
           && (existing().ownerId == request.auth.uid || existing().userId == request.auth.uid);
         allow create: if isVerified()
@@ -558,6 +579,7 @@ service cloud.firestore {
               && incoming().userId.matches('^walkin-[a-zA-Z0-9_\\-]+$'))
             || (
               memberId == request.auth.uid
+              && incoming().ownerId != request.auth.uid
               && incoming().userId == request.auth.uid
               && incoming().get('joinedByMember', false) == true
               && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true
@@ -602,7 +624,10 @@ service cloud.firestore {
             )
           );
         allow delete: if isVerified() && isValidId(gymId) && isValidId(memberId)
-          && existing().ownerId == request.auth.uid;
+          && (existing().ownerId == request.auth.uid
+            || (existing().userId == request.auth.uid
+              && existing().get('joinedByMember', false) == true
+              && existing().paymentStatus in ['paid', 'pending']));
       }
 
       // Attendance subcollection
@@ -631,8 +656,9 @@ service cloud.firestore {
               && exists(/databases/$(database)/documents/gyms/$(gymId)/private/checkin)
               && incoming().checkInCode == get(/databases/$(database)/documents/gyms/$(gymId)/private/checkin).data.code
               && get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.status in ['active', 'expiring']
-              && (!isRealIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.endDate)
-                || request.time < parseIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.endDate) + duration.value(24, 'h'))
+              && get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.paymentStatus == 'paid'
+              && isRealIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.endDate)
+              && request.time < parseIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.endDate) + duration.value(24, 'h')
               && incoming().memberName == get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.name
               && incoming().slotId == get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.slotId
               && incoming().slotLabel == get(/databases/$(database)/documents/gyms/$(gymId)/members/$(incoming().memberId)).data.slotLabel
@@ -672,6 +698,7 @@ service cloud.firestore {
             incoming().ownerId == request.auth.uid
             || (
               incoming().userId == request.auth.uid
+              && incoming().ownerId != request.auth.uid
               && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true
               && paymentId == incoming().memberId + '_' + incoming().paidDate
               && incoming().status == 'pending'
@@ -709,6 +736,9 @@ service cloud.firestore {
             || (existing().targetScope == 'tier' && gymExists(gymId) && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true
               && exists(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid))
               && get(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid)).data.status in ['active', 'expiring']
+              && get(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid)).data.paymentStatus == 'paid'
+              && isRealIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid)).data.endDate)
+              && request.time < parseIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid)).data.endDate) + duration.value(24, 'h')
               && ('tierName' in existing())
               && existing().tierName == get(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid)).data.planName));
         allow list: if isSignedIn()
@@ -717,6 +747,9 @@ service cloud.firestore {
             || (existing().targetScope == 'tier' && gymExists(gymId) && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true
               && exists(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid))
               && get(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid)).data.status in ['active', 'expiring']
+              && get(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid)).data.paymentStatus == 'paid'
+              && isRealIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid)).data.endDate)
+              && request.time < parseIsoDate(get(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid)).data.endDate) + duration.value(24, 'h')
               && ('tierName' in existing())
               && existing().tierName == get(/databases/$(database)/documents/gyms/$(gymId)/members/$(request.auth.uid)).data.planName));
         allow create: if isVerified()
@@ -778,7 +811,8 @@ service cloud.firestore {
 
       // Reviews subcollection
       match /reviews/{reviewId} {
-        allow get: if isValidId(gymId) && isValidId(reviewId) && existing().gymId == gymId
+        allow get: if isValidId(gymId) && isValidId(reviewId)
+          && (resource == null || existing().gymId == gymId)
           && (isGymOwner(gymId) || (gymExists(gymId) && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true));
         allow list: if isGymOwner(gymId) || (gymExists(gymId) && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true);
         allow create: if isVerified()
@@ -788,10 +822,21 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true
           && get(/databases/$(database)/documents/gyms/$(gymId)).data.ownerId != request.auth.uid
           && isValidReview(incoming(), gymId, reviewId)
-          && (!exists(/databases/$(database)/documents/users/$(request.auth.uid))
-            || incoming().authorName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName)
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && incoming().authorName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
           && incoming().createdAt == request.time;
-        allow update: if false;
+        allow update: if isVerified()
+          && isValidId(gymId) && isValidId(reviewId)
+          && reviewId == request.auth.uid
+          && existing().userId == request.auth.uid
+          && gymExists(gymId)
+          && get(/databases/$(database)/documents/gyms/$(gymId)).data.published == true
+          && isValidReview(incoming(), gymId, reviewId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && incoming().authorName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
+          && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'rating', 'comment', 'dateStr']);
         allow delete: if isVerified() && isValidId(gymId) && isValidId(reviewId) && existing().userId == request.auth.uid;
       }
     }
@@ -817,11 +862,11 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/gyms/$(incoming().gymId)/members/$(incoming().memberId)).data.userId == incoming().userId
             && get(/databases/$(database)/documents/gyms/$(incoming().gymId)/members/$(incoming().memberId)).data.get('joinedByMember', false) == true
             && (!('upiId' in incoming())
-              || !exists(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details)
-              || incoming().upiId == get(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details).data.get('upiId', ''))
+              || (exists(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details)
+                && incoming().upiId == get(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details).data.get('upiId', '')))
             && (!('paymentLink' in incoming())
-              || !exists(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details)
-              || incoming().paymentLink == get(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details).data.get('paymentLink', ''))
+              || (exists(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details)
+                && incoming().paymentLink == get(/databases/$(database)/documents/gyms/$(incoming().gymId)/contact/details).data.get('paymentLink', '')))
           )
         )
         && incoming().createdAt == request.time;

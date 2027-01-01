@@ -113,8 +113,16 @@ export function CustomerAttendance() {
   useEffect(() => {
     if (!scannerOpen) {
       stopCamera();
+      return;
     }
-    return () => stopCamera();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setScannerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      stopCamera();
+    };
   }, [scannerOpen, stopCamera]);
 
   const myLogs = useMemo(() => {
@@ -140,7 +148,7 @@ export function CustomerAttendance() {
   }).filter(Boolean).length;
 
   const attendancePct = customerMembership
-    ? Math.min(100, Math.round((Math.max(monthVisits, customerMembership.attendanceCount) / elapsedDays) * 100))
+    ? Math.min(100, Math.round((monthVisits / elapsedDays) * 100))
     : 0;
   const streak = customerMembership?.streakDays || 0;
 
@@ -312,7 +320,15 @@ export function CustomerAttendance() {
 
       {/* Member QR Scanner Modal */}
       {scannerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Scan Gym Check-In QR"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setScannerOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+        >
           <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>

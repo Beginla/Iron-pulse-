@@ -25,10 +25,18 @@ export function loadRecaptchaScript(siteKey: string): Promise<boolean> {
   if (loadPromise) return loadPromise;
 
   loadPromise = new Promise<boolean>((resolve) => {
-    const existing = document.querySelector('script[data-recaptcha-loader="true"]');
+    const existing = document.querySelector<HTMLScriptElement>('script[data-recaptcha-loader="true"]');
     if (existing) {
       existing.addEventListener('load', () => resolve(Boolean(window.grecaptcha?.execute)), { once: true });
-      existing.addEventListener('error', () => resolve(false), { once: true });
+      existing.addEventListener(
+        'error',
+        () => {
+          existing.remove();
+          loadPromise = null;
+          resolve(false);
+        },
+        { once: true },
+      );
       return;
     }
 
@@ -38,7 +46,11 @@ export function loadRecaptchaScript(siteKey: string): Promise<boolean> {
     script.defer = true;
     script.dataset.recaptchaLoader = 'true';
     script.onload = () => resolve(Boolean(window.grecaptcha?.execute));
-    script.onerror = () => resolve(false);
+    script.onerror = () => {
+      script.remove();
+      loadPromise = null;
+      resolve(false);
+    };
     document.head.appendChild(script);
   });
 

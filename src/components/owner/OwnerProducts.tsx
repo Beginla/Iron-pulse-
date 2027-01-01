@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Edit3, ExternalLink, Plus, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { Product, ProductCategory, StockStatus } from '../../types';
@@ -12,7 +12,7 @@ const PRODUCT_PRESETS = [
 ];
 
 export function OwnerProducts() {
-  const { activeOwnerGym, products, saveProduct, deleteProduct } = useApp();
+  const { activeOwnerGym, products, saveProduct, deleteProduct, notify } = useApp();
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
 
@@ -24,6 +24,15 @@ export function OwnerProducts() {
   const [stockStatus, setStockStatus] = useState<StockStatus>('in_stock');
   const [imageUrl, setImageUrl] = useState('');
   const [buyLink, setBuyLink] = useState('');
+
+  useEffect(() => {
+    if (!editorOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEditorOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editorOpen]);
 
   const gymProducts = products.filter((p) => p.gymId === activeOwnerGym?.id);
 
@@ -55,13 +64,22 @@ export function OwnerProducts() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeOwnerGym || !name.trim()) return;
+    if (!activeOwnerGym) return;
+    if (name.trim().length < 2) {
+      notify('Product name must be at least 2 characters.', 'error');
+      return;
+    }
+    const cleanPrice = Number(price);
+    if (!Number.isFinite(cleanPrice) || cleanPrice < 0 || cleanPrice > 50000) {
+      notify('Price must be between ₹0 and ₹50,000.', 'error');
+      return;
+    }
     await saveProduct({
       id: editingId,
       gymId: activeOwnerGym.id,
       name: name.trim(),
       category,
-      price: Math.max(0, Number(price)),
+      price: Math.round(cleanPrice),
       description: description.trim() || 'Coach-recommended gym essential.',
       usageGuide: usageGuide.trim() || 'Follow label directions or ask your trainer.',
       stockStatus,
@@ -212,7 +230,15 @@ export function OwnerProducts() {
       )}
 
       {editorOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingId ? 'Edit product' : 'Add recommended product'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditorOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+        >
           <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45]">
             <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-[#1C2B45]">
               <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
@@ -221,6 +247,7 @@ export function OwnerProducts() {
               <button
                 type="button"
                 onClick={() => setEditorOpen(false)}
+                aria-label="Close product editor"
                 className="h-9 w-9 flex items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
               >
                 <X className="w-4 h-4" />
@@ -231,6 +258,7 @@ export function OwnerProducts() {
                 <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Product name *</label>
                 <input
                   required
+                  minLength={2}
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -257,6 +285,7 @@ export function OwnerProducts() {
                   <input
                     type="number"
                     min={0}
+                    max={50000}
                     value={price}
                     onChange={(e) => setPrice(Number(e.target.value))}
                     className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono tabular-nums text-zinc-900 dark:text-zinc-100"

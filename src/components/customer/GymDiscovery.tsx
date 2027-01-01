@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   Clock,
@@ -37,11 +37,23 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
   const [upiId, setUpiId] = useState('');
   const [isPaying, setIsPaying] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
   const [receipt, setReceipt] = useState<PaymentRecord | null>(null);
 
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [activePhotoUrl, setActivePhotoUrl] = useState('');
+
+  useEffect(() => {
+    if (!selectedGym) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isPaying) {
+        setSelectedGym(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedGym, isPaying]);
 
   const areas = useMemo(
     () => Array.from(new Set(gyms.map((g) => g.area))).sort(),
@@ -69,10 +81,12 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
   }, [gyms, queryText, areaFilter, maxPrice, minRating, selectedAmenity, slotPeriod]);
 
   const openGymDetail = (gym: Gym) => {
+    const firstOpenSlot = gym.slots.find((s) => s.enrolled < s.capacity) || gym.slots[0];
     setSelectedGym(gym);
     setActivePhotoUrl(gym.imageUrl);
     setSelectedPlanId(gym.plans.find((p) => p.popular)?.id || gym.plans[0]?.id || '');
-    setSelectedSlotId(gym.slots[0]?.id || '');
+    setSelectedSlotId(firstOpenSlot?.id || '');
+    setCheckoutError('');
     setReceipt(null);
     setCheckoutOpen(false);
   };
@@ -80,9 +94,9 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedGym || !profile) return;
+    setCheckoutError('');
     setIsPaying(true);
     try {
-      await new Promise((res) => setTimeout(res, 350));
       const result = await enrollMembership({
         gym: selectedGym,
         planId: selectedPlanId,
@@ -92,6 +106,8 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
         customerPhone: profile.phone,
       });
       setReceipt(result);
+    } catch (err) {
+      setCheckoutError(err instanceof Error ? err.message : 'Unable to complete enrollment right now.');
     } finally {
       setIsPaying(false);
     }
@@ -342,7 +358,15 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
 
       {/* Gym Detail & Checkout Modal */}
       {selectedGym && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-5">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedGym.name}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isPaying) setSelectedGym(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-5"
+        >
           <div className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45]">
             <div className="relative aspect-[16/8] sm:aspect-[16/7] bg-zinc-200 dark:bg-zinc-900">
               <SmartImage src={activePhotoUrl || selectedGym.imageUrl} alt={selectedGym.name} />
@@ -389,17 +413,22 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
             <div className="p-5 sm:p-6 space-y-6">
               {receipt ? (
                 <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-blue-50/60 dark:bg-emerald-950/20 p-6 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto">
-                    <Check className="w-6 h-6" />
+                  <div className={`w-12 h-12 rounded-full text-white flex items-center justify-center mx-auto ${receipt.status === 'pending' ? 'bg-amber-500' : 'bg-emerald-600'}`}>
+                    {receipt.status === 'pending' ? <Clock className="w-6 h-6" /> : <Check className="w-6 h-6" />}
                   </div>
                   <h3 className="font-display text-xl font-semibold text-zinc-900 dark:text-zinc-100">
-                    Membership active
+                    {receipt.status === 'pending'
+                      ? 'Enrollment submitted (pending confirmation)'
+                      : 'Membership active'}
                   </h3>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                    Receipt <span className="font-mono font-medium text-zinc-900 dark:text-zinc-100">{receipt.receiptNumber}</span> · Valid until {receipt.validUntil}
+                    Receipt <span className="font-mono font-medium text-zinc-900 dark:text-zinc-100">{receipt.receiptNumber}</span> ·{' '}
+                    {receipt.status === 'pending'
+                      ? 'Owner will verify payment and activate access'
+                      : `Valid until ${receipt.validUntil}`}
                   </p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    {receipt.planName} · {formatCurrency(receipt.amount)} paid via {receipt.method.toUpperCase()}
+                    {receipt.planName} · {formatCurrency(receipt.amount)} {receipt.status === 'pending' ? 'via' : 'paid via'} {receipt.method.toUpperCase()}
                   </p>
                   <div className="flex items-center justify-center gap-3 pt-2">
                     <button
@@ -493,6 +522,12 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                         placeholder="name@upi"
                         className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm font-mono text-zinc-900 dark:text-zinc-100"
                       />
+                    </div>
+                  )}
+
+                  {checkoutError && (
+                    <div role="alert" className="rounded-lg border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-300">
+                      {checkoutError}
                     </div>
                   )}
 
@@ -652,10 +687,16 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setCheckoutOpen(true)}
-                      className="h-11 px-6 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm transition-colors"
+                      disabled={!chosenPlan || !chosenSlot || chosenSlot.capacity - chosenSlot.enrolled <= 0}
+                      onClick={() => {
+                        setCheckoutError('');
+                        setCheckoutOpen(true);
+                      }}
+                      className="h-11 px-6 rounded-lg bg-[#0066FF] hover:bg-[#168BFF] text-white font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      Proceed to payment
+                      {chosenSlot && chosenSlot.capacity - chosenSlot.enrolled <= 0
+                        ? 'Selected slot is full'
+                        : 'Proceed to payment'}
                     </button>
                   </div>
 
@@ -692,6 +733,8 @@ export function GymDiscovery({ onEnrolled }: { onEnrolled: () => void }) {
                         <option value={5}>5 stars</option>
                         <option value={4}>4 stars</option>
                         <option value={3}>3 stars</option>
+                        <option value={2}>2 stars</option>
+                        <option value={1}>1 star</option>
                       </select>
                       <input
                         type="text"

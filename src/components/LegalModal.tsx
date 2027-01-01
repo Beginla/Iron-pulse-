@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FileText, Mail, ShieldCheck, X } from 'lucide-react';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
@@ -20,6 +20,15 @@ export function LegalModal({
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
+  useEffect(() => {
+    if (!activeTab) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeTab, onClose]);
+
   if (!activeTab) return null;
 
   const tabs: { id: Exclude<LegalTab, null>; label: string; icon: typeof ShieldCheck }[] = [
@@ -30,6 +39,9 @@ export function LegalModal({
 
   return (
     <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
       role="dialog"
       aria-modal="true"
@@ -183,7 +195,7 @@ export function LegalModal({
                   <p className="font-mono text-[10px] uppercase tracking-wider text-[#00A3FF]">
                     Official Support & Inquiries
                   </p>
-                  <p className="text-zinc-200 font-medium mt-0.5">support@maxfitness.app</p>
+                  <p className="text-zinc-200 font-medium mt-0.5">support@maxfitness.in</p>
                 </div>
                 <span className="font-mono text-[11px] text-zinc-500">India · IST (UTC+5:30)</span>
               </div>
@@ -194,7 +206,7 @@ export function LegalModal({
                   e.preventDefault();
                   const subject = encodeURIComponent(`MAX FITNESS Inquiry — ${name || 'Website Visitor'}`);
                   const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
-                  window.location.href = `mailto:support@maxfitness.app?subject=${subject}&body=${body}`;
+                  window.location.href = `mailto:support@maxfitness.in?subject=${subject}&body=${body}`;
                   setSubmitted(true);
                 }}
               >
@@ -232,7 +244,7 @@ export function LegalModal({
                 </div>
                 {submitted && (
                   <p className="text-xs font-mono text-[#00A3FF]">
-                    Opening your email client to send this message directly to support@maxfitness.app.
+                    Opening your email client to send this message directly to support@maxfitness.in.
                   </p>
                 )}
                 <div className="flex justify-end gap-2 pt-1">

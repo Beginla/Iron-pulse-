@@ -46,6 +46,14 @@ export function generateId(prefix: string): string {
 export function generateCheckInCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < 6; i++) {
+      code += chars[bytes[i] % chars.length];
+    }
+    return `IP-${code}`;
+  }
   for (let i = 0; i < 6; i++) {
     code += chars[Math.floor(Math.random() * chars.length)];
   }
@@ -155,9 +163,15 @@ export function buildUpiPaymentUri(params: {
   return `upi://pay?${query.toString()}`;
 }
 
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']);
+const MAX_RAW_IMAGE_BYTES = 15 * 1024 * 1024;
+
 export async function compressImageFile(file: File, maxChars = 150000): Promise<string> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('Please choose a valid image file (JPG, PNG, or WebP).');
+  if (!ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase())) {
+    throw new Error('Please choose a valid image file (JPG, PNG, WebP, or GIF).');
+  }
+  if (file.size > MAX_RAW_IMAGE_BYTES) {
+    throw new Error('Image file is too large (max 15 MB). Please choose a smaller photo.');
   }
 
   const dataUrl = await new Promise<string>((resolve, reject) => {

@@ -14,7 +14,6 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { TODAY_STR } from '../../data/seedData';
 import type { Member, MemberPaymentStatus, MemberStatus, OwnerSection } from '../../types';
 import {
   addDaysFromDate,
@@ -23,6 +22,7 @@ import {
   formatCurrency,
   formatShortDate,
   getDaysRemaining,
+  toLocalIsoDate,
 } from '../../utils/format';
 
 function memberInitials(name: string): string {
@@ -124,6 +124,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const todayStr = toLocalIsoDate();
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
   const [photoUrl, setPhotoUrl] = useState('');
@@ -132,9 +133,20 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
   const [email, setEmail] = useState('');
   const [planId, setPlanId] = useState('');
   const [slotId, setSlotId] = useState('');
-  const [startDate, setStartDate] = useState(TODAY_STR);
+  const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState('');
   const [paymentStatus, setPaymentStatus] = useState<MemberPaymentStatus>('paid');
+
+  useEffect(() => {
+    if (!modalOpen && !deleteTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || saving) return;
+      if (deleteTarget) setDeleteTarget(null);
+      else if (modalOpen) setModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modalOpen, deleteTarget, saving]);
 
   const gymMembers = useMemo(() => {
     if (!activeOwnerGym) return [];
@@ -216,8 +228,8 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
     setEmail('');
     setPlanId(defaultPlan?.id || '');
     setSlotId(defaultSlot?.id || '');
-    setStartDate(TODAY_STR);
-    setEndDate(addDaysFromDate(TODAY_STR, defaultPlan?.durationDays || 30));
+    setStartDate(todayStr);
+    setEndDate(addDaysFromDate(todayStr, defaultPlan?.durationDays || 30));
     setPaymentStatus('paid');
     setFormError('');
     setModalOpen(true);
@@ -232,8 +244,8 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
     setEmail(member.email || '');
     setPlanId(member.planId || activeOwnerGym.plans[0]?.id || '');
     setSlotId(member.slotId || activeOwnerGym.slots[0]?.id || '');
-    setStartDate(member.startDate || TODAY_STR);
-    setEndDate(member.endDate || addDaysFromDate(TODAY_STR, 30));
+    setStartDate(member.startDate || todayStr);
+    setEndDate(member.endDate || addDaysFromDate(todayStr, 30));
     setPaymentStatus(member.paymentStatus || 'paid');
     setFormError('');
     setModalOpen(true);
@@ -259,7 +271,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
     setPlanId(nextPlanId);
     const selected = activeOwnerGym.plans.find((p) => p.id === nextPlanId);
     if (selected && !editingMember) {
-      setEndDate(addDaysFromDate(startDate || TODAY_STR, selected.durationDays));
+      setEndDate(addDaysFromDate(startDate || todayStr, selected.durationDays));
     }
   };
 
@@ -391,7 +403,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `members-${TODAY_STR}.csv`;
+    a.download = `members-${todayStr}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -685,7 +697,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                         <p className="text-[10px] text-zinc-500">Mobile</p>
                         {member.phone ? (
                           <a
-                            href={`tel:${member.phone}`}
+                            href={`tel:${member.phone.replace(/[^\d+]/g, '')}`}
                             className="font-mono text-zinc-900 dark:text-zinc-200 mt-0.5 inline-block"
                           >
                             {member.phone}
@@ -761,7 +773,15 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
 
       {/* Add / Edit Member Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingMember ? 'Edit member details' : 'Add new member'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !saving) setModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto"
+        >
           <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-6 shadow-2xl my-auto">
             <div className="flex items-center justify-between mb-5">
               <div>
@@ -796,7 +816,7 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
                       {uploadingPhoto ? 'Uploading…' : photoUrl ? 'Change pic' : 'Upload pic'}
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
                         onChange={(e) => void handlePhotoChange(e)}
                         disabled={uploadingPhoto}
                         className="sr-only"
@@ -981,7 +1001,15 @@ export function OwnerMembers({ onNavigate }: { onNavigate?: (section: OwnerSecti
 
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Remove ${deleteTarget.name}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDeleteTarget(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+        >
           <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-6 space-y-4">
             <h3 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
               Remove {deleteTarget.name}?

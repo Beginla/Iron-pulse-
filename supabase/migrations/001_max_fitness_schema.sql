@@ -169,6 +169,7 @@ $$;
 create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at = now();
@@ -223,7 +224,7 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Automatic subscription expiry transition
+-- Automatic subscription expiry transition (service_role only)
 create or replace function public.expire_overdue_memberships()
 returns integer
 language plpgsql
@@ -250,6 +251,9 @@ begin
   return affected;
 end;
 $$;
+
+revoke execute on function public.expire_overdue_memberships() from public, anon, authenticated;
+grant execute on function public.expire_overdue_memberships() to service_role;
 
 -- 10. Enable Row Level Security (RLS) on every table
 alter table public.profiles enable row level security;
@@ -360,6 +364,37 @@ drop policy if exists "notifications_mark_own_read" on public.notifications;
 create policy "notifications_mark_own_read" on public.notifications
   for update using (user_id = auth.uid())
   with check (user_id = auth.uid());
+
+create or replace function public.enforce_notification_update_scope()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if current_setting('role', true) is distinct from 'service_role' then
+    if new.id is distinct from old.id
+      or new.user_id is distinct from old.user_id
+      or new.gym_id is distinct from old.gym_id
+      or new.membership_id is distinct from old.membership_id
+      or new.type is distinct from old.type
+      or new.title is distinct from old.title
+      or new.body is distinct from old.body
+      or new.channels is distinct from old.channels
+      or new.dedupe_key is distinct from old.dedupe_key
+      or new.email_sent_at is distinct from old.email_sent_at
+      or new.created_at is distinct from old.created_at
+    then
+      raise exception 'Only read_at may be updated on notifications';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_notifications_update_scope on public.notifications;
+create trigger trg_notifications_update_scope
+  before update on public.notifications
+  for each row execute function public.enforce_notification_update_scope();
 
 -- AUDIT LOGS: append-only from service role, read-only for super_admin
 drop policy if exists "audit_logs_admin_select" on public.audit_logs;

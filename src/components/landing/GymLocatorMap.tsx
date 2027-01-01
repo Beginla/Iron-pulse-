@@ -202,10 +202,16 @@ export function GymLocatorMap({
 
   useEffect(() => {
     const win = window as unknown as { gm_authFailure?: () => void };
-    win.gm_authFailure = () => {
+    const handler = () => {
       setAuthError(
         'Google Maps authentication failed. Confirm the Client Key HTTP referrer restrictions and enabled Maps JavaScript API.',
       );
+    };
+    win.gm_authFailure = handler;
+    return () => {
+      if (win.gm_authFailure === handler) {
+        delete win.gm_authFailure;
+      }
     };
   }, []);
 
@@ -329,16 +335,22 @@ export function GymLocatorMap({
     detailLoadedRef.current.add(place.id);
     try {
       const res = await fetch(`/api/places/${encodeURIComponent(place.id)}`);
-      if (!res.ok) return;
+      if (!res.ok) {
+        detailLoadedRef.current.delete(place.id);
+        return;
+      }
       const detail = (await res.json().catch(() => null)) as RawPlace | null;
-      if (!detail) return;
+      if (!detail) {
+        detailLoadedRef.current.delete(place.id);
+        return;
+      }
       const mapped = mapRawPlace(detail);
       if (!mapped) return;
       setPlaces((prev) =>
         prev.map((item) => (item.id === place.id ? { ...item, ...mapped } : item)),
       );
     } catch {
-      // Non-blocking detail enrichment
+      detailLoadedRef.current.delete(place.id);
     }
   };
 
@@ -710,7 +722,7 @@ export function GymLocatorMap({
                           <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#D4D8DF]">
                             {place.phone && (
                               <a
-                                href={`tel:${place.phone}`}
+                                href={`tel:${place.phone.replace(/[^\d+]/g, '')}`}
                                 onClick={(e) => e.stopPropagation()}
                                 className="inline-flex items-center gap-1 hover:text-[#B8FF2C]"
                               >

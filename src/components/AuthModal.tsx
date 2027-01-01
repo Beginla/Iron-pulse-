@@ -31,6 +31,7 @@ export function AuthModal() {
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
     reset,
   } = useForm<AuthFormValues>({
@@ -52,6 +53,34 @@ export function AuthModal() {
   if (!isAuthModalOpen) return null;
 
   const portalRole: UserRole = role === 'owner' ? 'owner' : 'customer';
+
+  const handleResetPassword = async () => {
+    setAuthError('');
+    setInfoMessage('');
+    const email = getValues('email').trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setAuthError('Enter your registered email address first, then click Forgot password.');
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      setInfoMessage('Password recovery activates when Supabase Auth is connected. For Google accounts, reset your password directly via Google.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin,
+      });
+      if (error) {
+        setAuthError(error.message);
+        return;
+      }
+      setInfoMessage('Password reset link sent! Check your email inbox.');
+      notify('Password reset email requested.', 'info');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const onSubmit = async (values: AuthFormValues) => {
     setAuthError('');
@@ -247,10 +276,22 @@ export function AuthModal() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#A7B2C5] mb-1.5 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-[#00A3FF]" />
-                Password
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-medium text-[#A7B2C5] flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-[#00A3FF]" />
+                  Password
+                </label>
+                {mode === 'login' && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleResetPassword()}
+                    className="text-[11px] font-medium text-[#00A3FF] hover:text-white transition-colors disabled:opacity-50"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
               <Input {...register('password')} type="password" placeholder="Min 6 characters" />
               {errors.password && (
                 <p className="text-[11px] text-red-400 mt-1">{errors.password.message}</p>

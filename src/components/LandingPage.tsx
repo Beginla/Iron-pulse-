@@ -193,6 +193,7 @@ export function LandingPage({
 
   const heroSectionRef = useRef<HTMLElement>(null);
   const ctaSectionRef = useRef<HTMLElement>(null);
+  const contactSentTimerRef = useRef<number | null>(null);
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -237,6 +238,12 @@ export function LandingPage({
       setConfig(cfg);
       initAnalytics(cfg.gaMeasurementId || undefined);
     });
+    return () => {
+      if (contactSentTimerRef.current) {
+        window.clearTimeout(contactSentTimerRef.current);
+        contactSentTimerRef.current = null;
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -351,16 +358,16 @@ export function LandingPage({
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const nextErrors: { name?: string; email?: string; message?: string } = {};
-    if (!contactName.trim()) {
-      nextErrors.name = 'Please enter your full name.';
+    if (contactName.trim().length < 2) {
+      nextErrors.name = 'Please enter your full name (at least 2 characters).';
     }
     if (!contactEmail.trim()) {
       nextErrors.email = 'Please enter your email address.';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
       nextErrors.email = 'Enter a valid email address (e.g. name@domain.com).';
     }
-    if (!contactMessage.trim()) {
-      nextErrors.message = 'Please add a short message so our team can help.';
+    if (contactMessage.trim().length < 5) {
+      nextErrors.message = 'Please add a short message (at least 5 characters) so our team can help.';
     }
     if (Object.keys(nextErrors).length > 0) {
       setContactErrors(nextErrors);
@@ -409,7 +416,13 @@ export function LandingPage({
       setContactEmail('');
       setContactPhone('');
       setContactMessage('');
-      window.setTimeout(() => setContactSent(false), 5000);
+      if (contactSentTimerRef.current) {
+        window.clearTimeout(contactSentTimerRef.current);
+      }
+      contactSentTimerRef.current = window.setTimeout(() => {
+        setContactSent(false);
+        contactSentTimerRef.current = null;
+      }, 5000);
     } catch {
       notify('Network error while sending inquiry. Please try again.', 'error');
     } finally {

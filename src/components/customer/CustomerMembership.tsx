@@ -124,9 +124,11 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
                     : 'text-emerald-700 dark:text-emerald-400'
                 }`}
               >
-                {daysLeft > 0
-                  ? `${customerMembership.status === 'active' ? 'Active' : 'Renewal due'} · ${daysLeft} days remaining`
-                  : 'Renewal overdue'}
+                {customerMembership.status === 'pending'
+                  ? 'Pending owner confirmation'
+                  : daysLeft > 0
+                    ? `${customerMembership.status === 'active' ? 'Active' : 'Renewal due'} · ${daysLeft} days remaining`
+                    : 'Renewal overdue'}
               </span>
               <span className="font-mono text-xs text-zinc-500">
                 {customerMembership.membershipCode}
@@ -463,48 +465,56 @@ export function CustomerMembership({ onBrowseGyms }: { onBrowseGyms: () => void 
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-              {myReceipts.map((p) => (
-                <tr key={p.id}>
-                  <td className="py-3 px-5 font-mono text-xs text-zinc-600 dark:text-zinc-400 whitespace-nowrap tabular-nums">
-                    {p.receiptNumber}
-                  </td>
-                  <td className="py-3 px-4 font-medium text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
-                    {p.planName}
-                  </td>
-                  <td className="py-3 px-4 font-mono text-xs text-zinc-500 whitespace-nowrap tabular-nums">
-                    {p.paidDate}
-                  </td>
-                  <td className="py-3 px-4 text-xs uppercase text-zinc-500 whitespace-nowrap">
-                    {p.method}
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono font-medium text-zinc-900 dark:text-zinc-100 whitespace-nowrap tabular-nums">
-                    {formatCurrency(p.amount)}
-                  </td>
-                  <td className="py-3 px-5 text-right">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        downloadReceiptText({
-                          receiptNumber: p.receiptNumber,
-                          gymName: gym?.name || 'MAX FITNESS Gym',
-                          memberName: p.memberName,
-                          planName: p.planName,
-                          billingCycle: p.billingCycle,
-                          amount: p.amount,
-                          method: p.method,
-                          paidDate: p.paidDate,
-                          validUntil: p.validUntil,
-                          status: p.status,
-                        })
-                      }
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0066FF] dark:text-[#00A3FF] hover:underline"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Receipt
-                    </button>
+              {myReceipts.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 px-5 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                    No payment receipts recorded yet.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                myReceipts.map((p) => (
+                  <tr key={p.id}>
+                    <td className="py-3 px-5 font-mono text-xs text-zinc-600 dark:text-zinc-400 whitespace-nowrap tabular-nums">
+                      {p.receiptNumber}
+                    </td>
+                    <td className="py-3 px-4 font-medium text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
+                      {p.planName}
+                    </td>
+                    <td className="py-3 px-4 font-mono text-xs text-zinc-500 whitespace-nowrap tabular-nums">
+                      {p.paidDate}
+                    </td>
+                    <td className="py-3 px-4 text-xs uppercase text-zinc-500 whitespace-nowrap">
+                      {p.method}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-medium text-zinc-900 dark:text-zinc-100 whitespace-nowrap tabular-nums">
+                      {formatCurrency(p.amount)}
+                    </td>
+                    <td className="py-3 px-5 text-right">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadReceiptText({
+                            receiptNumber: p.receiptNumber,
+                            gymName: gym?.name || 'MAX FITNESS Gym',
+                            memberName: p.memberName,
+                            planName: p.planName,
+                            billingCycle: p.billingCycle,
+                            amount: p.amount,
+                            method: p.method,
+                            paidDate: p.paidDate,
+                            validUntil: p.validUntil,
+                            status: p.status,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0066FF] dark:text-[#00A3FF] hover:underline"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Receipt
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

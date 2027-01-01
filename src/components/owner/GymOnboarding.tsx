@@ -100,6 +100,10 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
   const addCustomAmenity = () => {
     const trimmed = customAmenity.trim();
     if (!trimmed) return;
+    if (trimmed.length > 60) {
+      setPhotoError('Facility name must be 60 characters or fewer.');
+      return;
+    }
     if (draft.amenities.length >= 20) {
       setPhotoError('You can add up to 20 facilities and equipment items.');
       return;
@@ -265,9 +269,25 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
   };
 
   const handleSave = async () => {
-    if (!draft.name.trim() || !draft.address.trim() || !draft.area.trim() || !draft.city.trim()) {
-      setValidationError('Please enter gym name, street address, area, and city.');
+    if (draft.name.trim().length < 2 || draft.address.trim().length < 2 || !draft.area.trim() || !draft.city.trim()) {
+      setValidationError('Please enter gym name (2+ chars), street address (2+ chars), area, and city.');
       setStep(1);
+      return;
+    }
+    const invalidSlot = draft.slots.find(
+      (s) => !s.label.trim() || !s.startTime || !s.endTime || !Number.isFinite(Number(s.capacity)) || Number(s.capacity) < 1 || Number(s.capacity) > 1000,
+    );
+    if (invalidSlot || draft.slots.length === 0) {
+      setValidationError('Every time slot needs a label, start/end time, and capacity between 1 and 1,000.');
+      setStep(3);
+      return;
+    }
+    const invalidPlan = draft.plans.find(
+      (p) => !p.name.trim() || !Number.isFinite(Number(p.price)) || Number(p.price) < 0 || Number(p.price) > 500000 || !Number.isFinite(Number(p.durationDays)) || Number(p.durationDays) < 1 || Number(p.durationDays) > 3650,
+    );
+    if (invalidPlan || draft.plans.length === 0) {
+      setValidationError('Every membership plan needs a name, valid price (₹0–₹5,00,000), and duration (1–3,650 days).');
+      setStep(4);
       return;
     }
     setValidationError('');
@@ -275,6 +295,8 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
     try {
       await saveGymProfile(draft, mode === 'new' || !activeOwnerGym);
       onDone();
+    } catch (err) {
+      setValidationError(err instanceof Error ? err.message : 'Could not save gym profile. Please check your inputs and try again.');
     } finally {
       setSaving(false);
     }
@@ -486,7 +508,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                   <input
                     ref={coverInputRef}
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
                     onChange={(e) => void handleCoverFile(e)}
                     className="hidden"
                   />
@@ -596,7 +618,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                 <input
                   ref={galleryInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
                   multiple
                   onChange={(e) => void handleGalleryFiles(e)}
                   className="hidden"
@@ -645,7 +667,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                       <button
                         type="button"
                         onClick={() => promoteGalleryToCover(imgUrl)}
-                        className="py-1.5 px-2 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-[#0066FF] dark:text-[#00A3FF] text-center transition-colors"
+                        className="py-1.5 px-2 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:text-[#0066FF] dark:hover:text-[#00A3FF] text-center transition-colors"
                       >
                         Set as cover
                       </button>
@@ -891,7 +913,7 @@ export function GymOnboarding({ onDone }: { onDone: () => void }) {
                   <input
                     ref={trainerPhotoInputRef}
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
                     onChange={handleTrainerPhotoFile}
                     className="hidden"
                   />

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   Bell,
   CalendarClock,
@@ -45,12 +46,21 @@ export function NotificationsDrawer({
     notify,
   } = useApp();
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const visible = notifications.filter((n) => {
+    if (!profile || n.userId !== profile.uid) return false;
     if (portalRole === 'owner') return n.category === 'payment';
-    if (!profile) return false;
-    return n.userId === profile.uid;
+    return true;
   });
 
   const handleCopyUpi = (upiId: string) => {
@@ -59,7 +69,15 @@ export function NotificationsDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Notifications"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]"
+    >
       <div className="w-full max-w-sm bg-white dark:bg-[#10182A] h-full border-l border-zinc-200 dark:border-[#1C2B45] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-[#1C2B45]">
           <div>
@@ -203,7 +221,7 @@ export function NotificationsDrawer({
                               onOpenMembership();
                               onClose();
                             }}
-                            className="w-full text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-[#0066FF] dark:text-[#00A3FF] underline underline-offset-2 text-center pt-0.5"
+                            className="w-full text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-[#0066FF] dark:hover:text-[#00A3FF] underline underline-offset-2 text-center pt-0.5"
                           >
                             View all payment options & receipt
                           </button>

@@ -44,6 +44,15 @@ export function CustomerProfile({
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const savedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!profile) return;
@@ -112,26 +121,45 @@ export function CustomerProfile({
       notify('Please enter your full name.', 'error');
       return;
     }
+    const ageNum = age.trim() ? Number(age) : undefined;
+    const heightNum = heightCm.trim() ? Number(heightCm) : undefined;
+    const weightNum = weightKg.trim() ? Number(weightKg) : undefined;
+
+    if (ageNum !== undefined && (!Number.isFinite(ageNum) || ageNum < 10 || ageNum > 110)) {
+      notify('Age must be between 10 and 110 years.', 'error');
+      return;
+    }
+    if (heightNum !== undefined && (!Number.isFinite(heightNum) || heightNum < 80 || heightNum > 260)) {
+      notify('Height must be between 80 and 260 cm.', 'error');
+      return;
+    }
+    if (weightNum !== undefined && (!Number.isFinite(weightNum) || weightNum < 20 || weightNum > 300)) {
+      notify('Weight must be between 20 and 300 kg.', 'error');
+      return;
+    }
+
     setSaving(true);
     setSavedNotice(false);
     try {
-      const ageNum = age.trim() ? Number(age) : undefined;
-      const heightNum = heightCm.trim() ? Number(heightCm) : undefined;
-      const weightNum = weightKg.trim() ? Number(weightKg) : undefined;
-
       await updateUserProfile({
         displayName: displayName.trim(),
         phone: phone.trim(),
         emergencyContact: emergencyContact.trim(),
-        age: ageNum && ageNum >= 10 && ageNum <= 110 ? Math.round(ageNum) : undefined,
-        heightCm: heightNum && heightNum >= 80 && heightNum <= 260 ? heightNum : undefined,
-        weightKg: weightNum && weightNum >= 20 && weightNum <= 300 ? weightNum : undefined,
+        age: ageNum !== undefined ? Math.round(ageNum) : undefined,
+        heightCm: heightNum,
+        weightKg: weightNum,
         fitnessGoal,
         preferredSlot,
         photoUrl,
       });
       setSavedNotice(true);
-      window.setTimeout(() => setSavedNotice(false), 3000);
+      if (savedTimerRef.current) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+      savedTimerRef.current = window.setTimeout(() => {
+        setSavedNotice(false);
+        savedTimerRef.current = null;
+      }, 3000);
     } finally {
       setSaving(false);
     }
@@ -164,7 +192,7 @@ export function CustomerProfile({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={(e) => void handlePhotoUpload(e)}
               className="hidden"
             />

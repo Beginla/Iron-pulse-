@@ -17,9 +17,8 @@ import {
   YAxis,
 } from 'recharts';
 import { useApp } from '../../context/AppContext';
-import { TODAY_STR } from '../../data/seedData';
 import type { OwnerSection } from '../../types';
-import { buildMonthlyRevenueSeries, formatCurrency } from '../../utils/format';
+import { buildMonthlyRevenueSeries, formatCurrency, toLocalIsoDate } from '../../utils/format';
 
 export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSection) => void }) {
   const {
@@ -58,9 +57,10 @@ export function OwnerOverview({ onNavigate }: { onNavigate: (section: OwnerSecti
   }
 
   const gymId = activeOwnerGym.id;
+  const todayStr = toLocalIsoDate();
   const gymMembers = members.filter((m) => m.gymId === gymId);
   const gymPayments = payments.filter((p) => p.gymId === gymId);
-  const gymTodayLogs = attendance.filter((a) => a.gymId === gymId && a.dateStr === TODAY_STR);
+  const gymTodayLogs = attendance.filter((a) => a.gymId === gymId && a.dateStr === todayStr);
 
   const paidRevenue = gymPayments.filter((p) => p.status === 'paid').reduce((sum, p) => sum + p.amount, 0);
   const pendingAmount = gymPayments.filter((p) => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0);

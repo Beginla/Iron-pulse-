@@ -48,34 +48,38 @@ export async function saveProfileToStore(profile: UserProfile): Promise<void> {
   }
 
   // 2. Durable IndexedDB store (hundreds of MB quota, survives sign-out & browser restarts)
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openProfileDb();
+    db = await openProfileDb();
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const tx = db!.transaction(IDB_STORE, 'readwrite');
       tx.objectStore(IDB_STORE).put(profile);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error || new Error('IndexedDB write failed'));
     });
-    db.close();
   } catch {
     // ignore if browser blocks IndexedDB (e.g. restricted private mode)
+  } finally {
+    db?.close();
   }
 }
 
 export async function loadProfileFromStore(uid: string): Promise<UserProfile | undefined> {
   if (!uid) return undefined;
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openProfileDb();
+    db = await openProfileDb();
     const record = await new Promise<UserProfile | undefined>((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, 'readonly');
+      const tx = db!.transaction(IDB_STORE, 'readonly');
       const req = tx.objectStore(IDB_STORE).get(uid);
       req.onsuccess = () => resolve(req.result as UserProfile | undefined);
       req.onerror = () => reject(req.error || new Error('IndexedDB read failed'));
     });
-    db.close();
     if (record?.uid === uid) return record;
   } catch {
     // fallback to localStorage mirror below
+  } finally {
+    db?.close();
   }
   return loadLocalProfileCacheSync()[uid];
 }
@@ -91,16 +95,18 @@ export async function removeProfileFromStore(uid: string): Promise<void> {
   } catch {
     // ignore
   }
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openProfileDb();
+    db = await openProfileDb();
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const tx = db!.transaction(IDB_STORE, 'readwrite');
       tx.objectStore(IDB_STORE).delete(uid);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error || new Error('IndexedDB delete failed'));
     });
-    db.close();
   } catch {
     // ignore
+  } finally {
+    db?.close();
   }
 }

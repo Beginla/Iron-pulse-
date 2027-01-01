@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   Camera,
@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { TODAY_STR } from '../../data/seedData';
 import type { Member } from '../../types';
 import {
   addDaysFromDate,
@@ -25,6 +24,7 @@ import {
   csvEscape,
   formatShortDate,
   getDaysRemaining,
+  toLocalIsoDate,
 } from '../../utils/format';
 
 export function OwnerAttendance() {
@@ -38,6 +38,7 @@ export function OwnerAttendance() {
     notify,
   } = useApp();
 
+  const todayStr = toLocalIsoDate();
   const [search, setSearch] = useState('');
   const [slotFilter, setSlotFilter] = useState<string>('all');
   const [deskQrModalOpen, setDeskQrModalOpen] = useState(false);
@@ -53,13 +54,25 @@ export function OwnerAttendance() {
   const [newEmail, setNewEmail] = useState('');
   const [newSlotId, setNewSlotId] = useState('');
   const [newPlanId, setNewPlanId] = useState('');
-  const [newStartDate, setNewStartDate] = useState(TODAY_STR);
+  const [newStartDate, setNewStartDate] = useState(todayStr);
   const [newEndDate, setNewEndDate] = useState('');
 
   const [recordSearch, setRecordSearch] = useState('');
   const [recordDate, setRecordDate] = useState('');
   const [recordSlot, setRecordSlot] = useState('all');
   const [recordMethod, setRecordMethod] = useState<'all' | 'qr' | 'toggle' | 'search'>('all');
+
+  useEffect(() => {
+    if (!deskQrModalOpen && !historyMember && !addOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (addOpen) setAddOpen(false);
+      else if (historyMember) setHistoryMember(null);
+      else if (deskQrModalOpen) setDeskQrModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [deskQrModalOpen, historyMember, addOpen]);
 
   if (!activeOwnerGym) {
     return (
@@ -76,7 +89,7 @@ export function OwnerAttendance() {
     .filter((a) => a.gymId === gymId)
     .slice()
     .sort((a, b) => b.dateStr.localeCompare(a.dateStr) || b.checkInTime.localeCompare(a.checkInTime));
-  const todayLogs = gymAttendance.filter((a) => a.dateStr === TODAY_STR);
+  const todayLogs = gymAttendance.filter((a) => a.dateStr === todayStr);
   const currentlyInsideCount = gymMembers.filter((m) => m.isCheckedIn).length;
   const qrCheckInsCount = gymAttendance.filter((a) => a.method === 'qr').length;
 
@@ -116,7 +129,7 @@ export function OwnerAttendance() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `attendance-records-${recordDate || TODAY_STR}.csv`;
+    a.download = `attendance-records-${recordDate || todayStr}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -157,8 +170,8 @@ export function OwnerAttendance() {
     const defaultPlan = activeOwnerGym.plans[0];
     setNewSlotId(activeOwnerGym.slots[0]?.id || '');
     setNewPlanId(defaultPlan?.id || '');
-    setNewStartDate(TODAY_STR);
-    setNewEndDate(addDaysFromDate(TODAY_STR, defaultPlan?.durationDays || 30));
+    setNewStartDate(todayStr);
+    setNewEndDate(addDaysFromDate(todayStr, defaultPlan?.durationDays || 30));
     setNewPhotoUrl('');
     setAddOpen(true);
   };
@@ -200,7 +213,7 @@ export function OwnerAttendance() {
       }
       validAge = Math.round(parsedAge);
     }
-    const start = newStartDate || TODAY_STR;
+    const start = newStartDate || todayStr;
     const due = newEndDate || addDaysFromDate(start, plan.durationDays);
     if (due < start) {
       notify('Due date cannot be earlier than start date.', 'error');
@@ -245,7 +258,7 @@ export function OwnerAttendance() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            Daily Attendance · {TODAY_STR}
+            Daily Attendance · {todayStr}
           </p>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-1">
             Check-in QR & active floor roster
@@ -657,7 +670,7 @@ export function OwnerAttendance() {
                           <button
                             type="button"
                             onClick={() => setHistoryMember(matchedMember)}
-                            className="font-medium text-zinc-900 dark:text-zinc-100 hover:text-[#0066FF] dark:text-[#00A3FF] hover:underline"
+                            className="font-medium text-zinc-900 dark:text-zinc-100 hover:text-[#0066FF] dark:hover:text-[#00A3FF] hover:underline"
                           >
                             {log.memberName}
                           </button>
@@ -701,7 +714,15 @@ export function OwnerAttendance() {
 
       {/* Fullscreen Desk QR Modal */}
       {deskQrModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Desk Check-In QR"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDeskQrModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+        >
           <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-8 text-center relative">
             <button
               type="button"
@@ -730,7 +751,15 @@ export function OwnerAttendance() {
 
       {/* Member History Drawer */}
       {historyMember && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${historyMember.name} attendance history`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setHistoryMember(null);
+          }}
+          className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]"
+        >
           <div className="w-full max-w-sm bg-white dark:bg-[#10182A] h-full border-l border-zinc-200 dark:border-[#1C2B45] flex flex-col">
             <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100 dark:border-[#1C2B45]">
               <div>
@@ -778,7 +807,15 @@ export function OwnerAttendance() {
 
       {/* Add Member Modal */}
       {addOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add walk-in member"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAddOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+        >
           <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#10182A] border border-zinc-200 dark:border-[#1C2B45] p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
@@ -787,6 +824,7 @@ export function OwnerAttendance() {
               <button
                 type="button"
                 onClick={() => setAddOpen(false)}
+                aria-label="Close add member modal"
                 className="h-9 w-9 flex items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
               >
                 <X className="w-4 h-4" />
@@ -812,7 +850,7 @@ export function OwnerAttendance() {
                       {uploadingPhoto ? 'Uploading…' : newPhotoUrl ? 'Change pic' : 'Upload pic'}
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
                         onChange={(e) => void handleAddPhotoChange(e)}
                         disabled={uploadingPhoto}
                         className="sr-only"
@@ -887,7 +925,7 @@ export function OwnerAttendance() {
                     const pid = e.target.value;
                     setNewPlanId(pid);
                     const p = activeOwnerGym.plans.find((pl) => pl.id === pid);
-                    if (p) setNewEndDate(addDaysFromDate(newStartDate || TODAY_STR, p.durationDays));
+                    if (p) setNewEndDate(addDaysFromDate(newStartDate || todayStr, p.durationDays));
                   }}
                   className="w-full h-10 px-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-[#1C2B45] text-sm text-zinc-900 dark:text-zinc-100"
                 >
